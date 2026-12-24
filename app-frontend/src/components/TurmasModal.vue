@@ -97,6 +97,7 @@ const resetToOfficial = () => {
 
         <v-btn
           icon="mdi-close"
+          aria-label="Fechar"
           variant="text"
           size="small"
           @click="emit('update:modelValue', false)"

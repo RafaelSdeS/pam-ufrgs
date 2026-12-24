@@ -19,7 +19,7 @@ const { mobile } = useDisplay()
           <h2 class="text-h5 mb-4">Bem-vindo à PAM!</h2>
 
           <p class="text-body-1 text-medium-emphasis mb-4">
-            Este é um portal auxiliar ao processo de matrícula de estudantes de graduação da UFRGS, no momento, restrito aos cursos de Ciência da Computação e Engenharia de Computação. Acessas agora uma página estática, tudo o que é feito é processado localmente no seu dispositivo. Não há coleta ou tratamento de dados de usuário.
+            Este é um portal auxiliar ao processo de matrícula de estudantes de graduação da UFRGS, no momento, restrito aos cursos de Ciência da Computação e Engenharia de Computação. Acessas agora uma página estática, tudo o que é feito é processado localmente no seu dispositivo, com uma exceção: ao usar o Assistente de IA, sua pergunta e suas disciplinas concluídas e desejadas são enviadas para serviços externos (Cloudflare e Groq) que geram a resposta. Fora isso, seus dados não saem do navegador.
           </p>
 
           <v-alert type="info" variant="tonal" border="start" class="mb-6">

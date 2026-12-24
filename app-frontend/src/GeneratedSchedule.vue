@@ -1330,7 +1330,7 @@ onMounted(() => {
           <v-alert v-if="unavailableReasons.length > 0" type="info" variant="tonal" icon="mdi-calendar-remove-outline" class="rounded-xl pa-5 border-thin mb-4">
             <div class="text-h6 font-weight-bold mb-2">Sem turma cadastrada para este período ainda</div>
             <div class="text-body-1 mb-3">
-              Normal para semestres futuros - só existem turmas cadastradas para o período atual (2026/2). Não é um conflito de horário.
+              Normal para semestres futuros - só existem turmas cadastradas para o período atual ({{ dataService.getCurrentSemester() }}). Não é um conflito de horário.
             </div>
             <ul class="pl-5" :class="restrictedReasons.length > 0 ? '' : 'mb-4'">
               <li v-for="(reason, rIdx) in unavailableReasons" :key="rIdx" class="mb-2 text-body-1" style="white-space: pre-line;">
@@ -1893,7 +1893,7 @@ onMounted(() => {
       <v-card class="rounded-xl">
         <v-card-title class="d-flex align-center justify-space-between pa-4 border-bottom">
           <span class="text-h6 font-weight-bold">Comparar horários</span>
-          <v-btn icon="mdi-close" variant="text" @click="compareDialogOpen = false"></v-btn>
+          <v-btn icon="mdi-close" aria-label="Fechar" variant="text" @click="compareDialogOpen = false"></v-btn>
         </v-card-title>
         <v-card-text class="pa-4">
           <v-row>
@@ -1962,7 +1962,7 @@ onMounted(() => {
       <v-card class="rounded-xl">
         <v-card-title class="d-flex align-center justify-space-between pa-4">
           <span class="text-h6 font-weight-bold">Exportar .ics</span>
-          <v-btn icon="mdi-close" variant="text" @click="icsDialogOpen = false"></v-btn>
+          <v-btn icon="mdi-close" aria-label="Fechar" variant="text" @click="icsDialogOpen = false"></v-btn>
         </v-card-title>
         <v-card-text class="pa-4 pt-0">
           <div class="text-caption text-medium-emphasis mb-3">

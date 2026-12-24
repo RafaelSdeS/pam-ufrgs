@@ -965,8 +965,8 @@ const exportToPDF = (gradeObj) => {
                   style="min-width: 280px;"
                   @keyup.enter="saveRenaming"
                 ></v-text-field>
-                <v-btn icon="mdi-check" color="success" size="small" variant="flat" @click="saveRenaming"></v-btn>
-                <v-btn icon="mdi-close" size="small" variant="text" @click="renamingSchedule = null"></v-btn>
+                <v-btn icon="mdi-check" aria-label="Salvar nome" color="success" size="small" variant="flat" @click="saveRenaming"></v-btn>
+                <v-btn icon="mdi-close" aria-label="Cancelar" size="small" variant="text" @click="renamingSchedule = null"></v-btn>
               </div>
 
               <!-- Exibição Normal do Nome -->

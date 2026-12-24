@@ -153,7 +153,7 @@
               </v-expansion-panel-title>
               <v-expansion-panel-text class="pt-2 pb-4">
                 <div class="text-caption text-medium-emphasis mb-3">
-                  Disciplinas extras ou eletivas oferecidas no semestre 2026/2 que estão fora da matriz obrigatória:
+                  Disciplinas extras ou eletivas oferecidas no semestre {{ selectedSemester }} que estão fora da matriz obrigatória:
                 </div>
                 <div class="d-flex flex-wrap ga-2">
                   <v-chip
@@ -474,7 +474,7 @@
       <v-card class="rounded-xl pa-4">
         <v-card-title class="text-h6 font-weight-bold d-flex justify-space-between align-center border-bottom pb-2">
           <span>Editar Preferências - {{ editDialog.course?.name }}</span>
-          <v-btn icon="mdi-close" variant="text" @click="closeEditDialog"></v-btn>
+          <v-btn icon="mdi-close" aria-label="Fechar" variant="text" @click="closeEditDialog"></v-btn>
         </v-card-title>
         
         <v-card-text class="pt-4">
@@ -538,7 +538,7 @@
                   ></v-select>
                 </td>
                 <td class="text-center">
-                  <v-btn icon="mdi-delete" color="error" variant="text" size="small" @click="deleteProfessorPreference(pref.id)"></v-btn>
+                  <v-btn icon="mdi-delete" aria-label="Remover preferência de professor" color="error" variant="text" size="small" @click="deleteProfessorPreference(pref.id)"></v-btn>
                 </td>
               </tr>
             </tbody>
@@ -573,7 +573,7 @@
                 ></v-select>
               </v-col>
               <v-col cols="12" sm="2" class="d-flex align-center justify-center">
-                <v-btn color="success" icon="mdi-plus" size="small" :disabled="!editDialog.newProf" @click="addProfessorPreferenceInDialog"></v-btn>
+                <v-btn color="success" icon="mdi-plus" aria-label="Adicionar preferência de professor" size="small" :disabled="!editDialog.newProf" @click="addProfessorPreferenceInDialog"></v-btn>
               </v-col>
             </v-row>
           </v-card>
@@ -795,8 +795,7 @@ const loadSectionsForSemester = async () => {
   sectionsList.value = dataService.getTurmas()
 }
 
-watch(selectedSemester, (val) => {
-  if (val) dataService.setCurrentSemester(val)
+watch(selectedSemester, () => {
   loadSectionsForSemester()
 })
 

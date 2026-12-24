@@ -17,7 +17,7 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['change-page', 'update:modelValue', 'open-turmas-modal', 'open-electives-modal', 'open-ai-modal', 'open-course-modal', 'clear-browser-data'])
+const emit = defineEmits(['change-page', 'update:modelValue', 'open-turmas-modal', 'open-electives-modal', 'open-ai-modal', 'open-course-modal', 'clear-browser-data', 'export-browser-data', 'import-browser-data'])
 
 const isCompact = ref(false)
 
@@ -134,6 +134,18 @@ const selectPage = (pageName) => {
           prepend-icon="mdi-robot-outline"
           title="Assistente IA"
           @click="emit('open-ai-modal')"
+        ></v-list-item>
+
+        <v-list-item
+          prepend-icon="mdi-download"
+          title="Exportar Dados"
+          @click="emit('export-browser-data')"
+        ></v-list-item>
+
+        <v-list-item
+          prepend-icon="mdi-upload"
+          title="Importar Dados"
+          @click="emit('import-browser-data')"
         ></v-list-item>
 
         <v-list-item

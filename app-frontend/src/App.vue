@@ -93,6 +93,29 @@ const clearAllBrowserData = () => {
     window.location.reload()
   }
 }
+
+const importInput = ref(null)
+
+const exportBrowserData = () => {
+  const url = URL.createObjectURL(new Blob([dataService.exportUserData()], { type: 'application/json' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = 'pam-ufrgs-backup.json'
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
+const importBrowserData = async (event) => {
+  const file = event.target.files?.[0]
+  event.target.value = '' // permite escolher o mesmo arquivo de novo
+  if (!file || !confirm('Importar este backup substitui todos os seus dados atuais da PAM neste navegador. Continuar?')) return
+  try {
+    dataService.importUserData(await file.text())
+    window.location.reload()
+  } catch (e) {
+    alert(e.message)
+  }
+}
 </script>
 
 <template>
@@ -108,6 +131,15 @@ const clearAllBrowserData = () => {
       @open-ai-modal="showAiModal = true"
       @open-course-modal="openCourseModal"
       @clear-browser-data="clearAllBrowserData"
+      @export-browser-data="exportBrowserData"
+      @import-browser-data="importInput.click()"
+    />
+    <input
+      ref="importInput"
+      type="file"
+      accept=".json,application/json"
+      class="d-none"
+      @change="importBrowserData"
     />
 
     <!-- Barra Superior Global -->

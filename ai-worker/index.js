@@ -134,9 +134,10 @@ export default {
 }
 
 function buildCorsHeaders(origin, env) {
-  const allowedOrigin = env.ALLOWED_ORIGIN || '*'
+  // ALLOWED_ORIGIN aceita várias origens separadas por vírgula (ver wrangler.toml)
+  const allowed = (env.ALLOWED_ORIGIN || '*').split(',').map(o => o.trim())
   return {
-    'Access-Control-Allow-Origin': allowedOrigin === '*' ? '*' : (origin === allowedOrigin ? origin : allowedOrigin),
+    'Access-Control-Allow-Origin': allowed.includes(origin) ? origin : allowed[0],
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
     'Content-Type': 'application/json'

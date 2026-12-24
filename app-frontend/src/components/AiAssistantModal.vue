@@ -65,6 +65,7 @@ const ask = async () => {
 
         <v-btn
           icon="mdi-close"
+          aria-label="Fechar"
           variant="text"
           size="small"
           @click="emit('update:modelValue', false)"
@@ -82,6 +83,10 @@ const ask = async () => {
         :disabled="loading"
         @keydown.enter.ctrl="ask"
       />
+
+      <p class="text-caption text-medium-emphasis mb-3">
+        Ao perguntar, sua pergunta e suas disciplinas concluídas e desejadas são enviadas para serviços externos (Cloudflare e Groq). Evite incluir dados pessoais.
+      </p>
 
       <v-btn
         color="primary"

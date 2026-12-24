@@ -178,7 +178,7 @@ defineExpose({
             </div>
           </div>
         </div>
-        <v-btn icon="mdi-close" variant="text" @click="isOpen = false"></v-btn>
+        <v-btn icon="mdi-close" aria-label="Fechar" variant="text" @click="isOpen = false"></v-btn>
       </v-card-title>
 
       <v-card-text class="pa-5">

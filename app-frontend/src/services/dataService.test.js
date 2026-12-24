@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 
 // dataService imports curriculumService, which reads localStorage at module load time,
 // so it must be stubbed before the dynamic import below runs (static imports are hoisted).
@@ -7,9 +7,12 @@ const store = new Map()
 global.localStorage = {
   getItem: (k) => (store.has(k) ? store.get(k) : null),
   setItem: (k, v) => store.set(k, String(v)),
-  removeItem: (k) => store.delete(k)
+  removeItem: (k) => store.delete(k),
+  key: (i) => [...store.keys()][i] ?? null,
+  get length() { return store.size }
 }
 const { dataService } = await import('./dataService.js')
+const { curriculumService } = await import('./curriculumService.js')
 
 describe('parseTurmasCsv', () => {
   it('parses a well-formed CSV row into a turma with normalized schedule', () => {
@@ -40,13 +43,85 @@ describe('parseTurmasCsv', () => {
 describe('current semester', () => {
   beforeEach(() => store.clear())
 
-  it('falls back to the default when nothing is stored', () => {
-    expect(dataService.getCurrentSemester()).toBe('2026/2')
+  it('uses the latest imported semester, ignoring a stale one left in localStorage', () => {
+    store.set('ufrgs_selected_semester', '2020/1')
+    const current = dataService.getCurrentSemester()
+    const semesters = dataService.getTurmas().map(t => t.semester)
+    expect(semesters).toContain(current)
+    expect(semesters.every(s => s <= current)).toBe(true)
   })
 
-  it('round-trips a chosen semester through localStorage', () => {
-    dataService.setCurrentSemester('2027/1')
-    expect(dataService.getCurrentSemester()).toBe('2027/1')
+  it('stops announcing an uploaded file once its semester is over', () => {
+    dataService.saveCustomTurmas([{ course_code: 'INF01202', semester: dataService.getCurrentSemester() }])
+    expect(dataService.getTurmasSourceInfo().isCustom).toBe(true)
+    dataService.saveCustomTurmas([{ course_code: 'INF01202', semester: '2020/1' }])
+    expect(dataService.getTurmasSourceInfo().isCustom).toBe(false)
+  })
+})
+
+describe('eligible courses (ECP)', () => {
+  const eligibleCodes = () => dataService.getEligibleCourses('ECP').map(c => c.code)
+
+  beforeEach(() => {
+    store.clear()
+    curriculumService.setSelectedCourse('ECP')
+  })
+  afterEach(() => curriculumService.setSelectedCourse('CIC'))
+
+  it('unlocks 2nd-semester courses without requiring CIC-only prerequisites', () => {
+    dataService.saveCompletedCourses(['INF01202', 'MAT01353', 'FIS01181', 'ECP99002', 'INF05508'])
+    expect(eligibleCodes()).toEqual(expect.arrayContaining(['INF01075', 'INF01203']))
+  })
+
+  it('unlocks ECP99001 only with every other mandatory course plus 30 elective credits', () => {
+    const mandatory = curriculumService.getCurriculumSubjects('ECP').map(s => s.code)
+      .filter(c => !['ECP99001', 'TG-I-ECP', 'TG-II-ECP'].includes(c))
+    dataService.saveCompletedCourses(mandatory)
+    expect(eligibleCodes()).not.toContain('ECP99001')
+
+    const electives = dataService.getElectiveCatalog('ECP').map(c => c.code)
+    dataService.saveCompletedCourses([...mandatory, ...electives])
+    expect(eligibleCodes()).toContain('ECP99001')
+  })
+})
+
+describe('user data backup', () => {
+  beforeEach(() => store.clear())
+
+  it('restores exported data, replacing what was there and leaving other keys alone', () => {
+    dataService.saveCompletedCourses(['INF01202'])
+    const backup = dataService.exportUserData()
+
+    store.clear()
+    store.set('theme', 'dark')
+    dataService.saveDesiredCourses([{ code: 'INF01203' }])
+    dataService.importUserData(backup)
+
+    expect(dataService.getCompletedCourses()).toEqual(['INF01202'])
+    expect(dataService.getDesiredCourses()).toEqual([])
+    expect(store.get('theme')).toBe('dark')
+  })
+
+  it.each(['not json', 'null', '[]', '{"other":"x"}', '{"ufrgs_x":1}'])('rejects %s without touching current data', (text) => {
+    dataService.saveCompletedCourses(['INF01202'])
+    expect(() => dataService.importUserData(text)).toThrow()
+    expect(dataService.getCompletedCourses()).toEqual(['INF01202'])
+  })
+
+  it('rolls back when writing fails halfway', () => {
+    dataService.saveCompletedCourses(['INF01202'])
+    const original = localStorage.setItem
+    localStorage.setItem = (k, v) => {
+      if (k === 'ufrgs_big') throw new Error('QuotaExceededError')
+      original(k, v)
+    }
+    try {
+      expect(() => dataService.importUserData('{"ufrgs_a":"1","ufrgs_big":"2"}')).toThrow()
+    } finally {
+      localStorage.setItem = original
+    }
+    expect(dataService.getCompletedCourses()).toEqual(['INF01202'])
+    expect(store.has('ufrgs_a')).toBe(false)
   })
 })
 
@@ -63,6 +138,23 @@ describe('completed courses', () => {
     const completed = dataService.getCompletedCourses()
     expect(completed).toContain('MAT02219')
     expect(completed).toContain('MAT02050')
+  })
+
+  it.each(['MAT02219', 'MAT02050'])('unmarking %s also unmarks its equivalent, so it stays unmarked', (code) => {
+    dataService.saveCompletedCourses(['INF01202', 'MAT02219'])
+    dataService.toggleCompletedCourse(code)
+    expect(dataService.getCompletedCourses()).toEqual(['INF01202'])
+  })
+
+  it.each(['MAT02219', 'MAT02050'])('counts %s once, as mandatory, never as elective credits', (code) => {
+    dataService.saveCompletedCourses([code])
+    expect(dataService.getCompletedCreditsByType('CIC')).toEqual({ mandatory: 4, elective: 0 })
+  })
+
+  it('still counts a regular elective', () => {
+    const elective = dataService.getElectiveCatalog('CIC').find(c => c.code !== 'MAT02050' && c.credits === 4)
+    dataService.saveCompletedCourses(['MAT02219', elective.code])
+    expect(dataService.getCompletedCreditsByType('CIC')).toEqual({ mandatory: 4, elective: 4 })
   })
 })
 

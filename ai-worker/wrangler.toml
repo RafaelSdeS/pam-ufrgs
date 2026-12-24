@@ -3,7 +3,7 @@ main = "index.js"
 compatibility_date = "2026-08-14"
 
 [vars]
-ALLOWED_ORIGIN = "http://localhost:5173"
+ALLOWED_ORIGIN = "https://www.inf.ufrgs.br,http://localhost:5173"
 
 [[unsafe.bindings]]
 name = "RATE_LIMITER"

@@ -50,27 +50,11 @@ const pendingSubjectCodes = computed(() => {
   return Object.keys(subjectsMap.value).filter(code => !completed.has(code.toUpperCase()))
 })
 
-const completedElectiveCredits = computed(() => {
-  const mandatoryCodes = new Set(Object.keys(subjectsMap.value).map(c => c.toUpperCase()))
-  let total = 0
-  dataService.getCompletedCourses().forEach(code => {
-    if (!mandatoryCodes.has(code.toUpperCase())) {
-      total += dataService.getCourseCredits(code, selectedCourse.value)
-    }
-  })
-  return total
-})
+const completedElectiveCredits = computed(() => dataService.getCompletedCreditsByType(selectedCourse.value).elective)
 
 const electiveCreditsRemaining = computed(() => Math.max(0, graduationRequirements.value.elective - completedElectiveCredits.value))
 
-const completedMandatoryCredits = computed(() => {
-  const mandatoryCodes = new Set(Object.keys(subjectsMap.value).map(c => c.toUpperCase()))
-  let total = 0
-  dataService.getCompletedCourses().forEach(code => {
-    if (mandatoryCodes.has(code.toUpperCase())) total += dataService.getCourseCredits(code, selectedCourse.value)
-  })
-  return total
-})
+const completedMandatoryCredits = computed(() => dataService.getCompletedCreditsByType(selectedCourse.value).mandatory)
 
 // Explica por que o predictionService não conseguiu encaixar cada disciplina - sem isso o
 // usuário só via "verifique os pré-requisitos", o que não cobre o caso (raro, mas real p/ ex.
@@ -253,7 +237,7 @@ function makeCanAdd() {
 
     const turmas = getTurmasForCodes(codes)
     const offeredCodes = new Set(turmas.map(t => (t.course_code || t.course_id || '').toUpperCase()))
-    // Sem turma conhecida pra ela em 2026/2 - neutro, nunca bloqueia (senão disciplina de
+    // Sem turma conhecida pra ela no semestre atual - neutro, nunca bloqueia (senão disciplina de
     // oferta alternada seria adiada pra sempre até MAX_SEMESTERS).
     if (!offeredCodes.has(candidate.code.toUpperCase())) {
       memo.set(key, null)
@@ -1042,7 +1026,7 @@ function openSchedulePreview(sem) {
     </v-card>
 
     <v-alert v-if="planPrefs.avoidScheduleConflicts" type="info" variant="tonal" density="compact" class="mb-4">
-      A checagem de conflito de horário usa a oferta de turmas do semestre atual (2026/2) e assume que ela se repete nos próximos semestres. Confirme sempre no Portal do Aluno antes de se matricular.
+      A checagem de conflito de horário usa a oferta de turmas do semestre atual ({{ dataService.getCurrentSemester() }}) e assume que ela se repete nos próximos semestres. Confirme sempre no Portal do Aluno antes de se matricular.
     </v-alert>
 
     <v-alert v-if="staleNotice" type="info" variant="tonal" class="mb-4" closable>
@@ -1122,7 +1106,7 @@ function openSchedulePreview(sem) {
         </div>
         <v-card-text class="pa-3">
           <div v-for="(subj, idx) in sem.subjects" :key="idx" class="subject-item d-flex align-center rounded-lg pa-2">
-            <v-btn icon size="x-small" variant="text" :disabled="sem.index === 0" @click="moveCourse(sem.index, idx, -1)">
+            <v-btn icon aria-label="Mover para o semestre anterior" size="x-small" variant="text" :disabled="sem.index === 0" @click="moveCourse(sem.index, idx, -1)">
               <v-icon size="small">mdi-chevron-left</v-icon>
             </v-btn>
             <div
@@ -1199,7 +1183,7 @@ function openSchedulePreview(sem) {
                 {{ isFrozen(subj.code, sem.index) ? 'Fixada' : 'Fixar' }}
               </v-btn>
             </div>
-            <v-btn icon size="x-small" variant="text" @click="moveCourse(sem.index, idx, 1)">
+            <v-btn icon aria-label="Mover para o próximo semestre" size="x-small" variant="text" @click="moveCourse(sem.index, idx, 1)">
               <v-icon size="small">mdi-chevron-right</v-icon>
             </v-btn>
           </div>
@@ -1239,7 +1223,7 @@ function openSchedulePreview(sem) {
       <v-card class="rounded-xl">
         <v-card-title class="d-flex align-center justify-space-between pa-4">
           <span class="text-h6 font-weight-bold">Escolher Eletiva</span>
-          <v-btn icon="mdi-close" variant="text" @click="pickerOpen = false"></v-btn>
+          <v-btn icon="mdi-close" aria-label="Fechar" variant="text" @click="pickerOpen = false"></v-btn>
         </v-card-title>
         <v-card-text class="pa-4 pt-0">
           <v-text-field
@@ -1288,7 +1272,7 @@ function openSchedulePreview(sem) {
       <v-card class="rounded-xl">
         <v-card-title class="d-flex align-center justify-space-between pa-4">
           <span class="text-h6 font-weight-bold">Ajustar limite do {{ (limitDialogSemIndex ?? 0) + 1 }}º Semestre</span>
-          <v-btn icon="mdi-close" variant="text" @click="limitDialogOpen = false"></v-btn>
+          <v-btn icon="mdi-close" aria-label="Fechar" variant="text" @click="limitDialogOpen = false"></v-btn>
         </v-card-title>
         <v-card-text class="pa-4 pt-0">
           <v-text-field
@@ -1321,7 +1305,7 @@ function openSchedulePreview(sem) {
             <div class="text-h6 font-weight-bold">{{ planoSubject?.code }}</div>
             <div class="text-caption text-medium-emphasis">{{ planoSubject?.name }}</div>
           </div>
-          <v-btn icon="mdi-close" variant="text" @click="planoDialogOpen = false"></v-btn>
+          <v-btn icon="mdi-close" aria-label="Fechar" variant="text" @click="planoDialogOpen = false"></v-btn>
         </v-card-title>
         <v-card-text class="pa-4">
           <div v-if="planoTurmas.length" class="plano-section mb-5">

@@ -190,13 +190,7 @@ const handlePdfUpload = async (event) => {
   }
 }
 
-const completedElectiveCredits = (completedList) => {
-  const mandatoryCodes = new Set(rawSubjects.value.map(s => (s.code || s.id || '').toUpperCase()))
-  return completedList.reduce((sum, code) => {
-    if (mandatoryCodes.has(String(code).toUpperCase())) return sum
-    return sum + dataService.getCourseCredits(code, curriculumService.getSelectedCourse())
-  }, 0)
-}
+const completedElectiveCredits = (completedList) => dataService.getCompletedCreditsByType(null, completedList).elective
 
 const completedMandatoryCredits = (completedList) => {
   const completedSet = new Set(completedList.map(c => String(c).toUpperCase()))
@@ -227,8 +221,8 @@ const toggleSubjectCompletion = (subject) => {
   const isCompleted = tempCompletedSubjectIds.value.includes(code)
 
   if (isCompleted) {
-    // Just unmark the clicked course
-    tempCompletedSubjectIds.value = tempCompletedSubjectIds.value.filter(c => c !== code)
+    // Unmark the clicked course (and its equivalent, if any)
+    tempCompletedSubjectIds.value = dataService.withoutCompletedCourse(tempCompletedSubjectIds.value, code)
   } else {
     // Just mark the clicked course as completed
     tempCompletedSubjectIds.value.push(code)
@@ -1209,7 +1203,7 @@ const miniViewportRect = computed(() => {
               <p class="text-caption text-medium-emphasis mb-0">Leitura automática de arquivo PDF ou HTML do Portal</p>
             </div>
           </div>
-          <v-btn icon="mdi-close" variant="text" size="small" @click="showPdfModal = false" />
+          <v-btn icon="mdi-close" aria-label="Fechar" variant="text" size="small" @click="showPdfModal = false" />
         </div>
 
         <v-card variant="tonal" color="primary" class="pa-4 rounded-xl mb-4">

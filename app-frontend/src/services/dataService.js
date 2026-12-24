@@ -34,15 +34,55 @@ const STORAGE_KEYS = {
 
 const DEFAULT_PLAN_PREFERENCES = { avoidScheduleConflicts: true, groupByCampus: false, limitHardSubjects: false }
 
-const CURRENT_SEMESTER = '2026/2' // ponytail: só existe 1 semestre hoje; trocar aqui na virada
+// Semestre mais recente importado, por curso (CIC e ECP podem ser importados em dias diferentes).
+// 'YYYY/S' ordena certo como string.
+const LATEST_SEMESTER = Object.fromEntries(
+  Object.entries(academicData.turmas).map(([course, turmas]) => [course, turmas.map(t => t.semester).sort().at(-1)])
+)
+
+// Prefixo de tudo que é dado do usuário no localStorage (a preferência de tema fica de fora).
+const USER_DATA_PREFIX = 'ufrgs_'
+
+const getUserDataEntries = () =>
+  Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i))
+    .filter(k => k.startsWith(USER_DATA_PREFIX))
+    .map(k => [k, localStorage.getItem(k)])
+
+const replaceUserData = (entries) => {
+  getUserDataEntries().forEach(([k]) => localStorage.removeItem(k))
+  entries.forEach(([k, v]) => localStorage.setItem(k, v))
+}
 
 export const dataService = {
+  // Vem sempre dos dados importados, nunca do localStorage: um semestre salvo no navegador
+  // prenderia quem já usou o app nas turmas antigas depois da virada.
   getCurrentSemester() {
-    return localStorage.getItem('ufrgs_selected_semester') || CURRENT_SEMESTER
+    return LATEST_SEMESTER[(curriculumService.getSelectedCourse() || 'CIC').toLowerCase()]
   },
 
-  setCurrentSemester(semester) {
-    localStorage.setItem('ufrgs_selected_semester', semester)
+  exportUserData() {
+    return JSON.stringify(Object.fromEntries(getUserDataEntries()), null, 2)
+  },
+
+  // Substitui os dados atuais pelos do arquivo. Valida antes de apagar e desfaz se a gravação
+  // falhar no meio (ex.: cota do localStorage estourada).
+  importUserData(text) {
+    let entries = []
+    try {
+      entries = Object.entries(JSON.parse(text) ?? {})
+        .filter(([k, v]) => k.startsWith(USER_DATA_PREFIX) && typeof v === 'string')
+    } catch (e) {
+      // JSON inválido: cai no erro abaixo
+    }
+    if (entries.length === 0) throw new Error('O arquivo não é um backup válido da PAM.')
+
+    const previous = getUserDataEntries()
+    try {
+      replaceUserData(entries)
+    } catch (e) {
+      replaceUserData(previous)
+      throw new Error('Não foi possível gravar o backup neste navegador. Seus dados atuais foram mantidos.')
+    }
   },
 
   _getScopedKey(baseKey, courseCode = null) {
@@ -180,7 +220,14 @@ export const dataService = {
 
   getTurmasSourceInfo(courseCode = null) {
     const selectedCode = courseCode || curriculumService.getSelectedCourse() || 'CIC'
-    const isCustom = !!this._getItemScoped(STORAGE_KEYS.CUSTOM_TURMAS, selectedCode)
+    // Upload de um semestre que já passou não é mais o que está em uso (ver getTurmas).
+    let isCustom = false
+    try {
+      isCustom = JSON.parse(this._getItemScoped(STORAGE_KEYS.CUSTOM_TURMAS, selectedCode) || '[]')
+        .some(t => t.semester === this.getCurrentSemester())
+    } catch (e) {
+      // JSON inválido: getTurmas também ignora e usa as turmas oficiais
+    }
     if (isCustom) {
       return {
         isCustom: true,
@@ -461,11 +508,18 @@ export const dataService = {
     return unique
   },
 
+  // Tira a disciplina e as equivalentes: se uma ficasse, getCompletedCourses traria a outra de volta.
+  withoutCompletedCourse(codes, code) {
+    const upper = code.toUpperCase()
+    const removed = [upper, ...(EQUIVALENT_COURSE_CODES[upper] || [])]
+    return codes.filter(c => !removed.includes(c.toUpperCase()))
+  },
+
   toggleCompletedCourse(code) {
     const current = this.getCompletedCourses()
     const upper = code.toUpperCase()
     const exists = current.includes(upper)
-    const updated = exists ? current.filter(c => c !== upper) : [...current, upper]
+    const updated = exists ? this.withoutCompletedCourse(current, upper) : [...current, upper]
     this.saveCompletedCourses(updated)
     return updated
   },
@@ -479,15 +533,18 @@ export const dataService = {
   // Créditos obrigatórios x eletivos já concluídos, para os limiares min_credits_required/
   // min_elective_credits_required (que são sobre "Créditos Obrigatórios"/"Créditos Eletivos" da
   // grade oficial - ver comentário em curriculumService.js - não sobre créditos concluídos em geral).
-  getCompletedCreditsByType(courseCode = null) {
+  // Equivalente de uma obrigatória (MAT02050 p/ MAT02219) não soma como eletiva: getCompletedCourses
+  // devolve as duas quando o aluno cursou só uma, e os créditos já entram como obrigatórios.
+  getCompletedCreditsByType(courseCode = null, completedCodes = this.getCompletedCourses()) {
     const selectedCourseCode = courseCode || curriculumService.getSelectedCourse() || 'CIC'
     const mandatorySet = new Set(curriculumService.getCurriculumSubjects(selectedCourseCode).map(s => (s.code || s.id || '').toUpperCase()))
     let mandatory = 0
     let elective = 0
-    this.getCompletedCourses().forEach(code => {
-      const credits = this.getCourseCredits(code, selectedCourseCode)
-      if (mandatorySet.has(code.toUpperCase())) mandatory += credits
-      else elective += credits
+    completedCodes.forEach(code => {
+      const upper = String(code).toUpperCase()
+      const credits = this.getCourseCredits(upper, selectedCourseCode)
+      if (mandatorySet.has(upper)) mandatory += credits
+      else if (!(EQUIVALENT_COURSE_CODES[upper] || []).some(eq => mandatorySet.has(eq))) elective += credits
     })
     return { mandatory, elective }
   },
@@ -498,17 +555,21 @@ export const dataService = {
     const allCourses = this.getAllCourses()
 
     const currSubjects = curriculumService.getCurriculumSubjects(selectedCourseCode)
-    const currSubjectCodes = new Set(currSubjects.map(s => (s.code || s.id || '').toUpperCase()))
+    const currSubjectsByCode = new Map(currSubjects.map(s => [(s.code || s.id || '').toUpperCase(), s]))
     const allCourseCodes = new Set(allCourses.map(c => (c.code || '').toUpperCase()))
 
     const { mandatory: totalCompletedCredits, elective: totalCompletedElectiveCredits } = this.getCompletedCreditsByType(selectedCourseCode)
 
     return allCourses.filter(course => {
       if (completedSet.has(course.code)) return false
-      if ((course.min_credits_required || 0) > totalCompletedCredits) return false
-      if ((course.min_elective_credits_required || 0) > totalCompletedElectiveCredits) return false
+      // Disciplina da matriz: requisitos vêm da grade oficial (curriculumService). O
+      // academic_data.json mistura requisitos de CIC em ECP (ex.: INF01075 exigindo INF01087)
+      // e só vale pras eletivas.
+      const requirements = currSubjectsByCode.get((course.code || '').toUpperCase()) || course
+      if ((requirements.min_credits_required || 0) > totalCompletedCredits) return false
+      if ((requirements.min_elective_credits_required || 0) > totalCompletedElectiveCredits) return false
 
-      const prereqs = course.prerequisites || []
+      const prereqs = requirements.prerequisites || []
       const allPrereqsMet = prereqs.every(p => {
         const upper = (p || '').toUpperCase()
         if (completedSet.has(upper)) return true
@@ -516,7 +577,7 @@ export const dataService = {
         // de grade obrigatória de outro currículo). Se for uma disciplina real daqui - obrigatória
         // OU eletiva - e não tiver sido concluída, bloqueia sim (antes só checava obrigatórias,
         // deixando pré-requisito eletiva->eletiva passar batido).
-        if (!currSubjectCodes.has(upper) && !allCourseCodes.has(upper)) return true
+        if (!currSubjectsByCode.has(upper) && !allCourseCodes.has(upper)) return true
         return false
       })
       return allPrereqsMet
