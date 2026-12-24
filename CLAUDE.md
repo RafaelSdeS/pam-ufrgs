@@ -10,7 +10,7 @@ PAM - UFRGS (Página Auxiliar à Matrícula) is a static, client-only web app th
 
 - `app-frontend/` — the Vue 3 + Vuetify SPA (see below). All frontend work happens here.
 - `ai-worker/` — Cloudflare Worker that proxies the AI assistant to Groq (the API key is a Worker secret). Allowed origins are the comma-separated `ALLOWED_ORIGIN` in `wrangler.toml`; deployed separately with `npx wrangler deploy`. `test.mjs` calls the deployed Worker.
-- `ementas_ufrgs/` — official syllabus PDFs and extracted text; the app serves the copies in `app-frontend/public/planos_ensino/<CODE>.txt`.
+- `ementas_ufrgs/` — official syllabus PDFs and extracted text; the app serves the copies in `app-frontend/public/planos_ensino/<CODE>.txt`. Source: the "Plano" links in the public curriculum report (`https://www1.ufrgs.br/PortalEnsino/GraduacaoCurriculos/plone.php?r=relatorio&curso=318&habilitacao=72&curriculo=207` for ECP); extract the text with `pdftotext -layout` (`planoParser.js` relies on that layout) and copy it to both places.
 - `turmas_data/<semestre>/` — (gitignored) raw HTML pages saved from the UFRGS Portal do Aluno, one folder per semester (e.g. `26_2`). Processed HTMLs are moved into `turmas_data/<semestre>/imported/`.
 - `gerar_csvs_portal.py` — the HTML parser: extracts sections/schedules/professors from a saved Portal do Aluno HTML page (`parse_html_portal`).
 - `importar_turmas_data.py` — the importer: walks `turmas_data/`, calls into `gerar_csvs_portal.py`, diffs against what's already in `academic_data.json`, prints a change report, and writes the merged result back into `app-frontend/src/data/academic_data.json`. Distinguishes CIC vs ECP by filename (`cic*.html` vs `ecp*.html`).

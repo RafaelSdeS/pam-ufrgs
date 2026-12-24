@@ -1,0 +1,197 @@
+                                                   PLANO DE ENSINO
+                                                                                                    Data de Emissão: 24/12/2026
+
+
+
+                                                         Escola de Engenharia
+                                 Departamento de Sistemas Elétricos de Automação e Energia
+
+Dados de identificação
+Período Letivo: 2026/2
+Professor Responsável: WALTER FETTER LAGES
+Disciplina: SISTEMAS DE TEMPO REAL - I
+Sigla: ENG10055             Créditos: 4
+
+Carga Horária
+CH Teórica: 40h     CH Prática: 20h        Total: 60h
+CH Coletiva: 60h    CH Autônoma: 0h           CH Individual: 0h
+Carga Horária de prática Extensionista (CHE) 0h
+
+Súmula
+Caracterização de sistemas tempo-real. Sistemas operacionais tempo-real: métodos de escalonamento. Linguagens de programação
+para sistemas tempo-real.
+
+Currículos
+                                          Currículos                                 Etapa Aconselhada          Natureza
+ENGENHARIA DE COMPUTAÇÃO                                                                                          Eletiva
+ENGENHARIA DE CONTROLE E AUTOMAÇÃO                                                                                Eletiva
+
+Objetivos
+Desenvolver nos alunos conhecimentos teóricos e práticos de sistemas computacionais que possuem tratamento diferenciado devido
+à necessidade de atender a requisitos temporais específicos.
+
+Conteúdo Programático
+  Semana: 1
+    Título: Introdução
+Conteúdo: Apresentação
+             Introdução
+             Conceitos básicos
+  Semana: 1 a 2
+    Título: Desenvolvimento de Sistemas de Tempo Real
+Conteúdo: Especificação de sistemas de tempo real
+             Desenvolvimento de programas de tempo real
+  Semana: 2 a 3
+    Título: Gerenciamento de Meória e I/O
+Conteúdo: Grenciamento de memória
+             Sistema de entrada e saída
+             Apresentação de trabalho: Desenvolvimento de programas de tempo real
+  Semana: 4 a 6
+    Título: Tarefas, Processos e Threads
+Conteúdo: Criação, controle, suspensão e chaveamento de tarefas
+             Apresentação de trabalho: Simulação de um sistema dinâmico
+             Processos
+             Apresentação de trabalho: simulação com temporizaçào
+             Threads
+  Semana: 6 a 9
+    Título: Sistemas Operacionais de Tempo Real
+Conteúdo: Sistemas Operacionais de Tempo Real
+
+
+
+
+                                                                    Página 1
+                                                    PLANO DE ENSINO
+                                                                                                        Data de Emissão: 24/12/2026
+
+
+
+              RT-Linux
+              RTAI
+              Xenomai
+              PREEMT_RT
+              FreeRTOS
+              Apresentação de Trabalho: Simulação em tempo real
+              Prova P1
+  Semana: 10 a 11
+    Título: Escalonamento
+Conteúdo: Escalonamento em sistemas de tempo real
+              Cálculo do tempo de resposta
+              Inversão de prioridade
+              Deadlock
+              Apresentação de trabalho: Escalonamento
+  Semana: 12 a 17
+    Título: Exclusão Mútua
+Conteúdo: Exclusão mútua por espera ocupada
+              Semáforos
+              Mutexes
+              Apresentação de trabalho: Exclusão mútua
+              Variáveis de condição
+              Apresentação de trabalho: Semáforos
+              Monitores
+              Apresentação de trabalho: Monitores
+              Comunicação e sincronização baseada em mensagens
+              Apresentação de trabalho: Mailboxes
+              Sistemas de tempo real distribuídos
+  Semana: 17 a 18
+    Título: Avaliação
+Conteúdo: Prova P2
+              Apresentação do Projeto P
+              Recuperação R
+
+Metodologia
+Aulas expositivas e apresentação em sala de aula de trabalhos desenvolvidos pelos alunos. Os trabalhos consistirão na
+implementação ou análise de protótipos de sistemas de tempo real enfocando os conceitos apresentados nas aulas expositivas.
+
+Experiências de Aprendizagem
+Além das aulas expositivas os alunos realizarão trabalhos de implementação ou análise de protótipos de sistemas de tempo real
+enfocando os conceitos apresentados nas aulas expositivas.
+
+Critérios de avaliação
+Serão realizadas duas provas individuais (P1 e P2). Além disso, os alunos deverão elaborar trabalhos (cuja média é T e um projeto
+final (P) que deverá ser demonstrado. Alunos que obtiverem média M >= 6.0 serão aprovados, sendo
+
+
+M=(P1+P2+P+T)/4
+
+
+O conceito será atribuído conforme a tabela:
+
+
+Conceito A           8.5 <= M <= 10.0Conceito B          7.0 <= M < 8.5
+Conceito C           6.0 <= M < 7.0
+
+
+
+
+                                                                   Página 2
+                                                     PLANO DE ENSINO
+                                                                                                              Data de Emissão: 24/12/2026
+
+
+
+Conceito D           M < 6.0
+Conceito FF          Falta de frequência
+
+
+Será reprovado por Falta de Frequência (FF), o aluno que tiver frequência inferior a 75\%, das aulas ministradas no semestre, de
+acordo com o \emph{ Regimento Geral da Universidade (RGU), Art. 134},
+
+Atividades de Recuperação Previstas
+Alunos com M < 6.0 poderão fazer uma prova de recuperação R englobando toda a matéria da disciplina, computando-se novamente
+M por:
+
+
+M=0.6 R + 0.1 {P1+P_+P+T}
+
+Bibliografia
+Básica Essencial
+                                                          Sem bibliografias acrescentadas.
+
+Básica
+Burns, A.; Wellings, A.. Real-Time Systems and Programming Languages. Reading: Addison-Wesley, 2001.
+Tanenbaum, Andrew S.. Modern Operating Systems. Englewood-Cliffs: Prentice-Hall, 2001.
+Walter, Fetter Lages. Sistemas de Tempo Real. Porto Alegre: Editora da UFRGS, 2014. ISBN 9788538602347.
+
+Complementar
+Ben-ari, M.. Principles of Concurrent Programming. Englewood-Cliffs: Prentice-Hall, 1982.
+Stevens, W. Richards; Rago, Stephen A.. Advanced Programming in the UNIX Environment. Reading: Addison-Wesley, 2005.
+
+
+
+Outras Referências
+                       Título                                                                           Texto
+ENG10055 Sistemas de Tempo Real - I                                        <https://www.ece.ufrgs.br/~fetter/eng10055>
+Git de ENG10055 Sistemas de Tempo Real                                     <http://git.ece.ufrgs.br/eng10055>
+Observações
+Os alunos receberão uma conta com senha no sistema do laboratório. Estas contas poderão ser acessadas através de qualquer
+computador do laboratório. A má utilização destas contas será responsabilidade do mesmo, e será punida conforme as regras
+previstas na política para recursos computacionais da UFRGS e o Código Disciplinar Discente
+\url{<http://www.ufrgs.br/cepe/Res07-04.htm>}..
+
+
+Adicionalmente, cada aluno também terá uma conta no sistema Moodle em \url{<http://moodle.ece.ufrgs.br>}. Este sistema deverá
+ser utilizado para submissão dos relatórios dos trabalhos práticos. Não serão aceitos relatórios que não sejam submetidos através
+deste sistema.
+
+
+A disciplina poderá contar com a participação de alunos de Pós-Graduação em estágio docência ou pesquisadores realizando
+pós-doutorado na UFRGS.
+
+
+Algumas atividades da disciplina, em especial as que requerem desenvolvimento de programas devem ser realizadas extra classe.
+
+
+Os programas desenvolvidos para avaliação devem ser originais e de autoria dos próprios alunos que os submeterem. É permitido o
+uso de qualquer biblioteca que esteja publicamente disponível, desde que, a critério do professor, não implemente diretamente as
+atividades solicitadas na avaliação. Na dúvida, os alunos devem consultar se determinada biblioteca é permitida. Para evitar plágio,
+os programas não devem ser disponibilizados em repositórios públicos antes de serem avaliados para a nota da disciplina.
+
+
+O DELAE não autoriza que alunos frequentem disciplinas/turmas para as quais não estejam regularmente matriculados e não
+reconhece as atividades realizadas de tal forma.
+
+
+
+
+                                                                          Página 3
+

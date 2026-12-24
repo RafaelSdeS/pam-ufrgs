@@ -1,0 +1,190 @@
+                                                    PLANO DE ENSINO
+                                                                                                                Data de Emissão: 24/12/2026
+
+
+
+                                                Instituto de Matemática e Estatística
+                                         Departamento de Matemática Pura e Aplicada
+
+Dados de identificação
+Período Letivo: 2026/2
+Professor Responsável: DAGOBERTO ADRIANO RIZZOTTO JUSTO
+Disciplina: CÁLCULO NUMÉRICO
+Sigla: MAT01169            Créditos: 6
+
+Carga Horária
+CH Teórica: 90h     CH Prática: 0h     Total: 90h
+CH Coletiva: 90h     CH Autônoma: 0h          CH Individual: 0h
+Carga Horária de prática Extensionista (CHE) 0h
+
+Súmula
+Sistemas de numeração. Zeros de funções. Métodos numéricos de Álgebra Linear. Interpolação. Derivação e integração numérica.
+Aproximação de funções, ajustamento de dados. Solução numérica de equações diferenciais ordinárias.
+
+Currículos
+                                       Currículos                                              Etapa Aconselhada              Natureza
+ENGENHARIA AMBIENTAL                                                                                       4                  Obrigatória
+ENGENHARIA CARTOGRÁFICA E DE AGRIMENSURA - NOTURNO                                                         4                  Alternativa
+ENGENHARIA DE ALIMENTOS                                                                                    4                  Alternativa
+ENGENHARIA DE COMPUTAÇÃO                                                                                   7                    Eletiva
+ENGENHARIA DE CONTROLE E AUTOMAÇÃO                                                                         4                  Obrigatória
+ENGENHARIA DE ENERGIA                                                                                      4                  Obrigatória
+ENGENHARIA DE MATERIAIS                                                                                                         Eletiva
+ENGENHARIA DE MINAS                                                                                        5                  Obrigatória
+ENGENHARIA DE PRODUÇÃO                                                                                     5                  Alternativa
+ENGENHARIA ELÉTRICA                                                                                        4                  Obrigatória
+ENGENHARIA HÍDRICA                                                                                         4                  Obrigatória
+ENGENHARIA MECÂNICA                                                                                        4                  Obrigatória
+ENGENHARIA METALÚRGICA                                                                                     4                  Obrigatória
+ENGENHARIA QUÍMICA                                                                                         5                  Alternativa
+LICENCIATURA EM QUÍMICA - NOTURNO                                                                                               Eletiva
+
+Objetivos
+Discutir e aplicar técnicas computacionais na solução dos principais problemas matemáticos do Cálculo Numérico, com a utilização
+de computadores com software matemático (ou calculadoras científicas).
+
+
+Capacitar o aluno a implementar e utilizar algoritmos necessários para a resolução computacional de problemas de Cálculo
+Numérico (descritos no conteúdo programático).
+
+Conteúdo Programático
+  Semana: 1 a 2
+    Título: Introdução ao Cálculo Numérico
+Conteúdo: Sistemas de numeração usados em aritmética ponto-flutuante. Erros de arredondamento, precisão e exatidão em máquinas digitais.
+             Erros computacionais e medidas de exatidão. Classificação de métodos iterativos quanto ao aumento da exatidão ou quanto a sua
+             ordem de convergência teórica.
+  Semana: 3 a 6
+    Título: Solução Numérica de Equações Não-Lineares Algébricas
+Conteúdo: Tipos de problemas de raízes. Métodos de enquadramento e de ponto fixo, e seus padrões de convergência e técnicas de aceleração
+
+
+
+
+                                                                     Página 1
+                                                     PLANO DE ENSINO
+                                                                                                                  Data de Emissão: 24/12/2026
+
+
+
+              de convergência.
+  Semana: 7 a 9
+    Título: Solução Numérica de Sistemas de Equações Algébricas
+Conteúdo: Solução de sistemas de equações lineares algébricas: principais estratégias computacionais. Solução numérica de sistemas de
+              equações não-lineares pelo método de Newton.
+              1ª avaliação.
+  Semana: 10 a 12
+    Título: Interpolação e Ajuste via Mínimos Quadrados
+Conteúdo: Técnicas clássicas de interpolação polinomial. Principais casos de Ajuste Discreto de Dados via critério dos Mínimos Quadrados.
+  Semana: 13 a 15
+    Título: Derivação e Integração Numéricas
+Conteúdo: Diferenciação numérica, fórmulas de diferenças finitas e erros de truncamento. Principais fórmulas de Newton-Cotes. Principais
+              estratégias de quadratura Gaussiana.
+  Semana: 16 a 18
+    Título: Solução Numérica de Equações Diferenciais Ordinárias
+Conteúdo: Solução numérica de EDOs com valores iniciais. Erros de truncamento local e consistência. Métodos clássicos de passo simples e
+              múltiplo. Estabilidade e convergência. Solução numérica de EDOs de segunda ordem com valores iniciais e de contorno.
+              2ª avaliação
+  Semana: 19
+    Título: Atividade de recuperação
+Conteúdo: Divulgação dos resultados das provas com comunicação do conceito ou possível recuperação. Atividades de recuperação previstas
+              para a disciplina.
+
+Metodologia
+O ensino e a aprendizagem nessa disciplina será feito através de aulas presenciais, destinadas à apresentação e à exemplificação
+dos métodos e das técnicas do conteúdo programático onde recursos computacionais e/ou de multimídia podem ser empregados e
+através de listas de exercícios a serem disponibilizadas (ou indicadas) pelo professor.
+O professor poderá utilizar recursos como o Moodle, para disponibilizar material de apoio, listas de exercícios ou atividades para o
+aluno.
+
+
+Desta forma, visamos desenvolver e consolidar atitudes de participação, comprometimento, organização, flexibilidade, crítica e
+autocrítica no desenrolar do processo de ensino-aprendizagem.
+
+Experiências de Aprendizagem
+(i) Atividades coletivas expositivas dos tópicos do conteúdo programático.
+(ii) Atividades coletivas em salas de aulas com computadores.
+(iii) Resolução de listas de exercícios.
+
+Critérios de avaliação
+A avaliação do desempenho do aluno será através de duas avaliações versando sobre o conteúdo programático dividido em duas
+áreas com notas A1 e A2 (cada nota terá uma nota entre 0.0 e 10.0 pontos). A média das avaliações será dada por M=(A1+A2)/2.
+
+
+O conceito do aluno será atribuído tal que:
+
+
+a) Se a frequência do aluno for inferior a 75%, então o conceito será FF conforme legislação vigente da UFRGS.
+
+
+b) Se a frequência do aluno for maior ou igual a 75%, então:
+Se M>=6 e M<7.5, então o conceito será C (aprovado);
+Se M>=7.5 e M<9, então o conceito será B (aprovado);
+Se M>=9, então o conceito será A (aprovado).
+Se M<6, então o conceito será D (reprovado).
+
+
+
+
+                                                                       Página 2
+                                                     PLANO DE ENSINO
+                                                                                                                      Data de Emissão: 24/12/2026
+
+
+
+
+Em qualquer avaliação desta disciplina: assunto, duração, data, uso de ferramentas e ambientes de auxílio, e critérios de correção
+ficam a critério de cada professor, devendo ser comunicados aos respectivos estudantes com a antecedência legal.
+
+Atividades de Recuperação Previstas
+A recuperação ocorrerá após a conclusão da carga horária prevista para a disciplina (ela é facultativa aos alunos aprovados).
+
+
+A recuperação consiste na realização de uma avaliação substitutiva (com nota S) de uma única área ou de uma avaliação geral (com
+nota G) abordando todos os conteúdos da disciplina.
+
+
+(i) Se M &#8805; 3, então o aluno poderá realizar uma avaliação (com nota S) substituindo a avaliação A_i onde obteve menor nota
+(de tal forma que a nota S substitui a nota da prova A_i para fins de conceito final utilizando a escala de conceito acima), tanto para
+fins de aprovação quanto para fins de melhorar o conceito. Se o aluno desejar poderá realizar uma prova geral (com nota G), mas
+deverá comunicar seu desejo ao seu professor com até 48h de antecedência à data marcada. Nesse caso a nota G substituirá a
+média M para fins de aprovação e determinação do conceito final.
+
+
+(ii) Se M < 3, então o aluno poderá realizar uma prova geral. Nesse caso a nota G substituirá a média M para fins de aprovação e
+determinação do conceito final.
+
+Bibliografia
+Básica Essencial
+Borche, Alejandro. Métodos Numéricos. Porto Alegre: Ed. da UFRGS, 2008. ISBN 9788570259783.
+Burden, Richard L.; Faires, J. Douglas. Análise numérica. São Paulo: Pioneira Thomson Learning, 2003. ISBN 852210297X.
+
+Básica
+Bortoli, Álvaro e outros.. Introdução ao Cálculo Numérico - caderno de apoio didático B59. Instituto de Matemática: IM - UFRGS, 2001.
+Ruggiero, M; Lopes, V.. Cálculo Numérico - Aspectos Teóricos e Computacionais. Pearson, 1996. ISBN 9788534602044.
+
+Complementar
+Barroso, Leônidas. Cálculo numérico :com aplicações. São Paulo: Harbra, c1987. ISBN 8529400895; 9788529400891.
+Conte, Samuel. Elementos de Análise Numérica. Porto Alegre: Globo, 1965-1971.
+R.Burden, J. Faires. Numerical Analysis. London: Thompson Learning, 2005. ISBN 0534392008;0534404995.
+Roque, Waldir Leite. Introdução ao cálculo numérico :um texto integrado ao cálculo numérico DERIVE. São Paulo: Atlas, 2000. ISBN 8522427224.
+Sperandio, Décio; Mendes, João Teixeira; Silva, Luiz Henry Monken e. Cálculo numérico :características matemáticas e computacionais dos métodos
+numéricos. São Paulo: Pearson, c2003. ISBN 8587918745.
+
+
+
+Outras Referências
+                        Título                                                                        Texto
+REAMAT - Livro Colaborativo                                                Livro colaborativo de Cálculo Numérico disponível no
+                                                                           projeto REAMAT (Recursos Educacionais Abertos de
+                                                                           Matemática), no link
+
+                                                                           https://www.ufrgs.br/reamat/CalculoNumerico/index.html
+Observações
+Estratégias avançadas de quadratura numérica é item opcional para a disciplina. Solução numérica de sistemas de equações
+ordinárias de primeira ordem é um item complementar sugerido para a disciplina.
+
+
+
+
+                                                                         Página 3
+

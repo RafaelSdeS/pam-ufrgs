@@ -1,0 +1,224 @@
+                                                     PLANO DE ENSINO
+                                                                                                           Data de Emissão: 24/12/2026
+
+
+
+                                                           Escola de Engenharia
+                                Departamento de Sistemas Elétricos de Automação e Energia
+
+Dados de identificação
+Período Letivo: 2026/2
+Professor Responsável: JOAO MANOEL GOMES DA SILVA JUNIOR
+Disciplina: SISTEMAS DE CONTROLE I - B
+Sigla: ENG10004               Créditos: 4
+
+Carga Horária
+CH Teórica: 60h      CH Prática: 0h     Total: 60h
+CH Coletiva: 50h      CH Autônoma: 10h        CH Individual: 0h
+Carga Horária de prática Extensionista (CHE) 0h
+
+Súmula
+Modelagem e identificação de sistemas dinâmicos. Conceitos básicos e problemas fundamentais em sistemas de controle.
+Controladores PID: Teoria e ajuste. Projeto de controladores para sistemas monovariáveis via método do lugar das raízes. Aspectos
+não-lineares em sistemas de controle.
+
+Currículos
+                                        Currículos                                         Etapa Aconselhada           Natureza
+ENGENHARIA DE COMPUTAÇÃO                                                                             7                   Eletiva
+ENGENHARIA DE CONTROLE E AUTOMAÇÃO                                                                   6                 Obrigatória
+ENGENHARIA DE ENERGIA                                                                                                    Eletiva
+
+Objetivos
+Dar ao aluno noções básicas de modelagem de processos dinamicos e identificação de parâmetros de funções de transferência a
+partir de ensaios.
+
+
+Compreensão da importância da realimentação e de seus efeitos em sistemas de controle.
+
+
+Capacitar o aluno ao projeto, implementação e utilização de compensadores para processos industriais
+monovariáveis segundo a teoria clássica de controle, e a análise de efeitos não lineares sobre este projeto.
+
+Conteúdo Programático
+  Semana: 1 a 2
+    Título: Conceitos básicos em Engenharia de Controle
+Conteúdo: Realimentação, controle em malha fechada.
+
+
+              Funções de transferência em malha fechada.
+
+
+              Estabilidade.
+
+
+              Desempenho em regime permanente.
+
+
+              Desempenho transitório.
+  Semana: 3 a 4
+    Título: Controladores PID
+Conteúdo: Ações básicas de controle: ação proporcional, ação integral e ação derivativa.
+
+
+              Controlador PID analógico: formas de implementação
+
+
+
+
+                                                                      Página 1
+                                                    PLANO DE ENSINO
+                                                                                                                    Data de Emissão: 24/12/2026
+
+
+
+              Controlador PID digital
+  Semana: 5 a 6
+    Título: Ajuste de controladores PID baseados em ensaios elementares
+Conteúdo: Método da resposta ao salto.
+
+
+              Método do ponto crítico.
+
+
+              Planejamento de ensaios e tabelas de ajuste.
+  Semana: 7 a 8
+    Título: Modelagem e identificação de processos
+Conteúdo: Objetivos da modelagem; tipos de modelos; etapas da modelagem
+
+
+              Modelos de processos industriais: servomecanismos, processos térmicos, de nível e de pressão.
+
+
+              Modelos linearizados: ponto de operação, linearização, domínio de validade do modelo linear, obtenção de funções de transferência.
+
+
+              Identificação de parâmetros de funções de transferência com base na resposta ao salto: processos de 1a. ordem e de 2a. ordem,
+              processos integradores e com atraso de transporte.
+  Semana: 9 a 14
+    Título: Projeto de controladores por alocação de polos
+Conteúdo: Escolha das alocações de polos desejadas: especificações de desempenho transitório, dominância, estabilidade.
+
+
+              Projeto de controladores através da Equação Diofantina.
+
+
+              Método do lugar das raízes: fundamentos; traçado; aplicacao à análise de sistemas realimentados; cálculo do ganho crítico e margem
+              de ganho.
+
+
+              Aplicação do método do Lugar das raízes no projeto de controladores.
+  Semana: 15 a 18
+    Título: Não-linearidades em sistemas de controle
+Conteúdo: Tipos de não-linearidades e seus efeitos em sistemas de controle.
+
+
+              Cancelamento de não-linearidades.
+
+
+              Saturação em atuadores: perda do seguimento de refêrencia, windup da ação integral, estratégias de anti-windup.
+
+
+              Compensação de zona-morta em atuadores.
+
+
+              Programação de ganhos.
+  Semana: 19
+    Título: Exame
+Conteúdo: Exame e atendimento
+
+Metodologia
+A disciplina é composta basicamente por aulas expositivas e aulas de estudo dirigido envolvendo a solução de problemas teóricos.
+As aulas expositivas poderão ser enriquecidas com a apresentação de simulações numéricas e eventual apresentação de
+experimentos práticos. Os conteúdos desenvolvidos nas aulas expositivas poderão ser objeto de desenvolvimento de trabalhos
+práticos ou de simulação, especificados pelo professor, a serem desenvolvidos de forma autônoma pelos estudantes, de forma
+individual ou em grupo.
+
+Experiências de Aprendizagem
+
+
+
+                                                                        Página 2
+                                                    PLANO DE ENSINO
+                                                                                                                   Data de Emissão: 24/12/2026
+
+
+
+Solução, em sala de aula, de exercícios teóricos propostos pelo professor.
+Realização de simulações digitais de sistemas de controle.
+Desenvolvimento de trabalhos especificados pelo professor.
+
+Critérios de avaliação
+O desempenho do aluno será avaliado por meio de duas provas teóricas (P1 e P2).
+
+
+Se houver trabalhos associados a cada uma das áreas (i=1,2) será definida a
+nota Ni=0,9*Pi+0,1*NTi, i=1,2, onde NTi corresponde à média dos trabalhos da área.
+Caso contrário Ni=Pi, i=1,2.
+
+
+A partir das notas N1 e N2 será calculada a nota final NF através da seguinte fórmula:
+NF=(N1+N2)/2
+ou seja, como uma média simples entre N1 e N2.
+
+
+Sera considerado:
+- Aprovado por média o aluno que satisfizer simultaneamente os 3 critérios a seguir: a) frequência superior ou igual a 75%; b) nota
+igual ou superior a 5,0 EM CADA UMA das duas provas (P1 e P2); c) NF maior ou igual a 6,0.
+- Reprovado o aluno que obtiver frequência inferior a 75%
+
+
+Aos alunos aprovados por média serão atribuídos conceitos em função da nota NF. Os alunos reprovados por frequência insuficiente
+receberão conceito FF. Os alunos não aprovados por média, mas com frequência superior ou igual a 75% poderão realizar atividade
+de recuperação prevista (vide item específico).
+
+Atividades de Recuperação Previstas
+Todos os alunos não aprovados por média e não reprovados por frequência terão direito à realização de um exame final, versando
+sobre todo o conteúdo da disciplina. Da avaliação do exame resulta a nota NE.
+
+
+Uma nota final recurperada (NR) do aluno será então calculada pela fórmula que segue:
+NR=(0,8*NF+1,2*NE)/2
+ou seja, a média ponderada entre NF (com peso 0,8) e NE (com peso 1,2 )
+
+
+Será considerado aprovado com conceito C o aluno que satisfizer simultaneamente os 2 critérios seguintes: a) nota recuperada (NR)
+igual ou superior a 6,0; b) nota no exame (NE) igual ou superior a 6,0. Caso contrário, o aluno será considerado reprovado com
+conceito D.
+
+Bibliografia
+Básica Essencial
+Bazanella, Alexandre Sanfelice; Gomes da Silva Junior, Joao Manoel. Sistemas de controle: princípios e métodos de projeto. UFRGS, 2005. ISBN
+8570258496.
+
+Básica
+Astrom, Karl Johan; Hagglund, Tore. Pid controllers: theory, design, and tuning. ISA, 1995. ISBN 978-1556175169.
+Franklin, Gene F.; Powell, J. David; Emami-Naeini, Abbas. Feedback control of dynamic systems. Prentice Hall, ISBN 0131499300.
+Ogata, Katsuhiko. Engenharia de controle moderno. Prentice Hall do Brasil, ISBN 8587918230.
+
+Complementar
+Dorf, Richard. Modern control systems. Prentice Hall, ISBN 0131457330.
+Kuo, Benjamin C.. Automatic control systems. Wiley, ISBN 0471134767.
+
+
+
+Outras Referências
+                                            Não existem outras referências para este plano de ensino.
+
+
+
+
+                                                                         Página 3
+                                             PLANO DE ENSINO
+                                                                                                     Data de Emissão: 24/12/2026
+
+
+
+Observações
+Parte das aulas poderá ser ministrada por alunos de pós-graduação em estágio docência ou doutores da área em estágio
+pós-doutoral na UFRGS.
+
+
+
+
+                                                               Página 4
+
