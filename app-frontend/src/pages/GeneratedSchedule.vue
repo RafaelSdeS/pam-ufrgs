@@ -1,10 +1,10 @@
 <script setup>
 import { onMounted, ref, computed, reactive, watch } from 'vue'
 import { useDisplay, useTheme } from 'vuetify'
-import { dataService, escapeHtml } from './services/dataService'
-import { scheduleGeneratorService } from './services/scheduleGeneratorService'
-import { curriculumService } from './services/curriculumService'
-import ElectiveSuggestionsModal from './components/ElectiveSuggestionsModal.vue'
+import { dataService, escapeHtml } from '../services/dataService'
+import { scheduleGeneratorService } from '../services/scheduleGeneratorService'
+import { curriculumService } from '../services/curriculumService'
+import ElectiveSuggestionsModal from '../components/ElectiveSuggestionsModal.vue'
 
 const theme = useTheme()
 const { mobile } = useDisplay()
@@ -14,17 +14,6 @@ const selectedTimelineDay = ref(1) // Segunda
 
 watch(() => mobile.value, (val) => {
   scheduleViewMode.value = val ? 'timeline' : 'grid'
-})
-
-const props = defineProps({
-  studentId: {
-    type: Number,
-    required: true
-  },
-  semester: {
-    type: String,
-    default: null
-  }
 })
 
 const emit = defineEmits(['back'])
@@ -436,9 +425,7 @@ const loadSchedules = async () => {
         endHour,
         totalHeight: (endHour - startHour + 1) * HOUR_HEIGHT,
         score: option.score,
-        selected_course_count: option.selected_course_count,
-        total_course_priority: option.total_course_priority,
-        matched_preference_count: option.matched_preference_count
+        selected_course_count: option.selected_course_count
       }
     })
   } catch (err) {

@@ -1,14 +1,14 @@
 <script setup>
 import { ref, computed, onMounted, watch, reactive } from 'vue'
-import { dataService, escapeHtml } from './services/dataService'
-import { curriculumService } from './services/curriculumService'
-import { predictionService } from './services/predictionService'
-import { scheduleGeneratorService } from './services/scheduleGeneratorService'
-import { calculateSubjectStatuses } from './composables/useCurriculumStatus'
-import { matchCourse } from './utils/searchUtils'
-import { getCourseDifficulty, getDifficultyLabel, getDifficultyColor } from './data/courseDifficulty'
-import { getCourseCampus } from './data/courseCampus'
-import { parsePlano, ICON_BY_CATEGORY } from './utils/planoParser'
+import { dataService, escapeHtml } from '../services/dataService'
+import { curriculumService } from '../services/curriculumService'
+import { predictionService } from '../services/predictionService'
+import { scheduleGeneratorService } from '../services/scheduleGeneratorService'
+import { calculateSubjectStatuses } from '../composables/useCurriculumStatus'
+import { matchCourse } from '../utils/searchUtils'
+import { getCourseDifficulty, getDifficultyLabel, getDifficultyColor } from '../data/courseDifficulty'
+import { getCourseCampus } from '../data/courseCampus'
+import { parsePlano, ICON_BY_CATEGORY } from '../utils/planoParser'
 import GeneratedSchedule from './GeneratedSchedule.vue'
 
 const emit = defineEmits(['change-page'])
@@ -562,7 +562,7 @@ function saveCurrentPlan() {
 }
 
 function exportToPDF() {
-  const courseLabel = selectedCourse.value === 'ecp' ? 'Engenharia de Computação' : 'Ciência da Computação'
+  const courseLabel = selectedCourse.value === 'ECP' ? 'Engenharia de Computação' : 'Ciência da Computação'
   const exportDate = new Date().toLocaleDateString('pt-BR', { year: 'numeric', month: 'long', day: 'numeric' })
 
   const semestersHtml = semesterCards.value.map(sem => {
@@ -586,7 +586,7 @@ function exportToPDF() {
               <th class="col-name">Disciplina</th>
               <th class="col-credits">Cr</th>
               <th class="col-difficulty">Dif.</th>
-              ${selectedCourse.value === 'cic' ? '<th class="col-campus">Campus</th>' : ''}
+              <th class="col-campus">Campus</th>
             </tr>
           </thead>
           <tbody>
@@ -596,7 +596,7 @@ function exportToPDF() {
                 <td class="col-name">${escapeHtml(s.name)}</td>
                 <td class="col-credits">${s.credits}</td>
                 <td class="col-difficulty">${s.isPlaceholder ? '—' : escapeHtml(getDifficultyLabel(getCourseDifficulty(s.code))).charAt(0)}</td>
-                ${selectedCourse.value === 'cic' ? `<td class="col-campus">${s.isPlaceholder ? '—' : (getCourseCampus(s.code) || '—')}</td>` : ''}
+                <td class="col-campus">${s.isPlaceholder ? '—' : (getCourseCampus(s.code) || '—')}</td>
               </tr>
             `).join('')}
           </tbody>
@@ -732,7 +732,7 @@ function exportToPDF() {
           border-right: none;
         }
         .col-code { width: 10%; font-weight: 600; }
-        .col-name { width: ${selectedCourse.value === 'cic' ? '50' : '60'}%; }
+        .col-name { width: 50%; }
         .col-credits { width: 6%; text-align: center; }
         .col-difficulty { width: 8%; text-align: center; }
         .col-campus { width: 18%; text-align: center; }

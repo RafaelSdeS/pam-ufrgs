@@ -9,13 +9,6 @@ import { calculateSubjectStatuses } from '../composables/useCurriculumStatus'
 import { matchCourse } from '../utils/searchUtils'
 import { getCourseCampus } from '../data/courseCampus'
 
-const props = defineProps({
-  studentId: {
-    type: Number,
-    default: 1
-  }
-})
-
 const emit = defineEmits(['change-page'])
 const { mobile } = useDisplay()
 
@@ -30,7 +23,6 @@ watch(() => mobile.value, (val) => {
 const rawSubjects = ref([])
 const completedSubjectIds = ref([])
 const loading = ref(false)
-const usingFallback = ref(false)
 const searchQuery = ref('')
 const selectedSubjectId = ref(null)
 
@@ -99,7 +91,6 @@ const localSubjectsMap = computed(() => {
 // 2. Load Local Data
 const loadData = async () => {
   loading.value = true
-  usingFallback.value = false
   try {
     rawSubjects.value = Object.values(localSubjectsMap.value)
     completedSubjectIds.value = dataService.getCompletedCourses()
@@ -584,16 +575,11 @@ watch([searchQuery, selectedSubjectId], () => {
   updateHighlights()
 })
 
-watch(() => props.studentId, () => {
-  loadData()
-})
-
 watch(() => selectedCourse.value, () => {
   isEditMode.value = false
   tempCompletedSubjectIds.value = []
   searchQuery.value = ''
   selectedSubjectId.value = null
-  selectedSemester.value = null
   loadData()
 })
 

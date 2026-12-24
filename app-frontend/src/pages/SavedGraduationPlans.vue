@@ -1,8 +1,8 @@
 <script setup>
 import { ref, reactive, onMounted, watch } from 'vue'
-import { dataService, escapeHtml } from './services/dataService'
-import { curriculumService } from './services/curriculumService'
-import { getCourseDifficulty, getDifficultyLabel, getDifficultyColor } from './data/courseDifficulty'
+import { dataService, escapeHtml } from '../services/dataService'
+import { curriculumService } from '../services/curriculumService'
+import { getCourseDifficulty, getDifficultyLabel, getDifficultyColor } from '../data/courseDifficulty'
 
 const emit = defineEmits(['change-page'])
 

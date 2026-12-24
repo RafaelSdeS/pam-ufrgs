@@ -1,9 +1,9 @@
 <script setup>
 import { ref, onMounted, reactive, watch } from 'vue'
 import { useDisplay } from 'vuetify'
-import { dataService, escapeHtml } from './services/dataService'
-import { curriculumService } from './services/curriculumService'
-import ElectiveSuggestionsModal from './components/ElectiveSuggestionsModal.vue'
+import { dataService, escapeHtml } from '../services/dataService'
+import { curriculumService } from '../services/curriculumService'
+import ElectiveSuggestionsModal from '../components/ElectiveSuggestionsModal.vue'
 
 const emit = defineEmits(['change-page'])
 const { mobile } = useDisplay()

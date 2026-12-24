@@ -223,7 +223,7 @@
                 </v-icon>
                 <v-tooltip activator="parent" location="top" max-width="450">
                   <div class="text-caption font-weight-regular" style="white-space: pre-line;">
-                    Clique para editar prioridade e professores
+                    Clique para editar professores preferidos
                     <template v-if="dataService.getCourseObservation(item.course?.code || item.course?.id)">
                       <br><br><strong>Observações:</strong><br>{{ dataService.getCourseObservation(item.course?.code || item.course?.id) }}
                     </template>
@@ -491,27 +491,6 @@
             {{ dataService.getCourseObservation(editDialog.course?.code || editDialog.course?.id) }}
           </v-alert>
 
-          <!-- Edit Priority -->
-          <h4 class="text-subtitle-1 font-weight-bold mb-2">Prioridade da Disciplina</h4>
-          <v-select
-            v-model="editDialog.importanceLevel"
-            :items="[
-              { title: 'Baixa', value: 'low' },
-              { title: 'Média', value: 'medium' },
-              { title: 'Alta', value: 'high' }
-            ]"
-            label="Nível de Prioridade"
-            variant="outlined"
-            class="mb-4"
-            hide-details
-          ></v-select>
-
-          <v-btn color="primary" variant="flat" class="rounded-lg mb-6" @click="saveImportancePreference">
-            Atualizar Prioridade
-          </v-btn>
-
-          <v-divider class="mb-4"></v-divider>
-
           <!-- Manage Professors -->
           <h4 class="text-subtitle-1 font-weight-bold mb-2">Professores Preferidos</h4>
           
@@ -611,16 +590,9 @@
 <script setup>
 import { onMounted, reactive, ref, computed, watch } from 'vue'
 import { useDisplay } from 'vuetify'
-import { dataService } from './services/dataService'
-import { curriculumService } from './services/curriculumService'
-import { matchCourse, fuzzyMatchName, normalizeText } from './utils/searchUtils'
-
-const props = defineProps({
-  studentId: {
-    type: Number,
-    default: 1
-  }
-})
+import { dataService } from '../services/dataService'
+import { curriculumService } from '../services/curriculumService'
+import { matchCourse, fuzzyMatchName, normalizeText } from '../utils/searchUtils'
 
 const emit = defineEmits(['go-generate-schedule'])
 
@@ -708,7 +680,7 @@ const restrictionsList = ref([])
 
 const timeRestrictionsOnly = computed(() => {
   return restrictionsList.value.filter(r => {
-    const isHard = r.restriction_type === 'hard_block' || !r.restriction_type || r.restriction_type !== 'professor_preference'
+    const isHard = r.restriction_type !== 'professor_preference'
     if (!isHard) return false
     const day = r.dia || r.day_of_week
     const start = r.horario_inicio || r.start_time
@@ -815,7 +787,7 @@ const isCustomFormValid = computed(() => {
 
 const isSlotBlocked = (day, slot) => {
   return restrictionsList.value.some(r => {
-    const isHard = r.restriction_type === 'hard_block' || !r.restriction_type || r.restriction_type !== 'professor_preference'
+    const isHard = r.restriction_type !== 'professor_preference'
     const sameDay = (r.day_of_week === day || r.dia === day)
     if (!isHard || !sameDay) return false
     const rStart = r.start_time || r.horario_inicio || ''
@@ -827,7 +799,7 @@ const isSlotBlocked = (day, slot) => {
 const toggleSlotBlock = async (day, slot) => {
   if (isSlotBlocked(day, slot)) {
     restrictionsList.value = restrictionsList.value.filter(r => {
-      const isHard = r.restriction_type === 'hard_block' || !r.restriction_type || r.restriction_type !== 'professor_preference'
+      const isHard = r.restriction_type !== 'professor_preference'
       const sameDay = (r.day_of_week === day || r.dia === day)
       if (!isHard || !sameDay) return true
       const rStart = r.start_time || r.horario_inicio || ''
@@ -885,19 +857,6 @@ const toggleCourseSelection = async (course) => {
   } else {
     interestList.value.push({ course })
     await saveDesiredCourses()
-    restrictionsList.value.push({
-      id: Date.now(),
-      restriction_type: 'course_importance',
-      course_id: targetCode,
-      importance_level: 'medium',
-      dia: '',
-      horario_inicio: '',
-      horario_fim: '',
-      preferred_professor: '',
-      preference_order: 1
-    })
-    dataService.saveRestrictions(restrictionsList.value)
-    await loadRestrictions()
   }
 }
 
@@ -966,7 +925,6 @@ const loadRestrictions = async () => {
     course_id: restricao.course_id,
     preferred_professor: restricao.preferred_professor,
     preference_order: restricao.preference_order,
-    importance_level: restricao.importance_level,
   })).filter(r => {
     if (r.restriction_type === 'professor_preference') return Boolean(r.course_id && r.preferred_professor)
     const day = r.dia || r.day_of_week
@@ -979,7 +937,6 @@ const loadRestrictions = async () => {
 const editDialog = reactive({
   show: false,
   course: null,
-  importanceLevel: 'medium',
   newProf: '',
   newOrder: 1
 })
@@ -1021,15 +978,7 @@ const customProfFilter = (value, query, item) => {
 }
 
 const openEditDialog = (item) => {
-  const course = item.course
-  editDialog.course = course
-  const targetCode = course.code || course.id
-  
-  const r = restrictionsList.value.find(
-    x => x.course_id === targetCode && x.restriction_type === 'course_importance'
-  )
-  editDialog.importanceLevel = r ? r.importance_level : 'medium'
-  
+  editDialog.course = item.course
   editDialog.newProf = ''
   editDialog.newOrder = 1
   editDialog.show = true
@@ -1038,28 +987,6 @@ const openEditDialog = (item) => {
 const closeEditDialog = () => {
   editDialog.show = false
   editDialog.course = null
-}
-
-const saveImportancePreference = async () => {
-  if (!editDialog.course) return
-  const courseId = editDialog.course.code || editDialog.course.id
-  restrictionsList.value = restrictionsList.value.filter(
-    r => !(r.course_id === courseId && r.restriction_type === 'course_importance')
-  )
-
-  restrictionsList.value.push({
-    id: Date.now(),
-    restriction_type: 'course_importance',
-    course_id: courseId,
-    importance_level: editDialog.importanceLevel,
-    dia: '',
-    horario_inicio: '',
-    horario_fim: ''
-  })
-
-  dataService.saveRestrictions(restrictionsList.value)
-  showSnackbar('Prioridade da disciplina atualizada com sucesso!', 'success')
-  await loadRestrictions()
 }
 
 const deleteProfessorPreference = async (id) => {

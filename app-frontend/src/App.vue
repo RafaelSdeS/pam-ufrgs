@@ -5,16 +5,16 @@ import { dataService } from './services/dataService'
 import { curriculumService } from './services/curriculumService'
 
 import SideBar from './components/SideBar.vue'
-import Home from './Home.vue'
-import GenerateSchedules from './GenerateSchedules.vue'
-import GeneratedSchedule from './GeneratedSchedule.vue'
-import CurriculumCanvas from './components/CurriculumCanvas.vue'
+import Home from './pages/Home.vue'
+import GenerateSchedules from './pages/GenerateSchedules.vue'
+import GeneratedSchedule from './pages/GeneratedSchedule.vue'
+import CurriculumCanvas from './pages/CurriculumCanvas.vue'
 import TurmasModal from './components/TurmasModal.vue'
 import ElectivesModal from './components/ElectivesModal.vue'
 import AiAssistantModal from './components/AiAssistantModal.vue'
-import SavedSchedules from './SavedSchedules.vue'
-import GraduationPlan from './GraduationPlan.vue'
-import SavedGraduationPlans from './SavedGraduationPlans.vue'
+import SavedSchedules from './pages/SavedSchedules.vue'
+import GraduationPlan from './pages/GraduationPlan.vue'
+import SavedGraduationPlans from './pages/SavedGraduationPlans.vue'
 
 const { mobile } = useDisplay()
 const showMobileWarning = ref(true)
@@ -89,7 +89,7 @@ const refreshTurmasInfo = () => {
 
 const clearAllBrowserData = () => {
   if (confirm('Deseja realmente limpar todos os seus dados salvos no navegador (histórico de disciplinas concluídas, restrições, interesses e turmas personalizadas)?')) {
-    localStorage.clear()
+    dataService.clearUserData()
     window.location.reload()
   }
 }

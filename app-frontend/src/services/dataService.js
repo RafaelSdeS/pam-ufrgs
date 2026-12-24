@@ -20,9 +20,7 @@ const STORAGE_KEYS = {
   DESIRED_COURSES: 'ufrgs_pma_desired_courses',
   DESIRED_COURSES_BACKUP: 'ufrgs_pma_desired_courses_backup',
   RESTRICTIONS: 'ufrgs_pma_restrictions',
-  SELECTED_CURRICULUM: 'ufrgs_pma_selected_curriculum',
   CUSTOM_TURMAS: 'ufrgs_pma_custom_turmas',
-  CUSTOM_TURMAS_DATE: 'ufrgs_pma_custom_turmas_date',
   SAVED_SCHEDULES: 'ufrgs_pma_saved_schedules',
   CREDIT_LIMIT: 'ufrgs_pma_credit_limit',
   GRADUATION_PLAN: 'ufrgs_pma_graduation_plan',
@@ -83,6 +81,12 @@ export const dataService = {
       replaceUserData(previous)
       throw new Error('Não foi possível gravar o backup neste navegador. Seus dados atuais foram mantidos.')
     }
+  },
+
+  // Só as chaves da PAM: no GitHub Pages o localStorage é dividido com os outros sites do mesmo
+  // usuário, e localStorage.clear() apagaria os dados deles também.
+  clearUserData() {
+    replaceUserData([])
   },
 
   _getScopedKey(baseKey, courseCode = null) {
@@ -165,32 +169,6 @@ export const dataService = {
     return total
   },
 
-  getCurriculum(curriculumKey = 'cc') {
-    return academicData.curriculums?.[curriculumKey] || academicData.curriculums?.cc || { name: 'Ciência da Computação', courses: [] }
-  },
-
-  getCurriculumCourses(curriculumKey = 'cc') {
-    const curr = this.getCurriculum(curriculumKey)
-    const coursesMap = this.getCoursesMap()
-    return (curr.courses || []).map(item => {
-      const details = coursesMap[item.code] || {
-        code: item.code,
-        name: item.code,
-        credits: 4,
-        min_credits_required: 0,
-        prerequisites: []
-      }
-      return {
-        ...details,
-        semester: item.semester,
-        mandatory: item.mandatory
-      }
-    })
-  },
-
-  getServerLastUpdated() {
-    return academicData.last_updated || '2026-01-15'
-  },
   getTurmas(courseCode = null) {
     const selected = (courseCode || curriculumService.getSelectedCourse() || 'CIC').toLowerCase()
     let list = []
@@ -333,74 +311,12 @@ export const dataService = {
     return secObj.capacity !== undefined ? secObj.capacity : null
   },
 
-  saveCustomTurmas(turmasArray, timestampStr = null) {
+  saveCustomTurmas(turmasArray) {
     this._setItemScoped(STORAGE_KEYS.CUSTOM_TURMAS, JSON.stringify(turmasArray))
-    const now = timestampStr || new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-    this._setItemScoped(STORAGE_KEYS.CUSTOM_TURMAS_DATE, now)
   },
 
   resetToOfficialTurmas() {
     this._removeItemScoped(STORAGE_KEYS.CUSTOM_TURMAS)
-    this._removeItemScoped(STORAGE_KEYS.CUSTOM_TURMAS_DATE)
-  },
-
-  parseTurmasCsv(csvText) {
-    const lines = csvText.split(/\r?\n/).filter(line => line.trim())
-    if (lines.length < 2) return []
-
-    const DAY_MAPPING = {
-      segunda: 'Segunda-feira',
-      terça: 'Terça-feira',
-      terca: 'Terça-feira',
-      tera: 'Terça-feira',
-      quarta: 'Quarta-feira',
-      quinta: 'Quinta-feira',
-      sexta: 'Sexta-feira',
-      sábado: 'Sábado',
-      sabado: 'Sábado',
-      sbado: 'Sábado',
-      domingo: 'Domingo'
-    }
-
-    const turmas = []
-    for (let i = 1; i < lines.length; i++) {
-      const line = lines[i]
-      const cols = line.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(c => c.replace(/^"|"$/g, '').trim())
-      if (cols.length < 6) continue
-
-      const [courseCode, sectionCode, semester, capacity, professorName, schedulesRaw] = cols
-      const schedules = []
-      const chunks = schedulesRaw.split(';').map(c => c.trim()).filter(Boolean)
-      const pattern = /(Segunda|Terça|Tera|Terca|Quarta|Quinta|Sexta|Sábado|Sabado|Sbado|Domingo)[a-z-]*\s+(?:das\s+)?(\d{1,2}:\d{2})\s*(?:-|as|às|a)\s*(\d{1,2}:\d{2})/i
-      for (const chunk of chunks) {
-        const m = chunk.match(pattern)
-        if (m) {
-          const dayRaw = m[1]
-          const startT = m[2]
-          const endT = m[3]
-          let room = chunk.slice(m[0].length).trim()
-          room = room.replace(/^[-\s(]+|[)\s]+$/g, '')
-          const dayNorm = DAY_MAPPING[dayRaw.toLowerCase()] || dayRaw
-          const padTime = t => (t.length === 5 ? `${t}:00` : t.length === 4 ? `0${t}:00` : t)
-          schedules.push({
-            day_of_week: dayNorm,
-            start_time: padTime(startT),
-            end_time: padTime(endT),
-            room: room
-          })
-        }
-      }
-
-      turmas.push({
-        id: i,
-        course_code: courseCode,
-        section_code: sectionCode,
-        semester: semester || '2026/1',
-        professor_name: professorName,
-        schedules
-      })
-    }
-    return turmas
   },
 
   parseTurmasHtml(htmlText) {
@@ -522,13 +438,6 @@ export const dataService = {
     const updated = exists ? this.withoutCompletedCourse(current, upper) : [...current, upper]
     this.saveCompletedCourses(updated)
     return updated
-  },
-  getSelectedCurriculum() {
-    return this._getItemScoped(STORAGE_KEYS.SELECTED_CURRICULUM) || (curriculumService.getSelectedCourse() === 'ECP' ? 'ecp' : 'cc')
-  },
-
-  setSelectedCurriculum(key) {
-    this._setItemScoped(STORAGE_KEYS.SELECTED_CURRICULUM, key)
   },
   // Créditos obrigatórios x eletivos já concluídos, para os limiares min_credits_required/
   // min_elective_credits_required (que são sobre "Créditos Obrigatórios"/"Créditos Eletivos" da

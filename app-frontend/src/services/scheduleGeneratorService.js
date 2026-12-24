@@ -1,4 +1,4 @@
-import { fuzzyMatchName } from '../utils/searchUtils'
+import { fuzzyMatchName, normalizeText } from '../utils/searchUtils'
 import { getCampusFromRoom } from '../data/courseCampus'
 
 export const scheduleGeneratorService = {
@@ -56,6 +56,20 @@ export const scheduleGeneratorService = {
     return false
   },
 
+  // Pontos da turma pelas preferências de professor da disciplina: 1ª opção vale 3, 2ª vale 2,
+  // 3ª vale 1. professor_name pode juntar vários nomes ("A e B"), e a tela oferece esse texto
+  // inteiro como opção - por isso ele só casa por igualdade; nome parcial casa por ministrante.
+  professorPreferenceScore(section, professorPrefs) {
+    const names = section.ministrantes?.length ? section.ministrantes : [section.professor_name]
+    const points = professorPrefs
+      .filter(p => p.course_id === section.course_code && (
+        normalizeText(section.professor_name) === normalizeText(p.preferred_professor) ||
+        names.some(name => fuzzyMatchName(name, p.preferred_professor))
+      ))
+      .map(p => 4 - (p.preference_order || 1))
+    return Math.max(0, ...points)
+  },
+
   generateRankedSchedules({ selectedCourses = [], restrictions = [], turmas = [], limit = 20 }) {
     if (!selectedCourses.length) return []
     const normalizedCoursesMap = {}
@@ -76,14 +90,8 @@ export const scheduleGeneratorService = {
     const hardBlocks = restrictions.filter(r => r.restriction_type === 'hard_block')
     const preferredWindows = restrictions.filter(r => r.restriction_type === 'preferred_window')
 
-    const priorityMap = {}
-    const professorMap = {}
-    distinctCourses.forEach(c => {
-      priorityMap[c.code] = c.importanceLevel || 'medium'
-      if (c.preferredProfessor) {
-        professorMap[c.code] = c.preferredProfessor.trim()
-      }
-    })
+    const professorPrefs = restrictions.filter(r => r.restriction_type === 'professor_preference')
+    const professorScores = new Map()
     const sectionsByCourse = {}
     distinctCourses.forEach(c => {
       sectionsByCourse[c.code] = []
@@ -101,8 +109,13 @@ export const scheduleGeneratorService = {
         }
         if (!this.sectionViolatesHardBlock(t, hardBlocks)) {
           sectionsByCourse[t.course_code].push(t)
+          professorScores.set(t, this.professorPreferenceScore(t, professorPrefs))
         }
       }
+    })
+    // Turmas preferidas primeiro: a busca abaixo tem teto e pode parar antes de chegar nelas.
+    Object.values(sectionsByCourse).forEach(sections => {
+      sections.sort((a, b) => professorScores.get(b) - professorScores.get(a))
     })
 
     const validCourses = distinctCourses.filter(c => (sectionsByCourse[c.code] || []).length > 0)
@@ -163,28 +176,12 @@ export const scheduleGeneratorService = {
     backtrack(0, [])
     const scoredOptions = validCombinations.map(combo => {
       let score = 0
-      let matchedPrefCount = 0
-      let totalPriorityScore = 0
 
       // Track daily times for gap calculation
       const daySlots = {}
 
       combo.forEach(section => {
-        const priority = priorityMap[section.course_code] || 'medium'
-        const prioVal = priority === 'high' ? 6 : (priority === 'low' ? 1 : 3)
-        score += prioVal
-        totalPriorityScore += prioVal
-
-        const prefProf = professorMap[section.course_code]
-        if (prefProf) {
-          const ministrantesMatch = Array.isArray(section.ministrantes) && section.ministrantes.length > 0
-            ? section.ministrantes.some(m => fuzzyMatchName(m || '', prefProf))
-            : fuzzyMatchName(section.professor_name || '', prefProf)
-          if (ministrantesMatch) {
-            score += 3
-            matchedPrefCount++
-          }
-        }
+        score += professorScores.get(section)
 
         const slots = section._precomputed_slots || []
         slots.forEach(s => {
@@ -198,7 +195,6 @@ export const scheduleGeneratorService = {
               const pwEnd = this.timeToMinutes(pw.end_time)
               if (s.start >= pwStart && s.end <= pwEnd) {
                 score += 2
-                matchedPrefCount++
               }
             }
           })
@@ -225,8 +221,6 @@ export const scheduleGeneratorService = {
       return {
         score: parseFloat(score.toFixed(2)),
         selected_course_count: combo.length,
-        total_course_priority: totalPriorityScore,
-        matched_preference_count: matchedPrefCount,
         active_days: activeDays,
         total_gap_minutes: totalGapMinutes,
         schedule: combo
