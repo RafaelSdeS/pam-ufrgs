@@ -77,7 +77,13 @@ Para atualizar as disciplinas e vagas com os dados do Portal do Aluno da UFRGS, 
 
    Isso já é suficiente para usar geração de grade, matriz curricular, previsão de formatura, exportação em PDF/.ics etc. O **Assistente de IA** é a exceção: ele depende de um worker próprio (`ai-worker/`, feito para Cloudflare Workers) com uma chave da Groq configurada como secret, e de um `app-frontend/.env` apontando `VITE_AI_WORKER_URL` para esse worker. Sem isso, o resto do app funciona normalmente e só o assistente retorna erro de configuração ausente. As origens que podem chamar o worker ficam em `ALLOWED_ORIGIN` (`ai-worker/wrangler.toml`), separadas por vírgula.
 
-### Para publicar em um servidor
+### Para publicar
+
+O site fica em https://rafaelsdes.github.io/pam-ufrgs/. Todo push na `master` roda os testes e, se passarem, publica a versão nova no GitHub Pages (`.github/workflows/ci.yml`). Para atualizar as turmas no ar, basta importar, fazer commit do `academic_data.json` e dar push.
+
+O worker do Assistente de IA é publicado à parte, com `npx wrangler deploy` dentro de `ai-worker/`.
+
+### Para publicar em outro servidor
 
 A nossa aplicação gera arquivos estáticos (HTML, CSS e JavaScript), não precisando de servidor por trás.
 
@@ -87,3 +93,4 @@ A nossa aplicação gera arquivos estáticos (HTML, CSS e JavaScript), não prec
    ```
 2. A pasta `app-frontend/dist/` será criada com todos os arquivos prontos.
 3. Copie todo o conteúdo de `dist/` para a sua hospedagem.
+4. Para usar o Assistente de IA, inclua o endereço do site em `ALLOWED_ORIGIN` no seu worker.

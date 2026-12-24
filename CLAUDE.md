@@ -15,7 +15,7 @@ PAM - UFRGS (Página Auxiliar à Matrícula) is a static, client-only web app th
 - `gerar_csvs_portal.py` — the HTML parser: extracts sections/schedules/professors from a saved Portal do Aluno HTML page (`parse_html_portal`).
 - `importar_turmas_data.py` — the importer: walks `turmas_data/`, calls into `gerar_csvs_portal.py`, diffs against what's already in `academic_data.json`, prints a change report, and writes the merged result back into `app-frontend/src/data/academic_data.json`. Distinguishes CIC vs ECP by filename (`cic*.html` vs `ecp*.html`).
 - `importar_turmas.sh` — thin wrapper that just cd's to repo root and runs the importer.
-- `deploy.sh` — `rsync`'s `app-frontend/dist/` to the `inf-site` remote host's `~/public_html/pam/`.
+- `.github/workflows/ci.yml` — tests and builds on every push/PR; pushes to `master` that pass are published to GitHub Pages (https://rafaelsdes.github.io/pam-ufrgs/).
 
 ## Common commands
 
@@ -37,10 +37,7 @@ python3 importar_turmas_data.py
 ```
 Add `--reimport_from_imported` to reprocess HTMLs already moved into `imported/` (useful for testing parser changes without new source files). This script mutates `app-frontend/src/data/academic_data.json` directly — treat it as a data migration, review the printed diff report before committing.
 
-Deploy (manual, from repo root):
-```bash
-./deploy.sh
-```
+Deploy: pushing to `master` publishes the site (see `ci.yml`). The app is served from a subfolder, so keep asset paths relative (`base: './'`, `import.meta.env.BASE_URL`). The AI worker is deployed by hand (`npx wrangler deploy` in `ai-worker/`).
 
 ## Frontend architecture
 
