@@ -1151,7 +1151,7 @@
         "min_credits_required": 0,
         "prerequisites": [
           "INF01203",
-          "INF05005"
+          "INF05035"
         ]
       },
       "INF01046": {
@@ -1189,7 +1189,6 @@
         "credits": 4,
         "min_credits_required": 0,
         "prerequisites": [
-          "INF01202",
           "MAT01375",
           "MAT02219"
         ]
@@ -1517,7 +1516,7 @@
         "credits": 4,
         "min_credits_required": 0,
         "prerequisites": [
-          "INF05501"
+          "INF05035"
         ]
       },
       "INF01015": {

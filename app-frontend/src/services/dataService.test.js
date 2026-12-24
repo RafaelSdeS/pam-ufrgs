@@ -73,6 +73,13 @@ describe('eligible courses (ECP)', () => {
     expect(eligibleCodes()).toEqual(expect.arrayContaining(['INF01075', 'INF01203']))
   })
 
+  it('unlocks electives from ECP courses alone, without CIC-only prerequisites', () => {
+    dataService.saveCompletedCourses(['INF01203'])
+    expect(eligibleCodes()).not.toContain('INF05029')
+    dataService.saveCompletedCourses(['INF01203', 'INF05035'])
+    expect(eligibleCodes()).toEqual(expect.arrayContaining(['INF01001', 'INF05029']))
+  })
+
   it('unlocks ECP99001 only with every other mandatory course plus 30 elective credits', () => {
     const mandatory = curriculumService.getCurriculumSubjects('ECP').map(s => s.code)
       .filter(c => !['ECP99001', 'TG-I-ECP', 'TG-II-ECP'].includes(c))
