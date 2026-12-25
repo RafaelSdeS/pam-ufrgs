@@ -5,6 +5,7 @@ import { curriculumService } from '../services/curriculumService'
 import { scheduleGeneratorService } from '../services/scheduleGeneratorService'
 import { matchCourse } from '../utils/searchUtils'
 import { pendingRequirements } from '../utils/requirements'
+import { formatSectionTimes } from '../utils/schedule'
 
 defineProps({ savedGrade: Boolean })
 const emit = defineEmits(['add-section'])
@@ -79,14 +80,6 @@ const filteredCourses = computed(() => {
   })
 })
 
-const formatSectionTimes = (section) => {
-  if (!section.schedules || section.schedules.length === 0) return 'Horário a definir'
-  return section.schedules.map(s => {
-    const day = s.day_of_week?.slice(0, 3) || s.day_of_week || ''
-    return `${day} ${s.start_time?.slice(0, 5)} - ${s.end_time?.slice(0, 5)}`
-  }).join(' | ')
-}
-
 const handleAddSection = (course, section) => {
   emit('add-section', {
     gradeObj: targetGradeObj.value,
@@ -110,8 +103,8 @@ defineExpose({
         <div class="d-flex align-center ga-3">
           <v-icon icon="mdi-star-plus-outline" color="warning" size="large"></v-icon>
           <div>
-            <div class="text-h6 font-weight-bold">Sugestões de Eletivas Compatíveis</div>
-            <div class="text-caption text-medium-emphasis">
+            <div class="text-title-large font-weight-bold">Sugestões de Eletivas Compatíveis</div>
+            <div class="text-body-small text-medium-emphasis">
               Disciplinas que cabem perfeitamente nos horários livres desta grade
             </div>
           </div>
@@ -154,8 +147,8 @@ defineExpose({
         <!-- Lista de Eletivas Compatíveis -->
         <div v-if="filteredCourses.length === 0" class="py-10 text-center">
           <v-icon icon="mdi-calendar-remove" size="56" color="medium-emphasis" class="mb-3"></v-icon>
-          <div class="text-h6 font-weight-bold mb-1">Nenhuma eletiva compatível encontrada</div>
-          <div class="text-body-2 text-medium-emphasis">
+          <div class="text-title-large font-weight-bold mb-1">Nenhuma eletiva compatível encontrada</div>
+          <div class="text-body-medium text-medium-emphasis">
             Nenhuma turma eletiva se encaixa sem colisão de horários ou nos filtros selecionados.
           </div>
         </div>
@@ -171,7 +164,7 @@ defineExpose({
             <v-card-item class="pa-4 pb-2">
               <template v-slot:title>
                 <div class="d-flex align-center justify-space-between flex-wrap ga-2">
-                  <span class="text-subtitle-1 font-weight-bold d-inline-flex align-center">
+                  <span class="text-title-medium font-weight-bold d-inline-flex align-center">
                     {{ course.code }} - {{ course.name }}
                     <v-icon
                       v-if="dataService.getCourseObservation(course.code)"
@@ -182,7 +175,7 @@ defineExpose({
                     >
                       mdi-information-outline
                       <v-tooltip activator="parent" location="top" max-width="450">
-                        <div class="text-caption font-weight-regular" style="white-space: pre-line;">{{ dataService.getCourseObservation(course.code) }}</div>
+                        <div class="text-body-small font-weight-regular" style="white-space: pre-line;">{{ dataService.getCourseObservation(course.code) }}</div>
                       </v-tooltip>
                     </v-icon>
                   </span>
@@ -194,11 +187,11 @@ defineExpose({
             </v-card-item>
 
             <v-card-text class="px-4 pb-4 pt-2">
-              <div v-if="course.ineligibleReason" class="text-caption text-warning font-weight-medium d-flex align-start ga-1 mb-3">
+              <div v-if="course.ineligibleReason" class="text-body-small text-warning font-weight-medium d-flex align-start ga-1 mb-3">
                 <v-icon icon="mdi-lock-outline" size="small" class="mr-1 mt-1"></v-icon>
                 <span>Você ainda não pode selecionar esta eletiva: {{ course.ineligibleReason }}.</span>
               </div>
-              <div class="text-caption text-medium-emphasis mb-2 font-weight-medium">
+              <div class="text-body-small text-medium-emphasis mb-2 font-weight-medium">
                 Turmas disponíveis compatíveis com a grade:
               </div>
               <div class="d-flex flex-column ga-2">
@@ -208,7 +201,7 @@ defineExpose({
                   class="d-flex align-center justify-space-between flex-wrap ga-3 pa-3 rounded-lg border bg-surface-light"
                 >
                   <div>
-                    <div class="font-weight-bold text-body-2 d-flex align-center flex-wrap ga-1">
+                    <div class="font-weight-bold text-body-medium d-flex align-center flex-wrap ga-1">
                       <span>Turma {{ section.section_code || section.section_id }}</span>
                       <v-icon
                         v-if="section.observacao || dataService.getSectionObservation(course.code, section.section_code)"
@@ -219,21 +212,21 @@ defineExpose({
                       >
                         mdi-information-outline
                         <v-tooltip activator="parent" location="top" max-width="450">
-                          <div class="text-caption font-weight-regular" style="white-space: pre-line;">{{ section.observacao || dataService.getSectionObservation(course.code, section.section_code) }}</div>
+                          <div class="text-body-small font-weight-regular" style="white-space: pre-line;">{{ section.observacao || dataService.getSectionObservation(course.code, section.section_code) }}</div>
                         </v-tooltip>
                       </v-icon>
-                      <span v-if="dataService.getSectionCapacity(section, curriculumService.getSelectedCourse()) !== null" class="text-caption opacity-90 d-inline-flex align-center ml-1" :title="`Vagas oferecidas para veteranos: ${dataService.getSectionCapacity(section, curriculumService.getSelectedCourse())}`">
+                      <span v-if="dataService.getSectionCapacity(section, curriculumService.getSelectedCourse()) !== null" class="text-body-small opacity-90 d-inline-flex align-center ml-1" :title="`Vagas oferecidas para veteranos: ${dataService.getSectionCapacity(section, curriculumService.getSelectedCourse())}`">
                         <v-icon icon="mdi-account-group" size="x-small" class="mr-1"></v-icon>{{ dataService.getSectionCapacity(section, curriculumService.getSelectedCourse()) }}
                       </span>
-                      <span class="text-caption font-weight-regular text-medium-emphasis ml-1">
+                      <span class="text-body-small font-weight-regular text-medium-emphasis ml-1">
                         (Prof. {{ section.professor_name || 'A definir' }})
                       </span>
                     </div>
-                    <div class="text-caption text-primary font-weight-medium d-flex align-center ga-1 mt-1">
+                    <div class="text-body-small text-primary font-weight-medium d-flex align-center ga-1 mt-1">
                       <v-icon icon="mdi-clock-outline" size="small"></v-icon>
                       {{ formatSectionTimes(section) }}
                     </div>
-                    <div v-if="section.observacao || dataService.getSectionObservation(course.code, section.section_code)" class="text-caption text-warning font-weight-medium d-flex align-start ga-1 mt-1" style="white-space: pre-line;">
+                    <div v-if="section.observacao || dataService.getSectionObservation(course.code, section.section_code)" class="text-body-small text-warning font-weight-medium d-flex align-start ga-1 mt-1" style="white-space: pre-line;">
                       <v-icon icon="mdi-information-outline" size="small" class="mr-1 mt-1"></v-icon>
                       <span><strong>Observações:</strong><br>{{ section.observacao || dataService.getSectionObservation(course.code, section.section_code) }}</span>
                     </div>

@@ -170,6 +170,8 @@ export const pdfParserService = {
 
     const matchedCourses = []
     const addedCodes = new Set()
+    // Aprovadas que o app não conhece: quase sempre eletivas de outro departamento ou códigos antigos.
+    const unrecognized = []
 
     // 1. Match codes and synonym codes
     completedCodes.forEach(code => {
@@ -177,6 +179,7 @@ export const pdfParserService = {
       if (SYNONYM_CODES[upper]) {
         upper = SYNONYM_CODES[upper]
       }
+      let recognized = Boolean(dbByCode[upper])
       if (dbByCode[upper] && !addedCodes.has(upper)) {
         addedCodes.add(upper)
         matchedCourses.push(dbByCode[upper])
@@ -184,6 +187,7 @@ export const pdfParserService = {
       Object.values(coursesMap).forEach(course => {
         if (course.synonyms && Array.isArray(course.synonyms)) {
           if (course.synonyms.includes(upper) || course.synonyms.includes(code.toUpperCase())) {
+            recognized = true
             if (!addedCodes.has(course.code)) {
               addedCodes.add(course.code)
               matchedCourses.push(course)
@@ -191,6 +195,8 @@ export const pdfParserService = {
           }
         }
       })
+      // Só o formato de código da UFRGS; outros textos entre parênteses não são disciplinas.
+      if (!recognized && /^[A-Z]{3}\d{5}$/.test(upper)) unrecognized.push(upper)
     })
 
     // 2. Match names
@@ -211,7 +217,8 @@ export const pdfParserService = {
 
     return {
       totalFound: matchedCourses.length,
-      courses: matchedCourses.sort((a, b) => a.code.localeCompare(b.code))
+      courses: matchedCourses.sort((a, b) => a.code.localeCompare(b.code)),
+      unrecognized: unrecognized.sort()
     }
   }
 }

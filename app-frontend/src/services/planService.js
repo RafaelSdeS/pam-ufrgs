@@ -2,6 +2,7 @@
 // ou vagas de eletiva a escolher ("ELETIVA-<créditos>").
 import { dataService } from './dataService'
 import { curriculumService } from './curriculumService'
+import { predictionService } from './predictionService'
 import { scheduleGeneratorService } from './scheduleGeneratorService'
 import { getCourseDifficulty } from '../data/courseDifficulty'
 import { pendingRequirements } from '../utils/requirements'
@@ -9,6 +10,15 @@ import { pendingRequirements } from '../utils/requirements'
 // Créditos da vaga de eletiva; 0 se o código for de uma disciplina.
 export function placeholderCredits(code) {
   return Number(/^ELETIVA-(\d+)$/.exec(code)?.[1] || 0)
+}
+
+// Nome do semestre `index` de um plano que começa em `start` ("2026/2"). Previsões salvas antes de o
+// início ser guardado não têm `start` e continuam numeradas.
+export function semesterLabel(start, index) {
+  const [, year, half] = /^(\d{4})\/([12])$/.exec(start || '') || []
+  if (!year) return `${index + 1}º Semestre`
+  const count = year * 2 + (half - 1) + index
+  return `${Math.floor(count / 2)}/${count % 2 + 1}`
 }
 
 export function resolveSubject(code, courseCode) {
@@ -46,6 +56,69 @@ export function getProgressAt(semesters, semIndex, courseCode) {
   const progress = dataService.getProgress(courseCode, [...dataService.getCompletedCourses(), ...codes])
   progress.electiveCredits += planned.reduce((sum, code) => sum + placeholderCredits(code), 0)
   return progress
+}
+
+// Eletivas que o aluno escolheu do semestre semIndex em diante, para fixedElectives do
+// predictionService: recalcular não pode apagar uma escolha.
+export function getChosenElectives(semesters, semIndex, courseCode) {
+  const completed = new Set(dataService.getCompletedCourses())
+  return semesters.slice(semIndex).flatMap((codes, semester) => codes
+    .map(code => resolveSubject(code, courseCode))
+    .filter(s => s.isElective && !s.isPlaceholder && !completed.has(s.code))
+    .map(s => ({ ...s, semester })))
+}
+
+// As disciplinas concluídas mudaram desde que o plano foi feito: falta uma pendente nele ou sobra uma
+// que já foi concluída.
+export function isPlanStale(semesters, courseCode) {
+  const completed = new Set(dataService.getCompletedCourses())
+  const planned = new Set(semesters.flat())
+  return [...planned].some(code => completed.has(code)) ||
+    curriculumService.getCurriculumSubjects(courseCode).some(s => !completed.has(s.code) && !planned.has(s.code))
+}
+
+// Refaz o plano do semestre semIndex em diante; os anteriores ficam como estão. Sem `canAdd` (ver
+// makeScheduleCheck), não olha conflito de horário.
+export function regeneratePlan(semesters, semIndex, courseCode, { creditLimit, firstSemesterCreditLimit = null, preferences = {}, frozenCourses = {}, canAdd = null }) {
+  const start = getProgressAt(semesters, semIndex, courseCode)
+  const result = predictionService.generateGraduationPlan({
+    subjects: curriculumService.getCurriculumSubjects(courseCode),
+    completedCodes: [...start.completed],
+    creditLimit,
+    firstSemesterCreditLimit,
+    electiveCreditsRemaining: curriculumService.getGraduationRequirements(courseCode).elective - start.electiveCredits,
+    electiveCreditsAlreadyPlaced: start.electiveCredits,
+    canAdd,
+    groupByCampus: preferences.groupByCampus,
+    maxHardPerSemester: preferences.limitHardSubjects ? preferences.maxHardSubjects : null,
+    fixedElectives: getChosenElectives(semesters, semIndex, courseCode),
+    // Para o gerador, o primeiro semestre é sempre o 0.
+    frozenCourses: Object.fromEntries(Object.entries(frozenCourses).map(([code, index]) => [code, index - semIndex]))
+  })
+  return {
+    semesters: [...semesters.slice(0, semIndex), ...result.semesters.map(sem => sem.subjects.map(s => s.code))],
+    postponed: result.semesters.map(sem => sem.postponed), // a partir de semIndex
+    unscheduled: result.unscheduled
+  }
+}
+
+// "E se eu reprovar em X?": quantos semestres a formatura atrasa e o que fica para depois. Compara
+// dois planos refeitos do mesmo jeito, com e sem a reprovação, para a diferença vir só dela e não dos
+// ajustes manuais que o recálculo desfaz.
+export function simulateFailure(semesters, code, courseCode, options) {
+  const semIndex = semesters.findIndex(codes => codes.includes(code))
+  const replan = plan => regeneratePlan(plan, semIndex + 1, courseCode, options).semesters
+  const positions = plan => new Map(plan.flatMap((codes, index) => codes.map(c => [c, index])))
+
+  const passed = replan(semesters)
+  const failed = replan(semesters.map((codes, i) => i === semIndex ? codes.filter(c => c !== code) : codes))
+  const failedAt = positions(failed)
+  return {
+    delay: Math.max(0, failed.length - passed.length),
+    postponed: [...positions(passed)]
+      .filter(([c, index]) => c !== code && !placeholderCredits(c) && failedAt.get(c) > index)
+      .map(([c]) => resolveSubject(c, courseCode))
+  }
 }
 
 // Eletivas que cabem no semestre semIndex: fora do plano, ainda não concluídas, com os requisitos

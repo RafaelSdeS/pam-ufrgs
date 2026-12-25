@@ -55,6 +55,52 @@ export function sectionToItems(section, { courseName, isElective }) {
   }))
 }
 
+// Refaz as aulas de uma turma da grade com os dados de `section` (a mesma, atualizada, ou outra).
+export function replaceSection(items, oldItem, section) {
+  return [
+    ...withoutSection(items, oldItem),
+    ...sectionToItems(section, { courseName: oldItem.course_name, isElective: oldItem.is_elective })
+  ]
+}
+
+// Uma aula de cada turma da grade.
+export function uniqueSections(items) {
+  return [...new Map((items || []).map(item => [sectionKey(item), item])).values()]
+}
+
+// "Seg 08:30 - 10:10 | Qua 08:30 - 10:10"
+export function formatSectionTimes(section) {
+  return sortItems(section.schedules).map(s =>
+    `${normalizeDay(s.day_of_week).slice(0, 3)} ${s.start_time?.slice(0, 5)} - ${s.end_time?.slice(0, 5)}`).join(' | ') || 'Horário a definir'
+}
+
+export function hasTimeConflict(items) {
+  return items.some((a, i) => items.slice(i + 1).some(b =>
+    sectionKey(a) !== sectionKey(b) && dayIndex(a.day_of_week) === dayIndex(b.day_of_week) &&
+    timeToMinutes(a.start_time) < timeToMinutes(b.end_time) && timeToMinutes(b.start_time) < timeToMinutes(a.end_time)))
+}
+
+// O que mudou nas turmas desde que a grade foi salva: a grade guarda uma cópia das aulas. `section`
+// é a turma de hoje, ou undefined se ela não existe mais.
+export function scheduleChanges(items, turmas) {
+  const byKey = new Map(turmas.map(t => [sectionKey(t), t]))
+  const rooms = list => sortItems(list).map(s => `${formatRoom(s.room)} ${getCampusFromRoom(s.room) || ''}`.trim()).join(', ')
+  return uniqueSections(items).flatMap(item => {
+    const section = byKey.get(sectionKey(item))
+    const saved = items.filter(i => sectionKey(i) === sectionKey(item))
+    const change = text => ({ item, section, text: `${item.course_name} (turma ${item.section_code}): ${text}` })
+    if (!section) return [change('a turma não existe mais')]
+
+    const times = formatSectionTimes(section)
+    const savedTimes = formatSectionTimes({ schedules: saved })
+    if (times !== savedTimes) return [change(`o horário mudou de ${savedTimes} para ${times}`)]
+    return [
+      rooms(saved) !== rooms(section.schedules) && change(`a sala mudou para ${rooms(section.schedules) || 'a definir'}`),
+      normalizeText(item.professor_name) !== normalizeText(section.professor_name) && change(`o professor mudou para ${section.professor_name || 'a definir'}`)
+    ].filter(Boolean)
+  })
+}
+
 export function withoutSection(items, section) {
   return items.filter(item => sectionKey(item) !== sectionKey(section))
 }
@@ -85,6 +131,33 @@ export function layoutSchedule(items) {
     startHour: Math.floor(firstStart / 60),
     endHour: Math.min(23, Math.ceil(lastEnd / 60))
   }
+}
+
+// Turnos da preferência de horário. Vale a hora em que a aula começa.
+export const SHIFTS = [
+  { value: 'manha', title: 'Manhã', start_time: '07:00:00', end_time: '12:30:00' },
+  { value: 'tarde', title: 'Tarde', start_time: '12:30:00', end_time: '18:00:00' },
+  { value: 'noite', title: 'Noite', start_time: '18:00:00', end_time: '23:59:00' }
+]
+
+// Números que o aluno usa para comparar grades. Janela é o tempo parado entre aulas do mesmo dia.
+export function scheduleStats(items) {
+  const days = layoutSchedule(items).days
+  const active = days.filter(day => day.items.length > 0)
+  const gaps = active.flatMap(day => day.items.slice(1).map((item, i) =>
+    Math.max(0, timeToMinutes(item.start_time) - timeToMinutes(day.items[i].end_time))))
+  return {
+    activeDays: active.length,
+    freeDays: days.filter(day => day.items.length === 0).map(day => day.name),
+    gapMinutes: gaps.reduce((sum, gap) => sum + gap, 0),
+    earliestStart: active.length ? Math.min(...active.map(day => timeToMinutes(day.items[0].start_time))) : null
+  }
+}
+
+// 90 -> "1h30"
+export function formatDuration(minutes) {
+  const rest = minutes % 60
+  return `${Math.floor(minutes / 60)}h${rest ? String(rest).padStart(2, '0') : ''}`
 }
 
 // Aulas no mesmo dia com menos de 1h entre o fim de uma e o começo da outra.

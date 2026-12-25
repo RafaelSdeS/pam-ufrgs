@@ -18,19 +18,21 @@ function makeElectivePlaceholder(credits) {
 }
 
 export const predictionService = {
-  generateGraduationPlan({ subjects = [], completedCodes = [], creditLimit = 24, electiveCreditsRemaining = 0, firstSemesterCreditLimit = null, electiveCreditsAlreadyPlaced = 0, canAdd = null, groupByCampus = false, maxHardPerSemester = null, frozenCourses = {} }) {
+  generateGraduationPlan({ subjects = [], completedCodes = [], creditLimit = 24, electiveCreditsRemaining = 0, firstSemesterCreditLimit = null, electiveCreditsAlreadyPlaced = 0, canAdd = null, groupByCampus = false, maxHardPerSemester = null, frozenCourses = {}, fixedElectives = [] }) {
     const completedSet = new Set(completedCodes.map(c => String(c).toUpperCase()))
     let remaining = subjects.filter(s => !completedSet.has(String(s.code).toUpperCase()))
     const simulatedCompleted = [...completedCodes]
     const semesters = []
-    const initialElectiveCredits = Math.max(0, electiveCreditsRemaining)
-    let electivesLeft = initialElectiveCredits
+    // Eletivas já escolhidas pelo aluno ({ code, credits, semester }): ficam no semestre delas e
+    // saem dos créditos a distribuir em vagas "a escolher".
+    let pendingFixed = [...fixedElectives]
+    const sumCredits = list => list.reduce((sum, s) => sum + (s.credits || 0), 0)
+    let electivesLeft = Math.max(0, electiveCreditsRemaining - sumCredits(pendingFixed))
+    // Eletivas colocadas em semestres anteriores desta mesma simulação - usado só para o
+    // limiar de "créditos eletivos" de algumas disciplinas (ex.: Trabalho de Graduação no ECP).
+    let electivesPlacedSoFar = electiveCreditsAlreadyPlaced
 
-    while ((remaining.length > 0 || electivesLeft > 0) && semesters.length < MAX_SEMESTERS) {
-      // Eletivas colocadas em semestres anteriores desta mesma simulação - usado só para o
-      // limiar de "créditos eletivos" de algumas disciplinas (ex.: Trabalho de Graduação no ECP).
-      // Não conta as eletivas do próprio semestre sendo montado agora.
-      const electivesPlacedSoFar = electiveCreditsAlreadyPlaced + (initialElectiveCredits - electivesLeft)
+    while ((remaining.length > 0 || electivesLeft > 0 || pendingFixed.length > 0) && semesters.length < MAX_SEMESTERS) {
       // Só o primeiro semestre gerado nesta chamada usa o limite customizado - os demais
       // seguem o limite padrão, mesmo quando essa chamada está regerando só uma "cauda" do plano.
       const semesterLimit = (semesters.length === 0 && firstSemesterCreditLimit != null) ? firstSemesterCreditLimit : creditLimit
@@ -43,11 +45,18 @@ export const predictionService = {
         .sort((a, b) => (a.semester - b.semester) || ((b.credits || 0) - (a.credits || 0)))
       // Fixada em um semestre mais adiante espera até lá, a menos que não reste mais nada a cursar.
       const notHeld = ready.filter(s => !(frozenCourses[s.code.toUpperCase()] > semesters.length))
-      const available = notHeld.length > 0 || electivesLeft > 0 ? notHeld : ready
+      let fixedNow = pendingFixed.filter(e => e.semester <= semesters.length)
+      const isIdle = notHeld.length === 0 && electivesLeft === 0 && fixedNow.length === 0
+      const available = isIdle ? ready : notHeld
+      if (isIdle) {
+        const nextSemester = Math.min(...pendingFixed.map(e => e.semester))
+        fixedNow = pendingFixed.filter(e => e.semester === nextSemester)
+      }
+      pendingFixed = pendingFixed.filter(e => !fixedNow.includes(e))
 
-      const chosen = []
+      const chosen = [...fixedNow]
       const postponed = []
-      let totalCredits = 0
+      let totalCredits = sumCredits(fixedNow)
 
       // Adiciona cursos congelados para este semestre primeiro
       const frozenCodesThisSem = Object.entries(frozenCourses)
@@ -69,7 +78,7 @@ export const predictionService = {
       // só espremidas na folga do fim do semestre (o que empurra todas pro final do curso).
       // ponytail: reserva fixa de 1 bloco/semestre, não proporcional a quantos semestres faltam;
       // se ficar grosseiro demais, trocar por electivesLeft / semestres restantes estimados.
-      const electiveReserve = electivesLeft > 0
+      const electiveReserve = electivesLeft > 0 && fixedNow.length === 0
         ? Math.min(ELECTIVE_BLOCK_CREDITS, electivesLeft, semesterLimit)
         : 0
       const mandatoryLimit = semesterLimit - electiveReserve
@@ -133,6 +142,8 @@ export const predictionService = {
 
       if (chosen.length === 0) break
 
+      // Só depois de fechar o semestre: as eletivas dele não contam para as disciplinas dele.
+      electivesPlacedSoFar += sumCredits(chosen.filter(s => s.isElective))
       semesters.push({ subjects: chosen, totalCredits, postponed })
     }
 

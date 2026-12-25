@@ -1,9 +1,10 @@
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 import { dataService } from './services/dataService'
 import { curriculumService } from './services/curriculumService'
-import { snackbar } from './composables/useSnackbar'
+import { snackbar, undoLastAction } from './composables/useSnackbar'
+import { parseShareHash } from './utils/shareLink'
 
 import SideBar from './components/SideBar.vue'
 import Home from './pages/Home.vue'
@@ -16,6 +17,7 @@ import AiAssistantModal from './components/AiAssistantModal.vue'
 import SavedSchedules from './pages/SavedSchedules.vue'
 import GraduationPlan from './pages/GraduationPlan.vue'
 import SavedGraduationPlans from './pages/SavedGraduationPlans.vue'
+import SharedSchedule from './pages/SharedSchedule.vue'
 
 const SNACKBAR_ICONS = { success: 'mdi-check-circle', warning: 'mdi-alert', error: 'mdi-alert-circle' }
 
@@ -28,7 +30,26 @@ watch(() => mobile.value, (isMobile) => {
   drawer.value = !isMobile
 })
 
-const currentPage = ref('home')
+// A página fica no endereço ("#/previsao"), para Voltar e recarregar funcionarem.
+const ROUTES = {
+  home: '',
+  curriculum: 'matriz',
+  generate_schedules: 'gerar-grade',
+  generated_schedule: 'grades-geradas',
+  saved_schedules: 'grades-salvas',
+  graduation_plan: 'previsao',
+  saved_graduation_plans: 'previsoes-salvas',
+  shared_schedule: 'grade' // seguido dos dados da grade (utils/shareLink.js)
+}
+const hash = ref(window.location.hash)
+window.addEventListener('hashchange', () => { hash.value = window.location.hash })
+const currentPage = computed({
+  get: () => Object.keys(ROUTES).find(page => ROUTES[page] === hash.value.split('/')[1]) || 'home',
+  set: (page) => {
+    window.location.hash = `#/${ROUTES[page]}`
+    hash.value = window.location.hash
+  }
+})
 const showTurmasModal = ref(false)
 const showElectivesModal = ref(false)
 const showAiModal = ref(false)
@@ -50,14 +71,15 @@ const currentCourseName = computed(() => {
   return found ? found.name : 'Ciência da Computação (CIC)'
 })
 
-onMounted(() => {
-  const chosen = localStorage.getItem('ufrgs_course_chosen')
-  if (!chosen) {
-    isChangingCourse.value = false
-    modalSelectedCourse.value = selectedCourse.value || 'CIC'
-    showCourseModal.value = true
-  }
-})
+// Pergunta o curso no primeiro acesso, mas não na frente de uma grade recebida por link: nesse caso
+// só ao sair dela, já com o curso do link marcado.
+watch(currentPage, (page, previous) => {
+  if (page === 'shared_schedule') modalSelectedCourse.value = parseShareHash(hash.value)?.courseCode || modalSelectedCourse.value
+  if (page === 'shared_schedule' || localStorage.getItem('ufrgs_course_chosen')) return
+  isChangingCourse.value = false
+  if (previous !== 'shared_schedule') modalSelectedCourse.value = selectedCourse.value || 'CIC'
+  showCourseModal.value = true
+}, { immediate: true })
 
 watch(() => curriculumService.selectedCourseRef.value, () => {
   turmasUpdateTrigger.value++
@@ -85,6 +107,9 @@ const navigateTo = (pageName) => {
   if (pageName === 'graduation_plan') graduationPlanKey.value++
   currentPage.value = pageName
 }
+
+// O "Desfazer" mexe no estado da tela que mostrou o aviso.
+watch([currentPage, graduationPlanKey], () => { snackbar.onUndo = null })
 
 const refreshTurmasInfo = () => {
   turmasUpdateTrigger.value++
@@ -152,7 +177,7 @@ const importBrowserData = async (event) => {
         @click="drawer = !drawer"
       ></v-app-bar-nav-icon>
 
-      <v-toolbar-title class="font-weight-bold d-flex align-center ga-2 mr-2 mr-md-4" :class="mobile ? 'text-subtitle-1' : 'text-h6'" style="flex: 0 1 auto;">
+      <v-toolbar-title class="font-weight-bold d-flex align-center ga-2 mr-2 mr-md-4" :class="mobile ? 'text-title-medium' : 'text-title-large'" style="flex: 0 1 auto;">
         <span>PAM - UFRGS</span>
       </v-toolbar-title>
 
@@ -241,13 +266,14 @@ const importBrowserData = async (event) => {
           @click:close="showMobileWarning = false"
         >
           <div class="font-weight-bold mb-1">Aviso: Site Desktop-First</div>
-          <div class="text-caption">
+          <div class="text-body-small">
             Este site foi projetado idealmente para uso em computadores (desktop-first). O acesso via celular conta com adaptações e otimizações, mas para a melhor experiência visual ao explorar fluxogramas e grades completas, recomenda-se o acesso por um computador.
           </div>
         </v-alert>
 
         <Home
           v-if="currentPage === 'home'"
+          :key="graduationPlanKey"
           @change-page="navigateTo"
         />
 
@@ -281,17 +307,23 @@ const importBrowserData = async (event) => {
           v-else-if="currentPage === 'saved_graduation_plans'"
           @change-page="navigateTo"
         />
+
+        <SharedSchedule
+          v-else-if="currentPage === 'shared_schedule'"
+          :link="hash"
+          @change-page="navigateTo"
+        />
       </v-container>
     </v-main>
 
     <!-- Modal de Seleção de Curso -->
     <v-dialog v-model="showCourseModal" persistent max-width="480">
       <v-card class="rounded-xl p-4">
-        <v-card-title class="text-h6 font-weight-bold d-flex align-center ga-2 pt-4 px-6">
+        <v-card-title class="text-title-large font-weight-bold d-flex align-center ga-2 pt-4 px-6">
           <v-icon color="primary">mdi-school</v-icon>
           Selecione o seu Curso
         </v-card-title>
-        <v-card-subtitle class="px-6 pt-1 text-body-2">
+        <v-card-subtitle class="px-6 pt-1 text-body-medium">
           As disciplinas e turmas oferecidas serão filtradas para o curso escolhido.
         </v-card-subtitle>
         <v-card-text class="px-6 py-4">
@@ -306,7 +338,7 @@ const importBrowserData = async (event) => {
             >
               <v-card-text class="d-flex align-center py-3">
                 <v-radio :value="curso.code" color="primary" class="mr-2"></v-radio>
-                <div class="font-weight-bold text-body-1">{{ curso.name }}</div>
+                <div class="font-weight-bold text-body-large">{{ curso.name }}</div>
               </v-card-text>
             </v-card>
           </v-radio-group>
@@ -341,9 +373,10 @@ const importBrowserData = async (event) => {
 
     <!-- Aviso único do app: qualquer tela mostra um com showSnackbar() -->
     <v-snackbar
+      :key="snackbar.id"
       v-model="snackbar.show"
       :color="snackbar.color"
-      :timeout="5000"
+      :timeout="snackbar.onUndo ? 10000 : 5000"
       location="bottom right"
       class="rounded-lg"
     >
@@ -352,6 +385,7 @@ const importBrowserData = async (event) => {
         {{ snackbar.text }}
       </div>
       <template v-slot:actions>
+        <v-btn v-if="snackbar.onUndo" variant="outlined" size="small" prepend-icon="mdi-undo" class="font-weight-bold" @click="undoLastAction">Desfazer</v-btn>
         <v-btn variant="text" size="small" class="font-weight-bold" @click="snackbar.show = false">Fechar</v-btn>
       </template>
     </v-snackbar>

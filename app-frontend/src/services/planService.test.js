@@ -11,7 +11,7 @@ global.localStorage = {
 const { dataService } = await import('./dataService.js')
 const { curriculumService } = await import('./curriculumService.js')
 const { predictionService } = await import('./predictionService.js')
-const { completeElectives, getElectiveCandidates, getProgressAt, getSemesterCards, placeholderCredits, resolveSubject } = await import('./planService.js')
+const { completeElectives, getChosenElectives, getElectiveCandidates, getProgressAt, getSemesterCards, isPlanStale, placeholderCredits, regeneratePlan, resolveSubject, semesterLabel, simulateFailure } = await import('./planService.js')
 const { pendingRequirements } = await import('../utils/requirements.js')
 
 const codes = list => list.map(c => c.code)
@@ -45,6 +45,19 @@ describe.each(['CIC', 'ECP'])('completeElectives (%s, real data)', (course) => {
       expect(pendingRequirements(elective, getProgressAt(semesters, semIndex, course))).toEqual([])
       expect(dataService.countsAsElective(code, course)).toBe(true)
     }))
+  })
+
+  it('survives a recalculation, without changing the elective credits of the plan', () => {
+    const { semesters } = completeElectives(generate(), course)
+    const chosen = getChosenElectives(semesters, 0, course)
+    const required = curriculumService.getGraduationRequirements(course).elective
+    const again = predictionService.generateGraduationPlan({
+      subjects: curriculumService.getCurriculumSubjects(course),
+      electiveCreditsRemaining: required,
+      fixedElectives: chosen
+    }).semesters
+    chosen.forEach(({ code, semester }) => expect(codes(again[semester].subjects)).toContain(code))
+    expect(again.flatMap(sem => sem.subjects).filter(s => s.isElective).reduce((sum, s) => sum + s.credits, 0)).toBe(required)
   })
 
   it('respects the restricted electives preference', () => {
@@ -86,5 +99,74 @@ describe('plan progress (ECP)', () => {
   it('shows an unknown code instead of dropping it', () => {
     expect(getSemesterCards([['XYZ00000', 'ELETIVA-2']], 'ECP')[0])
       .toMatchObject({ totalCredits: 2, subjects: [{ code: 'XYZ00000' }, { isPlaceholder: true }] })
+  })
+})
+
+describe('semesterLabel', () => {
+  it.each([['2026/2', 0, '2026/2'], ['2026/2', 1, '2027/1'], ['2026/2', 4, '2028/2'], ['2027/1', 1, '2027/2'], ['2027/1', 2, '2028/1']])(
+    '%s + %i = %s', (start, index, label) => expect(semesterLabel(start, index)).toBe(label))
+
+  it('numbers the semesters of an old saved plan, without a start', () => {
+    expect(semesterLabel(undefined, 0)).toBe('1º Semestre')
+    expect(semesterLabel('lixo', 2)).toBe('3º Semestre')
+  })
+})
+
+describe('getPlanStart', () => {
+  beforeEach(() => select('ECP'))
+
+  it('is the current semester by default, and never one that has passed', () => {
+    const current = dataService.getCurrentSemester()
+    expect(dataService.getPlanStart()).toBe(current)
+    dataService.savePlanStart(semesterLabel(current, 1))
+    expect(dataService.getPlanStart()).toBe(semesterLabel(current, 1))
+    dataService.savePlanStart('2020/1')
+    expect(dataService.getPlanStart()).toBe(current)
+  })
+})
+
+describe('isPlanStale', () => {
+  beforeEach(() => select('ECP'))
+
+  it('notices a pending course missing from the plan and a completed one still in it', () => {
+    const { semesters } = regeneratePlan([], 0, 'ECP', { creditLimit: 24 })
+    expect(isPlanStale(semesters, 'ECP')).toBe(false)
+    expect(isPlanStale(semesters.slice(1), 'ECP')).toBe(true)
+    dataService.saveCompletedCourses(['INF01202'])
+    expect(isPlanStale(semesters, 'ECP')).toBe(true)
+  })
+})
+
+describe.each(['CIC', 'ECP'])('simulateFailure (%s, real data)', (course) => {
+  beforeEach(() => select(course))
+  const options = { creditLimit: 24 }
+  const plan = () => regeneratePlan([], 0, course, options).semesters
+  const subjects = () => curriculumService.getCurriculumSubjects(course)
+
+  // [curso, reprovada, dependente direta, atraso]: no CIC sobra espaço para refazer INF01202.
+  it.each([
+    ['ECP', 'MAT01353', 'MAT01354', 1], ['ECP', 'INF01194', 'TG-II-ECP', 1],
+    ['CIC', 'INF01100', 'TCC', 1], ['CIC', 'INF01202', 'INF01075', 0]
+  ].filter(([c]) => c === course))('%s: failing %s postpones %s and delays graduation by %i', (_, failed, dependent, expected) => {
+    const { delay, postponed } = simulateFailure(plan(), failed, course, options)
+    expect(delay).toBe(expected)
+    expect(codes(postponed)).toContain(dependent)
+    expect(codes(postponed)).not.toContain(failed)
+  })
+
+  it('does not delay it for a course nothing depends on, when a later semester has room', () => {
+    const semesters = plan()
+    const required = new Set(subjects().flatMap(s => s.prerequisites))
+    const code = semesters.slice(0, -3).flat().find(c => !placeholderCredits(c) && !required.has(c))
+    const roomy = { creditLimit: 40 }
+    expect(simulateFailure(semesters, code, course, roomy)).toMatchObject({ delay: 0 })
+  })
+
+  it('delays by one semester a failure in the last one, and never changes the plan it receives', () => {
+    const semesters = plan()
+    const copy = structuredClone(semesters)
+    const code = semesters.at(-1).find(c => !placeholderCredits(c))
+    expect(simulateFailure(semesters, code, course, options)).toEqual({ delay: 1, postponed: [] })
+    expect(semesters).toEqual(copy)
   })
 })

@@ -12,7 +12,9 @@ const props = defineProps({
   // Mapa { código da disciplina: turma } das turmas fixadas. Sem ele, não há opção de fixar.
   fixedSections: { type: Object, default: null },
   // Só a tabela, sem detalhes nem ações.
-  compact: Boolean
+  compact: Boolean,
+  // Sem o botão de remover eletiva.
+  readonly: Boolean
 })
 const emit = defineEmits(['remove-elective', 'toggle-pin'])
 
@@ -64,7 +66,7 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
   <div>
     <!-- Alternador de modo -->
     <div v-if="!compact" class="d-flex align-center justify-space-between flex-wrap ga-2 mb-4">
-      <div class="text-caption text-medium-emphasis">
+      <div class="text-body-small text-medium-emphasis">
         {{ mode === 'timeline'
           ? 'Visualizando em formato Dia a Dia (otimizado para celular/lista)'
           : 'Visualizando tabela horária completa (deslize horizontalmente se necessário)' }}
@@ -73,7 +75,7 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
         <v-btn
           :variant="mode === 'grid' ? 'flat' : 'outlined'"
           prepend-icon="mdi-grid"
-          class="text-none font-weight-bold text-caption"
+          class="text-none font-weight-bold text-body-small"
           @click="viewMode = 'grid'"
         >
           Grade 2D
@@ -81,7 +83,7 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
         <v-btn
           :variant="mode === 'timeline' ? 'flat' : 'outlined'"
           prepend-icon="mdi-view-day-outline"
-          class="text-none font-weight-bold text-caption"
+          class="text-none font-weight-bold text-body-small"
           @click="viewMode = 'timeline'"
         >
           Dia a Dia
@@ -118,12 +120,12 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
           <div class="d-flex justify-space-between align-center flex-wrap ga-2">
             <div class="d-flex align-center ga-2">
               <span v-if="card.campusWarning" title="Campus não informado em aula próxima a outra">⚠️</span>
-              <span class="font-weight-bold text-subtitle-1 text-primary">{{ item.course_code }} - {{ item.course_name }}</span>
+              <span class="font-weight-bold text-title-medium text-primary">{{ item.course_code }} - {{ item.course_name }}</span>
             </div>
             <div class="d-flex align-center ga-1">
               <v-chip size="small" :color="card.color" variant="flat" class="font-weight-bold">{{ card.time }}</v-chip>
               <v-btn
-                v-if="card.isElective"
+                v-if="card.isElective && !readonly"
                 icon="mdi-close"
                 size="x-small"
                 variant="text"
@@ -134,9 +136,9 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
             </div>
           </div>
 
-          <div class="d-flex align-center ga-4 text-body-2 flex-wrap">
+          <div class="d-flex align-center ga-4 text-body-medium flex-wrap">
             <span class="d-flex align-center"><strong>Turma:</strong>&nbsp;{{ item.section_code }}</span>
-            <span v-if="card.capacity !== null" class="d-inline-flex align-center text-caption opacity-90">
+            <span v-if="card.capacity !== null" class="d-inline-flex align-center text-body-small opacity-90">
               <v-icon icon="mdi-account-group" size="x-small" class="mr-1"></v-icon>{{ card.capacity }} vagas
             </span>
             <span class="d-flex align-center"><v-icon size="16" class="mr-1">mdi-account</v-icon> {{ item.professor_name || 'A definir' }}</span>
@@ -167,8 +169,8 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
       </div>
       <div v-else class="text-center pa-8 border rounded-xl bg-surface-light text-medium-emphasis">
         <v-icon icon="mdi-calendar-check-outline" size="40" class="mb-2"></v-icon>
-        <div class="font-weight-bold text-body-1">Nenhuma aula programada para este dia!</div>
-        <div class="text-caption">Seu dia está livre nesta grade.</div>
+        <div class="font-weight-bold text-body-large">Nenhuma aula programada para este dia!</div>
+        <div class="text-body-small">Seu dia está livre nesta grade.</div>
       </div>
     </div>
 
@@ -205,7 +207,7 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
                   :style="card.style"
                 >
                   <v-btn
-                    v-if="card.isElective && !compact"
+                    v-if="card.isElective && !compact && !readonly"
                     icon="mdi-close"
                     size="x-small"
                     variant="flat"
@@ -214,7 +216,7 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
                     title="Remover eletiva desta grade"
                     @click.stop="emit('remove-elective', item)"
                   ></v-btn>
-                  <div class="text-caption font-weight-bold d-flex align-center justify-space-between ga-1">
+                  <div class="text-body-small font-weight-bold d-flex align-center justify-space-between ga-1">
                     <span class="card-title-clamp">
                       <span v-if="card.campusWarning" title="Campus não informado em aula próxima a outra">⚠️</span>
                       <v-icon v-if="card.observation" size="12" color="warning">mdi-information-outline</v-icon>
@@ -222,14 +224,14 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
                     </span>
                     <v-icon v-if="isPinned(item)" icon="mdi-pin" size="x-small" color="primary" title="Turma Fixada"></v-icon>
                   </div>
-                  <div class="text-caption opacity-95 card-text-clamp d-flex align-center justify-space-between">
+                  <div class="text-body-small opacity-95 card-text-clamp d-flex align-center justify-space-between">
                     <span><strong>Turma:</strong> {{ item.section_code }}</span>
-                    <span v-if="card.capacity !== null" class="d-inline-flex align-center ml-1 text-caption opacity-90" :title="`Vagas oferecidas para veteranos: ${card.capacity}`">
+                    <span v-if="card.capacity !== null" class="d-inline-flex align-center ml-1 text-body-small opacity-90" :title="`Vagas oferecidas para veteranos: ${card.capacity}`">
                       <v-icon icon="mdi-account-group" size="x-small" class="mr-1"></v-icon>{{ card.capacity }}
                     </span>
                   </div>
-                  <div class="text-caption opacity-90 card-text-clamp">📍 {{ card.room || item.campus }}</div>
-                  <div v-if="item.professor_name" class="text-caption opacity-85 card-text-clamp">
+                  <div class="text-body-small opacity-90 card-text-clamp">📍 {{ card.room || item.campus }}</div>
+                  <div v-if="item.professor_name" class="text-body-small opacity-85 card-text-clamp">
                     <strong>Prof:</strong> {{ item.professor_name }}
                   </div>
 
@@ -242,23 +244,23 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
                     max-width="360"
                   >
                     <div class="pa-2">
-                      <div class="text-subtitle-2 font-weight-bold border-b pb-1 mb-1">{{ item.course_name }}</div>
-                      <div class="text-caption mb-1"><strong>Código da Cadeira:</strong> {{ item.course_code }}</div>
-                      <div class="text-caption mb-1 d-flex align-center justify-space-between">
+                      <div class="text-title-small font-weight-bold border-b pb-1 mb-1">{{ item.course_name }}</div>
+                      <div class="text-body-small mb-1"><strong>Código da Cadeira:</strong> {{ item.course_code }}</div>
+                      <div class="text-body-small mb-1 d-flex align-center justify-space-between">
                         <span><strong>Turma:</strong> {{ item.section_code }}</span>
                         <span v-if="card.capacity !== null" class="d-inline-flex align-center ml-1 opacity-90">
                           <v-icon icon="mdi-account-group" size="x-small" class="mr-1"></v-icon>{{ card.capacity }} vagas (veteranos)
                         </span>
                       </div>
-                      <div class="text-caption mb-1"><strong>Campus:</strong> {{ item.campus }}</div>
-                      <div v-if="item.professor_name" class="text-caption mb-1"><strong>Professor:</strong> {{ item.professor_name }}</div>
-                      <div v-if="card.observation" class="text-caption mt-2 pt-1 border-t text-warning font-weight-medium" style="white-space: pre-line;">
+                      <div class="text-body-small mb-1"><strong>Campus:</strong> {{ item.campus }}</div>
+                      <div v-if="item.professor_name" class="text-body-small mb-1"><strong>Professor:</strong> {{ item.professor_name }}</div>
+                      <div v-if="card.observation" class="text-body-small mt-2 pt-1 border-t text-warning font-weight-medium" style="white-space: pre-line;">
                         <strong>Observações:</strong><br>{{ card.observation }}
                       </div>
-                      <div v-if="card.campusWarning" class="pa-2 mt-2 rounded border text-caption">
+                      <div v-if="card.campusWarning" class="pa-2 mt-2 rounded border text-body-small">
                         ⚠️ <strong>Campus Não Especificado:</strong> O campus desta disciplina não estava especificado no portal (Não Informado). Como ela ocorre próxima (&lt; 1h) a outra aula no mesmo dia, verifique se haverá tempo hábil para eventual deslocamento de campus!
                       </div>
-                      <div v-if="fixedSections" class="mt-2 pt-1 border-t text-caption">
+                      <div v-if="fixedSections" class="mt-2 pt-1 border-t text-body-small">
                         💡 <em>Clique nesta disciplina para ver opções de fixar/desafixar turma</em>
                       </div>
                     </div>
@@ -268,16 +270,16 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
                   <v-menu v-if="fixedSections" activator="parent" location="top" :close-on-content-click="false" max-width="340">
                     <v-card class="pa-4 rounded-xl elevation-6">
                       <div class="d-flex align-center justify-space-between mb-2">
-                        <span class="text-subtitle-2 font-weight-bold">{{ item.course_name }}</span>
+                        <span class="text-title-small font-weight-bold">{{ item.course_name }}</span>
                         <v-chip size="x-small" :color="card.color" variant="tonal">{{ item.campus }}</v-chip>
                       </div>
-                      <div class="text-caption mb-1 d-flex align-center justify-space-between">
+                      <div class="text-body-small mb-1 d-flex align-center justify-space-between">
                         <span><strong>Código:</strong> {{ item.course_code }} | <strong>Turma:</strong> {{ item.section_code }}</span>
                         <span v-if="card.capacity !== null" class="d-inline-flex align-center ml-2 opacity-90" :title="`Vagas oferecidas para veteranos: ${card.capacity}`">
                           <v-icon icon="mdi-account-group" size="x-small" class="mr-1"></v-icon>{{ card.capacity }}
                         </span>
                       </div>
-                      <div v-if="item.professor_name" class="text-caption mb-2 text-medium-emphasis">
+                      <div v-if="item.professor_name" class="text-body-small mb-2 text-medium-emphasis">
                         <strong>Professor:</strong> {{ item.professor_name }}
                       </div>
                       <v-divider class="my-2"></v-divider>

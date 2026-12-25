@@ -58,8 +58,8 @@ const ask = async () => {
             <v-icon color="white">mdi-robot-outline</v-icon>
           </v-avatar>
           <div>
-            <h3 class="text-h6 font-weight-bold mb-0">Assistente IA</h3>
-            <p class="text-caption text-medium-emphasis mb-0">Tire dúvidas sobre disciplinas e seu cronograma</p>
+            <h3 class="text-title-large font-weight-bold mb-0">Assistente IA</h3>
+            <p class="text-body-small text-medium-emphasis mb-0">Tire dúvidas sobre disciplinas e seu cronograma</p>
           </div>
         </div>
 
@@ -84,7 +84,7 @@ const ask = async () => {
         @keydown.enter.ctrl="ask"
       />
 
-      <p class="text-caption text-medium-emphasis mb-3">
+      <p class="text-body-small text-medium-emphasis mb-3">
         Ao perguntar, sua pergunta e suas disciplinas concluídas e desejadas são enviadas para serviços externos (Cloudflare e Groq). Evite incluir dados pessoais.
       </p>
 
@@ -132,7 +132,7 @@ const ask = async () => {
         >
           {{ answer }}
         </v-card>
-        <p class="text-caption text-medium-emphasis mt-2 mb-0">
+        <p class="text-body-small text-medium-emphasis mt-2 mb-0">
           A IA pode cometer erros. Sempre confira as informações importantes.
         </p>
       </template>

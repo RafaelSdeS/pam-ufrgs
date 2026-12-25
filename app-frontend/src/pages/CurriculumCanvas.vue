@@ -25,12 +25,15 @@ const rawSubjects = ref([])
 const completedSubjectIds = ref([])
 const loading = ref(false)
 const searchQuery = ref('')
+const searchText = computed(() => (searchQuery.value || '').trim()) // o "x" do campo deixa null
 const selectedSubjectId = ref(null)
 
 // Edit Mode States
 const isEditMode = ref(false)
 const tempCompletedSubjectIds = ref([])
 const pdfInputRef = ref(null)
+const importResult = ref(null) // { added, alreadyMarked, unrecognized, previous }
+const importExtraCredits = ref(0)
 const uploadingPdf = ref(false)
 const showPdfModal = ref(false)
 
@@ -144,16 +147,17 @@ const handlePdfUpload = async (event) => {
       showSnackbar('O arquivo HTML indica que sua sessão expirou no Portal antes do salvamento ("Sua sessão expirou"). Faça login e salve a página novamente.', 'warning')
       return
     }
-    if (result.totalFound === 0) {
+    if (result.totalFound === 0 && !result.unrecognized.length) {
       showSnackbar('Nenhuma disciplina aprovada foi encontrada no arquivo. Verifique se carregou o Histórico do Curso correto.', 'warning')
       return
     }
 
-    const newCodes = result.courses.map(c => c.code)
-    completedSubjectIds.value = dataService.saveCompletedCourses(newCodes)
-
-    updateGridStatuses(completedSubjectIds.value)
-    showSnackbar(`Histórico processado com sucesso! Foram identificadas ${result.totalFound} disciplinas aprovadas no seu arquivo.`)
+    // Soma ao que já estava marcado: o que foi marcado à mão não pode sumir.
+    const previous = dataService.getCompletedCourses()
+    const added = result.courses.filter(c => !previous.includes(c.code))
+    setCompletedCourses([...previous, ...added.map(c => c.code)])
+    importExtraCredits.value = dataService.getExtraElectiveCredits()
+    importResult.value = { added, alreadyMarked: result.courses.length - added.length, unrecognized: result.unrecognized, previous }
   } catch (error) {
     console.error('Erro ao processar o arquivo:', error)
     showSnackbar('Erro ao processar o arquivo. Verifique se é um PDF ou HTML válido.', 'error')
@@ -161,6 +165,23 @@ const handlePdfUpload = async (event) => {
     uploadingPdf.value = false
     loading.value = false
   }
+}
+
+const setCompletedCourses = (codes) => {
+  dataService.saveCompletedCourses(codes)
+  completedSubjectIds.value = dataService.getCompletedCourses()
+  updateGridStatuses(completedSubjectIds.value)
+}
+
+const undoImport = () => {
+  setCompletedCourses(importResult.value.previous)
+  importResult.value = null
+}
+
+const confirmImport = () => {
+  if (importResult.value.unrecognized.length) dataService.saveExtraElectiveCredits(importExtraCredits.value)
+  setCompletedCourses(completedSubjectIds.value)
+  importResult.value = null
 }
 
 const completedElectiveCredits = (completedList) => dataService.getCompletedCreditsByType(null, completedList).elective
@@ -273,6 +294,11 @@ const subjectsBySemester = computed(() => {
   return map
 })
 
+// No modo lista, a busca vale para todos os semestres, não só para a aba aberta.
+const listedSubjects = computed(() => searchText.value
+  ? subjectsWithCoords.value.filter(s => matchCourse(s, searchText.value))
+  : subjectsBySemester.value[Number(selectedSemesterTab.value)] || [])
+
 const getSubjectStatus = (item) => {
   if (tempCompletedSubjectIds.value.includes(item.code)) return 'completed'
   return item.status || 'blocked'
@@ -373,7 +399,7 @@ const activeConnectionPaths = computed(() => {
 })
 
 const updateHighlights = () => {
-  const search = searchQuery.value.trim()
+  const search = searchText.value
   const selectedId = selectedSubjectId.value
 
   const newActive = new Set()
@@ -594,7 +620,7 @@ const miniViewportRect = computed(() => {
     <v-card class="mx-4 mt-2 mb-4 pa-4 rounded-xl shadow-premium" elevation="2">
       <div class="d-flex align-center ga-3 mb-3">
         <v-icon icon="mdi-sitemap" color="primary" size="x-large"></v-icon>
-        <span class="text-h4 font-weight-bold">Matriz Curricular</span>
+        <span class="text-headline-large font-weight-bold">Matriz Curricular</span>
       </div>
       <v-divider class="mb-4"></v-divider>
 
@@ -603,15 +629,15 @@ const miniViewportRect = computed(() => {
         <v-col cols="12" md="5" class="d-flex flex-wrap align-center justify-start ga-4 mb-2 mb-md-0">
           <div class="d-flex align-center mr-4">
             <span class="legend-color legend-completed mr-2"></span>
-            <span class="text-caption font-weight-medium">Concluída</span>
+            <span class="text-body-small font-weight-medium">Concluída</span>
           </div>
           <div class="d-flex align-center mr-4">
             <span class="legend-color legend-available mr-2"></span>
-            <span class="text-caption font-weight-medium">Disponível</span>
+            <span class="text-body-small font-weight-medium">Disponível</span>
           </div>
           <div class="d-flex align-center mr-4">
             <span class="legend-color legend-blocked mr-2"></span>
-            <span class="text-caption font-weight-medium">Bloqueada</span>
+            <span class="text-body-small font-weight-medium">Bloqueada</span>
           </div>
         </v-col>
 
@@ -687,11 +713,23 @@ const miniViewportRect = computed(() => {
       <v-divider class="my-2"></v-divider>
       <v-row align="center" no-gutters>
         <v-col cols="12" class="d-flex justify-end align-center ga-2 flex-wrap">
+          <v-text-field
+            v-model="searchQuery"
+            placeholder="Buscar disciplina pelo nome ou código..."
+            aria-label="Buscar disciplina"
+            prepend-inner-icon="mdi-magnify"
+            variant="outlined"
+            density="compact"
+            clearable
+            hide-details
+            style="min-width: 220px; max-width: 420px"
+            class="mr-auto"
+          ></v-text-field>
           <v-btn-group variant="outlined" density="compact" color="primary" class="rounded-lg mr-2">
             <v-btn
               :variant="canvasViewMode === 'canvas' ? 'flat' : 'outlined'"
               prepend-icon="mdi-image-filter-center-focus"
-              class="text-none font-weight-bold text-caption"
+              class="text-none font-weight-bold text-body-small"
               @click="canvasViewMode = 'canvas'"
             >
               Grade 2D
@@ -699,7 +737,7 @@ const miniViewportRect = computed(() => {
             <v-btn
               :variant="canvasViewMode === 'list' ? 'flat' : 'outlined'"
               prepend-icon="mdi-view-list"
-              class="text-none font-weight-bold text-caption"
+              class="text-none font-weight-bold text-body-small"
               @click="canvasViewMode = 'list'"
             >
               Lista por Semestre
@@ -754,12 +792,12 @@ const miniViewportRect = computed(() => {
             type="info"
             variant="tonal"
             border="start"
-            class="mb-4 text-caption"
+            class="mb-4 text-body-small"
           >
             Navegue pelos semestres abaixo. Clique em uma disciplina para ver seus pré-requisitos e detalhes. Clique em <strong>Editar</strong> no topo para marcar disciplinas como concluídas.
           </v-alert>
 
-          <v-tabs v-model="selectedSemesterTab" color="primary" density="compact" show-arrows class="mb-4 border-b">
+          <v-tabs v-if="!searchText" v-model="selectedSemesterTab" color="primary" density="compact" show-arrows class="mb-4 border-b">
             <v-tab v-for="s in maxSemester" :key="String(s)" :value="String(s)" class="font-weight-bold text-none">
               {{ s }}º Semestre
               <v-chip size="x-small" color="primary" class="ml-1 font-weight-bold">
@@ -768,9 +806,9 @@ const miniViewportRect = computed(() => {
             </v-tab>
           </v-tabs>
 
-          <div v-if="subjectsBySemester[Number(selectedSemesterTab)] && subjectsBySemester[Number(selectedSemesterTab)].length > 0" class="d-flex flex-column ga-3">
+          <div v-if="listedSubjects.length > 0" class="d-flex flex-column ga-3">
             <v-card
-              v-for="item in subjectsBySemester[Number(selectedSemesterTab)]"
+              v-for="item in listedSubjects"
               :key="item.id || item.code"
               variant="outlined"
               class="pa-4 rounded-xl d-flex flex-column ga-2 transition-swing cursor-pointer"
@@ -786,7 +824,7 @@ const miniViewportRect = computed(() => {
                     <v-icon :icon="getStatusConfig(getSubjectStatus(item)).icon" start size="14"></v-icon>
                     {{ getStatusConfig(getSubjectStatus(item)).badge }}
                   </v-chip>
-                  <span class="font-weight-bold text-subtitle-1 text-primary">
+                  <span class="font-weight-bold text-title-medium text-primary">
                     {{ item.code }}
                     <v-icon
                       v-if="dataService.getCourseObservation(item.code || item.id)"
@@ -797,7 +835,7 @@ const miniViewportRect = computed(() => {
                     >
                       mdi-information-outline
                       <v-tooltip activator="parent" location="top" max-width="450">
-                        <div class="text-caption font-weight-regular" style="white-space: pre-line;">
+                        <div class="text-body-small font-weight-regular" style="white-space: pre-line;">
                           <strong>Observações:</strong><br>{{ dataService.getCourseObservation(item.code || item.id) }}
                         </div>
                       </v-tooltip>
@@ -809,14 +847,15 @@ const miniViewportRect = computed(() => {
                 </v-chip>
               </div>
 
-              <div class="font-weight-bold text-h6">{{ item.name }}</div>
+              <div class="font-weight-bold text-title-large">{{ item.name }}</div>
+              <div v-if="searchText" class="text-body-small text-medium-emphasis">{{ item.semester }}º semestre</div>
 
-              <div v-if="dataService.getCourseObservation(item.code || item.id)" class="text-caption text-warning d-flex align-start ga-1 mt-1 font-weight-medium" style="white-space: pre-line;">
+              <div v-if="dataService.getCourseObservation(item.code || item.id)" class="text-body-small text-warning d-flex align-start ga-1 mt-1 font-weight-medium" style="white-space: pre-line;">
                 <v-icon size="16" color="warning" class="mr-1 mt-1">mdi-information-outline</v-icon>
                 <span><strong>Observações:</strong><br>{{ dataService.getCourseObservation(item.code || item.id) }}</span>
               </div>
 
-              <div v-if="item.prerequisites && item.prerequisites.length > 0" class="text-caption text-medium-emphasis d-flex align-center flex-wrap ga-1 mt-1">
+              <div v-if="item.prerequisites && item.prerequisites.length > 0" class="text-body-small text-medium-emphasis d-flex align-center flex-wrap ga-1 mt-1">
                 <v-icon size="14" class="mr-1">mdi-link</v-icon>
                 <strong>Pré-requisitos:</strong>
                 <v-chip v-for="req in item.prerequisites" :key="req" size="x-small" variant="outlined" class="font-weight-medium">
@@ -824,7 +863,7 @@ const miniViewportRect = computed(() => {
                 </v-chip>
               </div>
 
-              <div v-if="item.min_credits_required || item.min_elective_credits_required" class="text-caption d-flex flex-column ga-1 mt-1">
+              <div v-if="item.min_credits_required || item.min_elective_credits_required" class="text-body-small d-flex flex-column ga-1 mt-1">
                 <div v-if="item.min_credits_required" :class="currentMandatoryCredits >= item.min_credits_required ? 'text-success' : 'text-error'">
                   <v-icon size="14" class="mr-1">mdi-counter</v-icon>
                   Exige {{ item.min_credits_required }} créditos obrigatórios cursados (você tem {{ currentMandatoryCredits }})
@@ -851,7 +890,9 @@ const miniViewportRect = computed(() => {
           </div>
           <div v-else class="text-center pa-8 border rounded-xl bg-surface-light text-medium-emphasis">
             <v-icon icon="mdi-school-outline" size="40" class="mb-2"></v-icon>
-            <div class="font-weight-bold text-body-1">Nenhuma disciplina cadastrada para o {{ selectedSemesterTab }}º semestre.</div>
+            <div class="font-weight-bold text-body-large">
+              {{ searchText ? `Nenhuma disciplina encontrada para "${searchText}".` : `Nenhuma disciplina cadastrada para o ${selectedSemesterTab}º semestre.` }}
+            </div>
           </div>
         </v-card>
 
@@ -875,7 +916,7 @@ const miniViewportRect = computed(() => {
             <!-- Dica flutuante -->
             <div 
               v-if="!isEditMode" 
-              class="floating-tip px-3 py-1.5 rounded-lg text-caption font-weight-medium shadow-premium"
+              class="floating-tip px-3 py-1.5 rounded-lg text-body-small font-weight-medium shadow-premium"
             >
               <v-icon size="14" class="mr-1">mdi-gesture-tap</v-icon>
               Dica: Clique em uma disciplina para ver conexões. Arraste para mover, scroll para Zoom.
@@ -884,7 +925,7 @@ const miniViewportRect = computed(() => {
             <!-- Active Edit Mode Banner -->
             <div 
               v-else 
-              class="floating-edit-banner px-4 py-2 rounded-lg text-caption font-weight-bold shadow-premium bg-warning-suttle border-warning"
+              class="floating-edit-banner px-4 py-2 rounded-lg text-body-small font-weight-bold shadow-premium bg-warning-suttle border-warning"
             >
               <v-icon size="16" color="warning" class="mr-2 animate-pulse">mdi-pencil-circle</v-icon>
               Modo Edição Ativo: Clique nas disciplinas para marcar/desmarcar como concluídas. Não esqueça de Salvar!
@@ -940,7 +981,7 @@ const miniViewportRect = computed(() => {
                   fill="none"
                   stroke="#9E9E9E"
                   stroke-width="1.5"
-                  :opacity="selectedSubjectId || searchQuery.trim() ? 0.12 : 0.45"
+                  :opacity="selectedSubjectId || searchText ? 0.12 : 0.45"
                   marker-end="url(#arrow-default)"
                   class="base-path"
                 />
@@ -1005,7 +1046,7 @@ const miniViewportRect = computed(() => {
                   elevation="0"
                 >
                   <div class="px-3 pt-2 d-flex justify-space-between align-center">
-                    <span class="text-caption font-weight-bold text-mono subject-code">
+                    <span class="text-body-small font-weight-bold text-mono subject-code">
                       {{ s.code }}
                       <v-icon
                         v-if="dataService.getCourseObservation(s.code || s.id)"
@@ -1027,7 +1068,7 @@ const miniViewportRect = computed(() => {
                   </div>
 
                   <div class="px-3 py-1 flex-grow-1 d-flex align-center">
-                    <span class="text-body-2 font-weight-medium line-clamp-2 leading-tight w-100 subject-title">
+                    <span class="text-body-medium font-weight-medium line-clamp-2 leading-tight w-100 subject-title">
                       {{ s.name }}
                     </span>
                   </div>
@@ -1035,13 +1076,13 @@ const miniViewportRect = computed(() => {
                   <div class="px-3 pb-2 d-flex justify-space-between align-center border-top-thin">
                     <div class="d-flex align-center">
                       <v-icon size="14" class="mr-1 text-medium-emphasis subject-workload-icon">mdi-clock-outline</v-icon>
-                      <span class="text-caption text-medium-emphasis subject-workload">{{ getWorkload(s) }}</span>
+                      <span class="text-body-small text-medium-emphasis subject-workload">{{ getWorkload(s) }}</span>
                     </div>
                     <div class="d-flex align-center">
                       <v-icon size="14" :color="(s.statusConfig || getStatusConfig(s.status)).color" class="mr-1">
                         {{ (s.statusConfig || getStatusConfig(s.status)).icon }}
                       </v-icon>
-                      <span class="text-caption font-weight-bold subject-semester">{{ s.semester }}º Sem.</span>
+                      <span class="text-body-small font-weight-bold subject-semester">{{ s.semester }}º Sem.</span>
                     </div>
                   </div>
                 </v-card>
@@ -1055,36 +1096,36 @@ const miniViewportRect = computed(() => {
                   :theme="theme.global.name.value"
                 >
                   <div class="pa-2">
-                    <div class="text-subtitle-2 font-weight-bold border-bottom pb-1 mb-1">
+                    <div class="text-title-small font-weight-bold border-bottom pb-1 mb-1">
                       {{ s.name }}
                     </div>
-                    <div class="text-caption mb-1">
+                    <div class="text-body-small mb-1">
                       <strong>Código:</strong> {{ s.code }}
                     </div>
-                    <div class="text-caption mb-1">
+                    <div class="text-body-small mb-1">
                       <strong>Semestre Recomendado:</strong> {{ s.semester }}º
                     </div>
-                    <div class="text-caption mb-1">
+                    <div class="text-body-small mb-1">
                       <strong>Créditos:</strong> {{ s.credits || 4 }}{{ s.credits ? '' : ' (estimado)' }}
                     </div>
-                    <div class="text-caption mb-1">
+                    <div class="text-body-small mb-1">
                       <strong>Carga Horária:</strong> {{ getWorkload(s) }}
                     </div>
-                    <div v-if="getCourseCampus(s.code)" class="text-caption mb-1">
+                    <div v-if="getCourseCampus(s.code)" class="text-body-small mb-1">
                       <strong>Câmpus:</strong> {{ getCourseCampus(s.code) }}
                     </div>
-                    <div class="text-caption">
+                    <div class="text-body-small">
                       <strong>Situação:</strong>
                       <span :class="`text-${getStatusConfig(s.status).color} font-weight-bold`">&nbsp;{{ getStatusConfig(s.status).badge }}</span>
                     </div>
 
-                    <div v-if="dataService.getCourseObservation(s.code || s.id)" class="text-caption mt-2 pt-1 border-top-thin text-warning font-weight-medium" style="white-space: pre-line;">
+                    <div v-if="dataService.getCourseObservation(s.code || s.id)" class="text-body-small mt-2 pt-1 border-top-thin text-warning font-weight-medium" style="white-space: pre-line;">
                       <strong>Observações:</strong><br>{{ dataService.getCourseObservation(s.code || s.id) }}
                     </div>
 
                     <div v-if="s.prerequisites && s.prerequisites.length" class="mt-2 pt-1 border-top-thin">
-                      <div class="text-caption font-weight-bold mb-1">Pré-requisitos:</div>
-                      <ul class="pl-4 text-caption">
+                      <div class="text-body-small font-weight-bold mb-1">Pré-requisitos:</div>
+                      <ul class="pl-4 text-body-small">
                         <li v-for="prereq in s.prerequisites" :key="prereq">
                           {{ prereq }}
                         </li>
@@ -1092,8 +1133,8 @@ const miniViewportRect = computed(() => {
                     </div>
 
                     <div v-if="s.min_credits_required || s.min_elective_credits_required" class="mt-2 pt-1 border-top-thin">
-                      <div class="text-caption font-weight-bold mb-1">Limiar de créditos:</div>
-                      <ul class="pl-4 text-caption">
+                      <div class="text-body-small font-weight-bold mb-1">Limiar de créditos:</div>
+                      <ul class="pl-4 text-body-small">
                         <li v-if="s.min_credits_required" :class="currentMandatoryCredits >= s.min_credits_required ? 'text-success' : 'text-error'">
                           {{ s.min_credits_required }} créditos obrigatórios cursados (você tem {{ currentMandatoryCredits }})
                         </li>
@@ -1157,6 +1198,44 @@ const miniViewportRect = computed(() => {
         </v-card>
       </v-col>
     </v-row>
+    <!-- Resultado da importação do histórico -->
+    <v-dialog :model-value="Boolean(importResult)" max-width="560" persistent scrollable>
+      <v-card v-if="importResult" class="rounded-xl">
+        <v-card-title class="text-title-large font-weight-bold pa-5 pb-2">Histórico importado</v-card-title>
+        <v-card-text class="px-5">
+          <p class="text-body-medium mb-3">
+            <strong>{{ importResult.added.length }}</strong> disciplina(s) nova(s) marcada(s) como concluída(s).
+            {{ importResult.alreadyMarked }} já estava(m) marcada(s). Nada do que você tinha marcado foi apagado.
+          </p>
+          <ul v-if="importResult.added.length" class="text-body-medium pl-5 mb-4">
+            <li v-for="course in importResult.added" :key="course.code">{{ course.code }} - {{ course.name }}</li>
+          </ul>
+          <v-alert v-if="importResult.unrecognized.length" type="warning" variant="tonal" class="rounded-lg">
+            <div class="font-weight-bold mb-1">{{ importResult.unrecognized.length }} aprovada(s) que o app não conhece</div>
+            <div class="text-body-medium mb-3">{{ importResult.unrecognized.join(', ') }}</div>
+            <div class="text-body-medium mb-3">
+              Se alguma conta como eletiva, informe o total de créditos delas. Códigos antigos de obrigatórias não entram aqui: marque a disciplina atual na matriz.
+            </div>
+            <v-text-field
+              v-model.number="importExtraCredits"
+              type="number"
+              min="0"
+              label="Créditos eletivos dessas disciplinas"
+              variant="outlined"
+              density="compact"
+              hide-details
+              style="max-width: 300px"
+            ></v-text-field>
+          </v-alert>
+        </v-card-text>
+        <v-card-actions class="pa-5 pt-2">
+          <v-btn variant="text" prepend-icon="mdi-undo" @click="undoImport">Desfazer importação</v-btn>
+          <v-spacer></v-spacer>
+          <v-btn color="primary" variant="flat" class="font-weight-bold rounded-lg" @click="confirmImport">Concluir</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
     <!-- Modal de Instruções para Importação do PDF / HTML -->
     <v-dialog v-model="showPdfModal" max-width="620">
       <v-card class="rounded-xl pa-6" elevation="10">
@@ -1166,30 +1245,30 @@ const miniViewportRect = computed(() => {
               <v-icon color="white">mdi-file-document-outline</v-icon>
             </v-avatar>
             <div>
-              <h3 class="text-h6 font-weight-bold mb-0">Importar Histórico do Curso</h3>
-              <p class="text-caption text-medium-emphasis mb-0">Leitura automática de arquivo PDF ou HTML do Portal</p>
+              <h3 class="text-title-large font-weight-bold mb-0">Importar Histórico do Curso</h3>
+              <p class="text-body-small text-medium-emphasis mb-0">Leitura automática de arquivo PDF ou HTML do Portal</p>
             </div>
           </div>
           <v-btn icon="mdi-close" aria-label="Fechar" variant="text" size="small" @click="showPdfModal = false" />
         </div>
 
         <v-card variant="tonal" color="primary" class="pa-4 rounded-xl mb-4">
-          <div class="text-caption font-weight-bold mb-1">QUAL ARQUIVO VOCÊ DEVE CARREGAR:</div>
-          <p class="text-body-2 mb-2">
+          <div class="text-body-small font-weight-bold mb-1">QUAL ARQUIVO VOCÊ DEVE CARREGAR:</div>
+          <p class="text-body-medium mb-2">
             Acesse o Portal de Serviços da UFRGS e vá na opção <strong>"Histórico do Curso"</strong>:
           </p>
-          <div class="text-caption bg-surface pa-2 rounded mb-3 border font-weight-medium">
+          <div class="text-body-small bg-surface pa-2 rounded mb-3 border font-weight-medium">
             <v-icon size="small" color="primary" class="mr-1">mdi-navigation</v-icon>
             Informações do aluno → Histórico do Curso
           </div>
-          <div class="text-caption font-weight-bold mb-1">Você pode escolher qualquer uma de 2 opções:</div>
-          <ul class="text-caption pl-4 mb-1">
+          <div class="text-body-small font-weight-bold mb-1">Você pode escolher qualquer uma de 2 opções:</div>
+          <ul class="text-body-small pl-4 mb-1">
             <li class="mb-1"><strong>Opção 1 (HTML - Recomendado):</strong> Na página aberta do Histórico do Curso, pressione <kbd>Ctrl + S</kbd> (ou <kbd>Cmd + S</kbd> no Mac) no seu navegador e salve no formato <em>"Página da Web, apenas HTML"</em> (ou <em>"Página da Web simples"</em>).</li>
             <li><strong>Opção 2 (PDF):</strong> Clique em Imprimir e salve como PDF. <em>Atenção: certifique-se de que o PDF gerado possui texto selecionável (PDFs salvos como imagem/digitalizados não funcionam)</em>.</li>
           </ul>
         </v-card>
 
-        <v-alert type="info" variant="tonal" icon="mdi-shield-check-outline" class="mb-6 rounded-xl text-caption">
+        <v-alert type="info" variant="tonal" icon="mdi-shield-check-outline" class="mb-6 rounded-xl text-body-small">
           <strong>Regras de Validação:</strong> O sistema considerará como concluídas as disciplinas com situação <em>"Aprovado"</em>, <em>"Liberação com crédito"</em> ou <em>"Liberação sem crédito"</em>. Disciplinas matriculadas, trancadas ou reprovadas serão ignoradas.
         </v-alert>
 

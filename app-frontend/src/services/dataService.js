@@ -1,6 +1,7 @@
 import academicData from '../data/academic_data.json'
 import { curriculumService } from './curriculumService'
 import { pendingRequirements } from '../utils/requirements'
+import { sectionKey } from '../utils/schedule'
 
 // Disciplinas equivalentes (mesma matéria, ofertada em modalidades diferentes) - concluir uma
 // dispensa a outra. Único caso hoje: Probabilidade e Estatística presencial (MAT02219, matriz
@@ -27,10 +28,13 @@ const STORAGE_KEYS = {
   SEMESTER_CREDIT_LIMITS: 'ufrgs_pma_semester_credit_limits',
   SAVED_GRADUATION_PLANS: 'ufrgs_pma_saved_graduation_plans',
   PLAN_PREFERENCES: 'ufrgs_pma_plan_preferences',
-  FROZEN_COURSES: 'ufrgs_pma_frozen_courses'
+  FROZEN_COURSES: 'ufrgs_pma_frozen_courses',
+  EXTRA_ELECTIVE_CREDITS: 'ufrgs_pma_extra_elective_credits',
+  SEMESTER_DATES: 'ufrgs_pma_semester_dates',
+  PLAN_START: 'ufrgs_pma_plan_start'
 }
 
-const DEFAULT_PLAN_PREFERENCES = { avoidScheduleConflicts: true, groupByCampus: false, limitHardSubjects: false, avoidRestrictedElectives: false }
+const DEFAULT_PLAN_PREFERENCES = { avoidScheduleConflicts: true, groupByCampus: false, limitHardSubjects: false, maxHardSubjects: 2, avoidRestrictedElectives: false }
 
 // Semestre mais recente importado, por curso (CIC e ECP podem ser importados em dias diferentes).
 // 'YYYY/S' ordena certo como string.
@@ -51,10 +55,13 @@ const replaceUserData = (entries) => {
   entries.forEach(([k, v]) => localStorage.setItem(k, v))
 }
 
-// Preferência de professor ou bloqueio de horário com todos os campos preenchidos.
-const isCompleteRestriction = (r) => r.restriction_type === 'professor_preference'
-  ? Boolean(r.course_id && r.preferred_professor)
-  : Boolean(r.dia || r.day_of_week) && [r.horario_inicio || r.start_time, r.horario_fim || r.end_time].every(time => /\d/.test(time))
+// Preferência de professor, turno preferido (vale para todos os dias) ou bloqueio de horário com
+// todos os campos preenchidos.
+const isCompleteRestriction = (r) => {
+  if (r.restriction_type === 'professor_preference') return Boolean(r.course_id && r.preferred_professor)
+  const hasTimes = [r.horario_inicio || r.start_time, r.horario_fim || r.end_time].every(time => /\d/.test(time))
+  return hasTimes && (r.restriction_type === 'preferred_window' || Boolean(r.dia || r.day_of_week))
+}
 
 export const dataService = {
   // Vem sempre dos dados importados, nunca do localStorage: um semestre salvo no navegador
@@ -105,8 +112,8 @@ export const dataService = {
     }
   },
 
-  _writeJson(baseKey, value) {
-    this._setItemScoped(baseKey, JSON.stringify(value))
+  _writeJson(baseKey, value, courseCode = null) {
+    this._setItemScoped(baseKey, JSON.stringify(value), courseCode)
   },
 
   // Chave do curso em academic_data.json.
@@ -338,13 +345,22 @@ export const dataService = {
   getCompletedCreditsByType(courseCode = null, completedCodes = this.getCompletedCourses()) {
     const mandatoryCodes = this._getMandatoryCodes(courseCode)
     let mandatory = 0
-    let elective = 0
+    let elective = this.getExtraElectiveCredits(courseCode)
     new Set(completedCodes.map(code => String(code).toUpperCase())).forEach(code => {
       const credits = this.getCourseCredits(code, courseCode)
       if (mandatoryCodes.has(code)) mandatory += credits
       else if (this.countsAsElective(code, courseCode, mandatoryCodes)) elective += credits
     })
     return { mandatory, elective }
+  },
+
+  // Créditos eletivos de disciplinas que não estão no catálogo do app, informados pelo aluno.
+  getExtraElectiveCredits(courseCode = null) {
+    return Math.max(0, parseInt(this._getItemScoped(STORAGE_KEYS.EXTRA_ELECTIVE_CREDITS, courseCode), 10) || 0)
+  },
+
+  saveExtraElectiveCredits(credits) {
+    this._setItemScoped(STORAGE_KEYS.EXTRA_ELECTIVE_CREDITS, String(Math.max(0, parseInt(credits, 10) || 0)))
   },
 
   _getMandatoryCodes(courseCode = null) {
@@ -414,12 +430,34 @@ export const dataService = {
     this._writeJson(STORAGE_KEYS.RESTRICTIONS, list.filter(isCompleteRestriction))
   },
 
-  getSavedSchedules() {
-    return this._readJson(STORAGE_KEYS.SAVED_SCHEDULES, [])
+  getSavedSchedules(courseCode = null) {
+    return this._readJson(STORAGE_KEYS.SAVED_SCHEDULES, [], courseCode)
   },
 
-  saveSavedSchedules(list) {
-    this._writeJson(STORAGE_KEYS.SAVED_SCHEDULES, list)
+  saveSavedSchedules(list, courseCode = null) {
+    this._writeJson(STORAGE_KEYS.SAVED_SCHEDULES, list, courseCode)
+  },
+
+  // "Minha grade": a que o aluno marcou como a deste semestre.
+  getMySchedule() {
+    return this.getSavedSchedules().find(s => s.isMine && this.isFromCurrentSemester(s)) || null
+  },
+
+  // Grade salva antes de o semestre ser guardado: vale se todas as turmas dela ainda existem.
+  isFromCurrentSemester(schedule) {
+    const semester = this.getCurrentSemester()
+    if (schedule.semester) return schedule.semester === semester
+    const keys = new Set(this.getTurmas().filter(t => t.semester === semester).map(sectionKey))
+    return schedule.items.every(item => keys.has(sectionKey(item)))
+  },
+
+  // Início e fim do semestre atual, para o .ics.
+  getSemesterDates() {
+    return this._readJson(STORAGE_KEYS.SEMESTER_DATES, {})[this.getCurrentSemester()] || {}
+  },
+
+  saveSemesterDates(dates) {
+    this._writeJson(STORAGE_KEYS.SEMESTER_DATES, { [this.getCurrentSemester()]: dates })
   },
 
   getCreditLimit() {
@@ -454,6 +492,17 @@ export const dataService = {
 
   saveGraduationPlan(semesters) {
     this._writeJson(STORAGE_KEYS.GRADUATION_PLAN, semesters)
+  },
+
+  // Semestre em que a previsão começa. Nunca antes do atual, que é o padrão.
+  getPlanStart() {
+    const saved = this._getItemScoped(STORAGE_KEYS.PLAN_START)
+    const current = this.getCurrentSemester()
+    return /^\d{4}\/[12]$/.test(saved) && saved > current ? saved : current
+  },
+
+  savePlanStart(semester) {
+    this._setItemScoped(STORAGE_KEYS.PLAN_START, semester)
   },
 
   // Mapa esparso { semIndex: limite } - só guarda os semestres com limite diferente do padrão global.

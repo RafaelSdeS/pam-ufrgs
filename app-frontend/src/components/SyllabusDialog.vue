@@ -44,8 +44,8 @@ watch(isOpen, async () => {
     <v-card class="rounded-xl">
       <v-card-title class="d-flex align-center justify-space-between pa-4 border-bottom">
         <div>
-          <div class="text-h6 font-weight-bold">{{ subject?.code }}</div>
-          <div class="text-caption text-medium-emphasis">{{ subject?.name }}</div>
+          <div class="text-title-large font-weight-bold">{{ subject?.code }}</div>
+          <div class="text-body-small text-medium-emphasis">{{ subject?.name }}</div>
         </div>
         <v-btn icon="mdi-close" aria-label="Fechar" variant="text" @click="isOpen = false"></v-btn>
       </v-card-title>
@@ -53,7 +53,7 @@ watch(isOpen, async () => {
         <div v-if="turmas.length" class="mb-5">
           <div class="d-flex align-center ga-2 mb-2">
             <v-icon icon="mdi-calendar-clock-outline" color="primary" size="20"></v-icon>
-            <span class="text-subtitle-1 font-weight-bold">Turmas e Horários</span>
+            <span class="text-title-medium font-weight-bold">Turmas e Horários</span>
           </div>
           <v-divider class="mb-3"></v-divider>
           <div
@@ -61,11 +61,11 @@ watch(isOpen, async () => {
             :key="turma.section_code"
             class="mb-3"
           >
-            <div class="text-body-2">
+            <div class="text-body-medium">
               <strong>Turma {{ turma.section_code }}</strong>
               <span v-if="turma.professor_name"> — {{ turma.professor_name }}</span>
             </div>
-            <div v-if="turma.schedules.length" class="text-body-2 text-medium-emphasis">
+            <div v-if="turma.schedules.length" class="text-body-medium text-medium-emphasis">
               <div v-for="(s, i) in turma.schedules" :key="i">
                 {{ s.day_of_week }}: {{ s.start_time?.slice(0, 5) }} às {{ s.end_time?.slice(0, 5) }}{{ s.room ? ` — ${s.room}` : '' }}
               </div>
@@ -87,7 +87,7 @@ watch(isOpen, async () => {
           >
             <div class="d-flex align-center ga-2 mb-2">
               <v-icon :icon="ICON_BY_CATEGORY[section.category] || ICON_BY_CATEGORY.generic" color="primary" size="20"></v-icon>
-              <span class="text-subtitle-1 font-weight-bold">{{ section.title }}</span>
+              <span class="text-title-medium font-weight-bold">{{ section.title }}</span>
             </div>
             <v-divider class="mb-3"></v-divider>
             <pre class="plano-text">{{ section.text }}</pre>

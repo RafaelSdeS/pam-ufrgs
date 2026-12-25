@@ -1,7 +1,8 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { dataService } from '../services/dataService'
 import { curriculumService } from '../services/curriculumService'
+import { semesterLabel } from '../services/planService'
 import { matchCourse } from '../utils/searchUtils'
 import { getCourseDifficulty, getDifficultyLabel, getDifficultyColor } from '../data/courseDifficulty'
 
@@ -43,7 +44,7 @@ const semesterOptions = computed(() => {
   dataVersion.value
   const plan = dataService.getGraduationPlan() || []
   const opts = [{ title: 'Não planejada', value: null }]
-  for (let i = 0; i < plan.length + 1; i++) opts.push({ title: `${i + 1}º Semestre`, value: i })
+  for (let i = 0; i < plan.length + 1; i++) opts.push({ title: semesterLabel(dataService.getPlanStart(), i), value: i })
   return opts
 })
 
@@ -52,6 +53,15 @@ const filteredCatalog = computed(() => catalog.value.filter(c => {
   if (searchQuery.value.trim() && !matchCourse(c, searchQuery.value)) return false
   return true
 }))
+
+const extraCredits = ref(dataService.getExtraElectiveCredits())
+watch(isOpen, () => { extraCredits.value = dataService.getExtraElectiveCredits() })
+
+function saveExtraCredits() {
+  dataService.saveExtraElectiveCredits(extraCredits.value)
+  extraCredits.value = dataService.getExtraElectiveCredits()
+  emit('updated')
+}
 
 function isCompleted(code) {
   return completedSet.value.has(code.toUpperCase())
@@ -82,8 +92,8 @@ function assignSemester(course, semIndex) {
         <div class="d-flex align-center ga-3">
           <v-icon icon="mdi-star-check-outline" color="primary" size="large"></v-icon>
           <div>
-            <div class="text-h6 font-weight-bold">Minhas Eletivas</div>
-            <div class="text-caption text-medium-emphasis">
+            <div class="text-title-large font-weight-bold">Minhas Eletivas</div>
+            <div class="text-body-small text-medium-emphasis">
               Marque eletivas já concluídas e escolha em qual semestre pretende cursar as demais
             </div>
           </div>
@@ -113,6 +123,23 @@ function assignSemester(course, semIndex) {
           </v-chip-group>
         </div>
 
+        <div class="d-flex align-center flex-wrap ga-3 mb-4">
+          <v-text-field
+            v-model.number="extraCredits"
+            type="number"
+            min="0"
+            label="Créditos de outras eletivas"
+            variant="outlined"
+            density="compact"
+            hide-details
+            style="max-width: 220px"
+            @change="saveExtraCredits"
+          ></v-text-field>
+          <span class="text-body-small text-medium-emphasis" style="flex: 1 1 260px;">
+            Some aqui os créditos de eletivas que você já concluiu e que não aparecem nesta lista.
+          </span>
+        </div>
+
         <v-divider class="mb-4"></v-divider>
 
         <div v-if="filteredCatalog.length === 0" class="py-10 text-center text-medium-emphasis">
@@ -135,7 +162,7 @@ function assignSemester(course, semIndex) {
               ></v-checkbox>
 
               <div class="flex-grow-1" style="min-width: 220px;">
-                <div class="font-weight-bold text-body-2">{{ c.code }} - {{ c.name }}</div>
+                <div class="font-weight-bold text-body-medium">{{ c.code }} - {{ c.name }}</div>
                 <div class="d-flex align-center ga-1 mt-1">
                   <v-chip size="x-small" color="secondary" variant="tonal" class="font-weight-bold">{{ c.credits }}cr</v-chip>
                   <v-chip size="x-small" :color="getDifficultyColor(getCourseDifficulty(c.code))" variant="tonal" class="font-weight-bold">

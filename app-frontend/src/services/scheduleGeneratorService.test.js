@@ -114,6 +114,97 @@ describe('generateRankedSchedules', () => {
   })
 })
 
+describe('preferred shift', () => {
+  const turmas = [
+    section('INF01202', 'A', [sched('Segunda-feira', '08:30', '10:10')]),
+    section('INF01202', 'B', [sched('Segunda-feira', '18:30', '20:10')], { ministrantes: ['Ana'], professor_name: 'Ana' })
+  ]
+  const order = restrictions => sgs.generateRankedSchedules({ selectedCourses: [{ code: 'INF01202' }], turmas, restrictions })
+    .map(option => option.schedule[0].section_code)
+  const morning = { restriction_type: 'preferred_window', start_time: '07:00:00', end_time: '12:30:00' }
+  const night = { restriction_type: 'preferred_window', start_time: '18:00:00', end_time: '23:59:00' }
+
+  it('ranks the shift first without dropping the other sections', () => {
+    expect(order([morning])).toEqual(['A', 'B'])
+    expect(order([night])).toEqual(['B', 'A'])
+  })
+
+  it('weighs less than the first choice of professor', () => {
+    const professor = { restriction_type: 'professor_preference', course_id: 'INF01202', preferred_professor: 'Ana', preference_order: 1 }
+    expect(order([morning, professor])).toEqual(['B', 'A'])
+  })
+})
+
+describe('generateWithOptionals', () => {
+  const at = (code, day, start, end) => section(code, 'A', [sched(day, start, end)])
+  const turmas = [
+    at('ESS', 'Segunda-feira', '08:30', '10:10'),
+    at('OP1', 'Terça-feira', '08:30', '12:10'), // sozinha, bate com OP2 e OP3
+    at('OP2', 'Terça-feira', '08:30', '10:10'),
+    at('OP3', 'Terça-feira', '10:30', '12:10'),
+    at('OP4', 'Segunda-feira', '08:30', '10:10') // bate com a essencial
+  ]
+  const optional = code => ({ code, optional: true })
+  const generate = (...selectedCourses) => sgs.generateWithOptionals({ selectedCourses, turmas })
+    .map(o => ({ taken: o.schedule.map(s => s.course_code).sort(), skipped: o.skipped.map(c => c.code) }))
+
+  it('fits as many optional courses as possible, whatever their order, and says which were left out', () => {
+    expect(generate({ code: 'ESS' }, optional('OP1'), optional('OP2'), optional('OP3'), optional('OP4')))
+      .toEqual([{ taken: ['ESS', 'OP2', 'OP3'], skipped: ['OP1', 'OP4'] }])
+  })
+
+  it('returns every way of fitting the same number of optional courses', () => {
+    expect(generate({ code: 'ESS' }, optional('OP1'), optional('OP2')).map(o => o.skipped).sort()).toEqual([['OP1'], ['OP2']])
+  })
+
+  it('never drops an essential course', () => {
+    expect(generate({ code: 'ESS' }, { code: 'OP4' }, optional('OP2'))).toEqual([])
+    expect(generate({ code: 'SEM_TURMA' }, optional('OP2'))).toEqual([])
+  })
+
+  it('ignores an optional course without sections, and works like the plain search without optional ones', () => {
+    expect(generate({ code: 'ESS' }, optional('SEM_TURMA'))).toEqual([{ taken: ['ESS'], skipped: ['SEM_TURMA'] }])
+    expect(generate({ code: 'ESS' }, { code: 'OP2' })).toEqual([{ taken: ['ESS', 'OP2'], skipped: [] }])
+    expect(generate(optional('OP4'))).toEqual([{ taken: ['OP4'], skipped: [] }])
+    expect(generate()).toEqual([])
+  })
+
+  it('keeps a valid answer when the time budget is over', () => {
+    const [option] = sgs.generateWithOptionals({ selectedCourses: [{ code: 'ESS' }, optional('OP2'), optional('OP3')], turmas, budgetMs: -1 })
+    expect(option.schedule).toHaveLength(3)
+  })
+})
+
+describe('findPlanB', () => {
+  const s = (code, name, day, start, end) => section(code, name, [sched(day, start, end)])
+  const itemsOf = (...sections) => sections.flatMap(x => x.schedules.map(sch => ({ ...sch, course_code: x.course_code, section_code: x.section_code })))
+  const a1 = s('AAA', '1', 'Segunda-feira', '08:30', '10:10')
+  const b1 = s('BBB', '1', 'Terça-feira', '08:30', '10:10')
+
+  it('offers only the sections that fit the rest of the schedule and the hard blocks', () => {
+    const turmas = [a1, b1, s('AAA', '2', 'Terça-feira', '09:00', '11:00'), s('AAA', '3', 'Quarta-feira', '08:30', '10:10'), s('AAA', '4', 'Quinta-feira', '08:30', '10:10')]
+    const block = { restriction_type: 'hard_block', day_of_week: 'Quinta-feira', start_time: '08:00', end_time: '12:00' }
+    const items = itemsOf(a1, b1)
+    const { swaps, rearranged } = sgs.findPlanB(items, items[0], turmas, [block])
+    expect(swaps.map(t => t.section_code)).toEqual(['3'])
+    expect(rearranged).toBe(null)
+  })
+
+  it('rearranges the other courses when no direct swap fits, never using the section that is full', () => {
+    const a2 = s('AAA', '2', 'Terça-feira', '08:30', '10:10') // só cabe se BBB mudar
+    const b2 = s('BBB', '2', 'Quarta-feira', '08:30', '10:10')
+    const items = itemsOf(a1, b1)
+    const { swaps, rearranged } = sgs.findPlanB(items, items[0], [a1, b1, a2, b2])
+    expect(swaps).toEqual([])
+    expect(rearranged.map(t => `${t.course_code}${t.section_code}`).sort()).toEqual(['AAA2', 'BBB2'])
+  })
+
+  it('says when there is no plan B', () => {
+    const items = itemsOf(a1, b1)
+    expect(sgs.findPlanB(items, items[0], [a1, b1])).toEqual({ swaps: [], rearranged: null })
+  })
+})
+
 describe('diagnoseConflicts', () => {
   it('reports when no course is selected', () => {
     const { reasons } = sgs.diagnoseConflicts([], [])

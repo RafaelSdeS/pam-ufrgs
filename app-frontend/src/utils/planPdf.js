@@ -1,6 +1,6 @@
 // PDF da previsão de formatura: uma tabela por semestre e o resumo no final.
 import { curriculumService } from '../services/curriculumService'
-import { getSemesterCards, sumPlanCredits } from '../services/planService'
+import { getSemesterCards, semesterLabel, sumPlanCredits } from '../services/planService'
 import { getCourseCampus } from '../data/courseCampus'
 import { getCourseDifficulty, getDifficultyLabel } from '../data/courseDifficulty'
 import { escapeHtml, printHtml } from './print'
@@ -152,12 +152,12 @@ function subjectRow(subject) {
     </tr>`
 }
 
-function semesterBlock({ index, subjects, totalCredits, difficultyCounts }, limit) {
+function semesterBlock({ index, subjects, totalCredits, difficultyCounts }, limit, startSemester) {
   const { dificil, medio } = difficultyCounts
   return `
     <div class="semester-block">
       <div class="semester-header">
-        <div class="semester-number">${index + 1}º Semestre</div>
+        <div class="semester-number">${semesterLabel(startSemester, index)}</div>
         <div class="semester-info">
           <span class="credits-badge">${totalCredits}/${limit} cr</span>
           ${dificil > 0 ? `<span class="difficulty-badge hard">${dificil} difícil</span>` : ''}
@@ -180,7 +180,7 @@ function semesterBlock({ index, subjects, totalCredits, difficultyCounts }, limi
 }
 
 // `plan` no formato de Previsões Salvas; sem nome, é a previsão atual.
-export function buildPlanHtml({ name = 'Previsão de Formatura', courseCode, semesters, creditLimit, semesterCreditLimits = {} }) {
+export function buildPlanHtml({ name = 'Previsão de Formatura', courseCode, startSemester, semesters, creditLimit, semesterCreditLimits = {} }) {
   const cards = getSemesterCards(semesters, courseCode)
   const credits = sumPlanCredits(cards)
   const courseName = curriculumService.getCourseName(courseCode)
@@ -198,10 +198,10 @@ export function buildPlanHtml({ name = 'Previsão de Formatura', courseCode, sem
         <div class="header-subtitle">${courseName}</div>
         <div class="header-date">Gerado em ${today}</div>
       </div>
-      ${cards.map(card => semesterBlock(card, semesterCreditLimits[card.index] ?? creditLimit)).join('')}
+      ${cards.map(card => semesterBlock(card, semesterCreditLimits[card.index] ?? creditLimit, startSemester)).join('')}
       <div class="summary-section">
         <strong>Resumo da Previsão</strong>
-        <div class="summary-item"><strong>Semestres restantes:</strong> ${cards.length}</div>
+        <div class="summary-item"><strong>Semestres restantes:</strong> ${cards.length}${startSemester ? ` (até o fim de ${semesterLabel(startSemester, cards.length - 1)})` : ''}</div>
         <div class="summary-item"><strong>Créditos obrigatórios:</strong> ${credits.mandatory} cr</div>
         <div class="summary-item"><strong>Créditos eletivos:</strong> ${credits.elective} cr</div>
         <div class="summary-item"><strong>Atividades complementares:</strong> ${curriculumService.getGraduationRequirements(courseCode).complementary} cr (não aparecem nos semestres)</div>

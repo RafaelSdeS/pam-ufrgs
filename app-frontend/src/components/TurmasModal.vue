@@ -89,8 +89,8 @@ const resetToOfficial = () => {
             <v-icon color="white">mdi-database-clock-outline</v-icon>
           </v-avatar>
           <div>
-            <h3 class="text-h6 font-weight-bold mb-0">Atualização de Turmas</h3>
-            <p class="text-caption text-medium-emphasis mb-0">Gerenciamento do catálogo de turmas e horários</p>
+            <h3 class="text-title-large font-weight-bold mb-0">Atualização de Turmas</h3>
+            <p class="text-body-small text-medium-emphasis mb-0">Gerenciamento do catálogo de turmas e horários</p>
           </div>
         </div>
 
@@ -104,9 +104,9 @@ const resetToOfficial = () => {
       </div>
 
       <v-card variant="outlined" class="pa-4 rounded-xl mb-4">
-        <div class="text-caption text-medium-emphasis mb-1">ORIGEM ATUAL DOS DADOS</div>
+        <div class="text-body-small text-medium-emphasis mb-1">ORIGEM ATUAL DOS DADOS</div>
         <div class="d-flex align-center justify-space-between">
-          <div class="font-weight-bold text-body-1">{{ sourceInfo.label }}</div>
+          <div class="font-weight-bold text-body-large">{{ sourceInfo.label }}</div>
           <v-chip color="primary" size="small" variant="flat" class="font-weight-bold">
             {{ totalTurmas }} turmas
           </v-chip>
@@ -114,8 +114,8 @@ const resetToOfficial = () => {
       </v-card>
 
       <v-card variant="tonal" color="primary" class="pa-4 rounded-xl mb-4">
-        <div class="text-caption font-weight-bold mb-1">COMO ATUALIZAR SUAS TURMAS:</div>
-        <ul class="text-caption ps-4 mb-0">
+        <div class="text-body-small font-weight-bold mb-1">COMO ATUALIZAR SUAS TURMAS:</div>
+        <ul class="text-body-small ps-4 mb-0">
           <li>
             <strong>Página HTML:</strong> Salve a página de Turmas Oferecidas diretamente do Portal do Aluno UFRGS no seu computador (<kbd>Ctrl + S</kbd> ou <kbd>Cmd + S</kbd>) e selecione o arquivo <code>.html</code> abaixo.
           </li>

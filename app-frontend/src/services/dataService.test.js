@@ -146,6 +146,40 @@ describe('completed courses', () => {
   })
 })
 
+describe('elective credits outside the catalog', () => {
+  beforeEach(() => store.clear())
+
+  it('adds them to the elective credits, but never to the mandatory ones', () => {
+    dataService.saveCompletedCourses(['MAT02219'])
+    dataService.saveExtraElectiveCredits(6)
+    expect(dataService.getCompletedCreditsByType('CIC')).toEqual({ mandatory: 4, elective: 6 })
+    expect(dataService.getProgress('CIC').electiveCredits).toBe(6)
+  })
+
+  it.each(['', null, -3, 'abc'])('treats %s as zero', (value) => {
+    dataService.saveExtraElectiveCredits(value)
+    expect(dataService.getExtraElectiveCredits()).toBe(0)
+  })
+})
+
+describe('my schedule', () => {
+  beforeEach(() => store.clear())
+  const items = [{ course_code: 'INF01202', section_code: dataService.getTurmas().find(t => t.course_code === 'INF01202').section_code }]
+
+  it('is the marked one, as long as it is from the current semester', () => {
+    const semester = dataService.getCurrentSemester()
+    dataService.saveSavedSchedules([{ id: 1, items, semester }, { id: 2, items, semester, isMine: true }])
+    expect(dataService.getMySchedule().id).toBe(2)
+    dataService.saveSavedSchedules([{ id: 2, items, semester: '2020/1', isMine: true }])
+    expect(dataService.getMySchedule()).toBe(null)
+  })
+
+  it('accepts an old schedule, saved without a semester, only while its sections exist', () => {
+    expect(dataService.isFromCurrentSemester({ items })).toBe(true)
+    expect(dataService.isFromCurrentSemester({ items: [...items, { course_code: 'INF01202', section_code: 'ZZ' }] })).toBe(false)
+  })
+})
+
 describe('desired courses', () => {
   beforeEach(() => store.clear())
 
@@ -174,6 +208,12 @@ describe('restrictions', () => {
       { dia: 'Segunda', horario_inicio: '08:00', horario_fim: '10:00' },
       { restriction_type: 'professor_preference', course_id: 'INF01202', preferred_professor: 'João' }
     ]
+    dataService.saveRestrictions(list)
+    expect(dataService.getRestrictions()).toEqual(list)
+  })
+
+  it('keeps a preferred shift, which has no day', () => {
+    const list = [{ restriction_type: 'preferred_window', start_time: '07:00:00', end_time: '12:30:00' }]
     dataService.saveRestrictions(list)
     expect(dataService.getRestrictions()).toEqual(list)
   })

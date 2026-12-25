@@ -17,6 +17,14 @@ function fastSectionsConflict(secA, secB) {
     a.dayNorm === b.dayNorm && a.start < b.end && b.start < a.end))
 }
 
+// Todos os subconjuntos de `size` elementos, um por vez: quem usa pode parar no meio.
+function* combinations(list, size, from = 0) {
+  if (size === 0) yield []
+  else for (let i = from; i <= list.length - size; i++) {
+    for (const rest of combinations(list, size - 1, i + 1)) yield [list[i], ...rest]
+  }
+}
+
 export const scheduleGeneratorService = {
   schedulesConflict(schedA, schedB) {
     if (normalizeDay(schedA.day_of_week) !== normalizeDay(schedB.day_of_week)) return false
@@ -152,6 +160,8 @@ export const scheduleGeneratorService = {
     backtrack(0, [])
     const scoredOptions = validCombinations.map(combo => {
       let score = 0
+      let classCount = 0
+      let preferredCount = 0
 
       // Track daily times for gap calculation
       const daySlots = {}
@@ -164,18 +174,16 @@ export const scheduleGeneratorService = {
           if (!daySlots[s.dayNorm]) daySlots[s.dayNorm] = []
           daySlots[s.dayNorm].push({ start: s.start, end: s.end, campus: s.campus })
 
-          preferredWindows.forEach(pw => {
-            const pwDayNorm = normalizeDay(pw.day_of_week || pw.dia)
-            if (pwDayNorm && pwDayNorm === s.dayNorm) {
-              const pwStart = timeToMinutes(pw.start_time)
-              const pwEnd = timeToMinutes(pw.end_time)
-              if (s.start >= pwStart && s.end <= pwEnd) {
-                score += 2
-              }
-            }
-          })
+          classCount++
+          if (preferredWindows.some(pw => {
+            const day = normalizeDay(pw.day_of_week || pw.dia) // sem dia, vale para a semana toda
+            return (!day || day === s.dayNorm) && s.start >= timeToMinutes(pw.start_time) && s.start < timeToMinutes(pw.end_time)
+          })) preferredCount++
         })
       })
+
+      // Até 2 pontos se todas as aulas caírem no turno preferido: menos que a 1ª opção de professor (3).
+      if (classCount > 0) score += 2 * preferredCount / classCount
 
       const activeDays = Object.keys(daySlots).length
       let totalGapMinutes = 0
@@ -205,6 +213,53 @@ export const scheduleGeneratorService = {
 
     scoredOptions.sort((a, b) => b.score - a.score)
     return scoredOptions.slice(0, limit)
+  },
+
+  // Grades com todas as essenciais e o maior número possível de opcionais (`optional: true`).
+  // Cada opção traz em `skipped` as opcionais que ficaram de fora.
+  generateWithOptionals({ selectedCourses = [], limit = 20, budgetMs = 3000, ...rest }) {
+    const essential = selectedCourses.filter(c => !c.optional)
+    const optional = selectedCourses.filter(c => c.optional)
+    const generate = (chosen, max = limit) => this
+      .generateRankedSchedules({ ...rest, selectedCourses: [...essential, ...chosen], limit: max })
+      .map(option => ({ ...option, skipped: optional.filter(c => !chosen.includes(c)) }))
+    const fits = chosen => generate(chosen, 1).length > 0
+
+    const start = performance.now()
+    const generateAll = (list, size) => {
+      const options = []
+      for (const chosen of combinations(list, size)) {
+        if (performance.now() - start > budgetMs) break
+        options.push(...generate(chosen))
+      }
+      return options.sort((a, b) => b.score - a.score).slice(0, limit)
+    }
+
+    // Quem não cabe só com as essenciais não cabe em conjunto maior nenhum.
+    const viable = optional.filter(c => fits([c]))
+    // Encaixar uma por uma já dá um conjunto válido; daí só vale procurar conjuntos maiores. Se o
+    // tempo acabar antes, fica esse.
+    const greedy = viable.reduce((chosen, c) => fits([...chosen, c]) ? [...chosen, c] : chosen, [])
+    for (let size = viable.length; size >= greedy.length; size--) {
+      const options = generateAll(viable, size)
+      if (options.length > 0) return options
+    }
+    return generate(greedy)
+  },
+
+  // Plano B de uma turma da grade: outras turmas da mesma disciplina que cabem no resto dela. Se
+  // nenhuma couber, `rearranged` traz uma grade nova, com as mesmas disciplinas e sem aquela turma.
+  findPlanB(items, item, turmas, restrictions = []) {
+    const others = { schedules: items.filter(i => i.course_code !== item.course_code) }
+    const available = turmas.filter(t => !(t.course_code === item.course_code && t.section_code === item.section_code))
+    const hardBlocks = restrictions.filter(r => r.restriction_type === 'hard_block')
+    const swaps = available.filter(t => t.course_code === item.course_code &&
+      !this.sectionViolatesHardBlock(t, hardBlocks) && !this.sectionsConflict(t, others))
+    if (swaps.length > 0) return { swaps, rearranged: null }
+
+    const selectedCourses = [...new Set(items.map(i => i.course_code))].map(code => ({ code }))
+    const [best] = this.generateRankedSchedules({ selectedCourses, turmas: available, restrictions, limit: 1 })
+    return { swaps, rearranged: best?.schedule || null }
   },
 
   diagnoseConflicts(selectedCourses = [], turmas = [], restrictions = [], otherCurriculumCodes = new Set()) {
