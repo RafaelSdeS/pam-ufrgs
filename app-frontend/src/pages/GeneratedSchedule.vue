@@ -1,16 +1,20 @@
 <script setup>
 import { onMounted, ref, computed, watch } from 'vue'
+import { useDisplay } from 'vuetify'
 import { dataService } from '../services/dataService'
 import { scheduleGeneratorService } from '../services/scheduleGeneratorService'
 import { curriculumService } from '../services/curriculumService'
 import { showSnackbar } from '../composables/useSnackbar'
-import { countCourses, formatDuration, hasInterCampusConflict, scheduleStats, sectionToItems, withoutSection } from '../utils/schedule'
+import { countCourses, courseColors, formatDuration, hasInterCampusConflict, layoutSchedule, scheduleStats, sectionToItems, uniqueSections, withoutSection } from '../utils/schedule'
 import { printSchedule } from '../utils/schedulePdf'
 import ElectiveSuggestionsModal from '../components/ElectiveSuggestionsModal.vue'
 import IcsDialog from '../components/IcsDialog.vue'
 import ScheduleCalendar from '../components/ScheduleCalendar.vue'
+import ScheduleThumb from '../components/ScheduleThumb.vue'
 
-// Modo e dia valem para todas as opções da lista; sem modo escolhido, o calendário decide pela tela.
+const { mobile } = useDisplay()
+
+// Modo e dia continuam ao trocar de opção; sem modo escolhido, o calendário decide pela tela.
 const scheduleViewMode = ref()
 const selectedTimelineDay = ref(1)
 
@@ -60,11 +64,32 @@ const scheduleOptions = computed(() => {
   return [...filteredOptions.value].sort((a, b) => compare(stats.get(a), stats.get(b)))
 })
 
-// Um calendário por opção pesa na tela, e quase ninguém passa das primeiras.
-const PAGE_SIZE = 10
-const visibleCount = ref(PAGE_SIZE)
-const visibleOptions = computed(() => scheduleOptions.value.slice(0, visibleCount.value))
-watch([sortBy, filterInterCampus, fixedSections, allScheduleOptions], () => { visibleCount.value = PAGE_SIZE }, { deep: 1 })
+// Uma opção aberta por vez. Ela continua aberta quando um filtro muda, se ainda estiver na lista.
+const chosenOption = ref(null)
+const currentOption = computed(() => scheduleOptions.value.includes(chosenOption.value) ? chosenOption.value : scheduleOptions.value[0])
+const currentIndex = computed(() => scheduleOptions.value.indexOf(currentOption.value))
+watch(currentOption, (option) => { if (option) chosenOption.value = option })
+
+const optionsListRef = ref(null)
+watch(sortBy, () => {
+  chosenOption.value = null
+  optionsListRef.value?.scrollTo(0, 0)
+})
+
+// Cores e escala saem de todas as opções juntas, para dar para comparar uma com a outra.
+const allItems = computed(() => allScheduleOptions.value.flatMap(option => option.items))
+const colors = computed(() => courseColors(allItems.value))
+const thumbScale = computed(() => layoutSchedule(allItems.value))
+const thumbs = computed(() => scheduleOptions.value.map(option => {
+  const { activeDays, gapMinutes, earliestStart } = scheduleStats(option.items)
+  return {
+    option,
+    days: `${activeDays} dia(s)${earliestStart === null ? '' : `, desde ${formatDuration(earliestStart)}`}`,
+    gaps: gapMinutes ? `${formatDuration(gapMinutes)} de janelas` : 'Sem janelas',
+    // Muitas opções têm o mesmo horário e só mudam a turma: sem isto, pareceriam repetidas.
+    sections: uniqueSections(option.items)
+  }
+}))
 
 const statsLabels = (items) => {
   const { activeDays, freeDays, gapMinutes, earliestStart } = scheduleStats(items)
@@ -117,6 +142,8 @@ const setFixedSection = (courseCode, sectionCode) => {
     fixedSections.value[courseCode] = sectionCode
   }
 }
+
+const hasFixedSections = computed(() => Object.keys(fixedSections.value).length > 0)
 
 const clearFixedSections = () => {
   fixedSections.value = {}
@@ -226,8 +253,8 @@ onMounted(() => {
 </script>
 
 <template>
-  <v-container>
-    <v-card class="mx-auto rounded-xl shadow-premium" elevation="2">
+  <v-container fluid class="pa-0">
+    <v-card class="mx-auto rounded-xl shadow-premium overflow-visible" elevation="2">
       <v-card-title class="text-headline-large font-weight-bold pa-6 d-flex align-center justify-space-between border-bottom">
         <div class="d-flex align-center ga-3">
           <v-icon icon="mdi-calendar-multiple-check" color="primary" size="x-large"></v-icon>
@@ -293,13 +320,20 @@ onMounted(() => {
 
         <div v-else-if="!loading && allScheduleOptions.length > 0 && scheduleOptions.length === 0 && !error">
           <v-alert type="warning" variant="tonal" icon="mdi-filter-remove" class="rounded-xl pa-5 border-thin">
-            <div class="text-title-large font-weight-bold mb-2">Nenhuma grade corresponde às turmas fixadas</div>
+            <div class="text-title-large font-weight-bold mb-2">Nenhuma grade passou pelos filtros</div>
             <div class="text-body-large mb-3">
-              As turmas que você fixou possuem conflito de horário entre si ou não formam uma grade compatível.
+              {{ hasFixedSections
+                ? 'As turmas que você fixou não cabem juntas em nenhuma das grades mostradas.'
+                : 'Todas as grades têm aulas em câmpus diferentes com menos de 1h de intervalo.' }}
             </div>
-            <v-btn color="primary" variant="flat" prepend-icon="mdi-refresh" class="text-none font-weight-bold rounded-lg" @click="clearFixedSections">
-              Limpar Fixações de Turma
-            </v-btn>
+            <div class="d-flex flex-wrap ga-2">
+              <v-btn v-if="hasFixedSections" color="primary" variant="flat" prepend-icon="mdi-pin-off" class="text-none font-weight-bold rounded-lg" @click="clearFixedSections">
+                Limpar turmas fixadas
+              </v-btn>
+              <v-btn v-if="filterInterCampus" color="primary" :variant="hasFixedSections ? 'tonal' : 'flat'" prepend-icon="mdi-bus" class="text-none font-weight-bold rounded-lg" @click="filterInterCampus = false">
+                Aceitar pouco tempo entre câmpus
+              </v-btn>
+            </div>
           </v-alert>
         </div>
 
@@ -311,110 +345,106 @@ onMounted(() => {
         </v-alert>
 
         <div v-else-if="allScheduleOptions.length > 0">
-          <!-- PAINEL FIXAR TURMAS (PÓS-FILTRO) -->
-          <v-card variant="outlined" class="mb-6 rounded-xl border-thin bg-surface-light">
-            <v-card-text class="pa-4">
-              <div class="d-flex align-center justify-space-between flex-wrap ga-3 mb-3">
+          <v-expansion-panels :model-value="mobile ? undefined : 0" class="mb-6">
+            <v-expansion-panel class="rounded-xl border-thin bg-surface-light" elevation="0">
+              <v-expansion-panel-title>
                 <div class="d-flex align-center ga-2 flex-wrap">
-                  <v-icon color="primary" icon="mdi-pin-outline"></v-icon>
-                  <span class="text-title-medium font-weight-bold">Fixar Turmas para Filtrar Grades</span>
-                  <v-chip size="small" color="primary" variant="tonal" class="ml-2 font-weight-bold">
+                  <v-icon color="primary" icon="mdi-filter-variant"></v-icon>
+                  <span class="text-title-medium font-weight-bold">Filtrar e ordenar</span>
+                  <v-chip size="small" color="primary" variant="tonal" class="font-weight-bold">
                     Exibindo {{ scheduleOptions.length }} de {{ allScheduleOptions.length }} grades possíveis
                   </v-chip>
                 </div>
-                <v-btn
-                  v-if="Object.keys(fixedSections).length > 0"
-                  size="small"
-                  color="error"
-                  variant="text"
-                  prepend-icon="mdi-close-circle-outline"
-                  class="text-none font-weight-bold"
-                  @click="clearFixedSections"
-                >
-                  Limpar turmas fixadas
-                </v-btn>
-              </div>
-
-              <div class="d-flex flex-wrap ga-2">
-                <v-menu v-for="course in availableCoursesInSchedules" :key="course.code">
-                  <template v-slot:activator="{ props }">
-                    <v-btn
-                      v-bind="props"
-                      size="small"
-                      :color="fixedSections[course.code] ? 'primary' : 'default'"
-                      :variant="fixedSections[course.code] ? 'flat' : 'outlined'"
-                      class="pin-btn text-none font-weight-medium rounded-lg"
-                      prepend-icon="mdi-pin"
-                      append-icon="mdi-chevron-down"
-                    >
-                      {{ course.name || course.code }}:
-                      <strong class="ml-1">
-                        {{ fixedSections[course.code] ? 'Turma ' + fixedSections[course.code] : 'Todas as Turmas' }}
-                      </strong>
-                    </v-btn>
-                  </template>
-                  <v-list class="rounded-lg elevation-3">
-                    <v-list-item
-                      @click="setFixedSection(course.code, null)"
-                      :active="!fixedSections[course.code]"
-                    >
-                      <v-list-item-title class="font-weight-medium">Todas as Turmas (Sem filtro)</v-list-item-title>
-                    </v-list-item>
-                    <v-divider class="my-1"></v-divider>
-                    <v-list-item
-                      v-for="sec in getAvailableSectionsForCourse(course.code)"
-                      :key="sec.section_code"
-                      @click="setFixedSection(course.code, sec.section_code)"
-                      :active="fixedSections[course.code] === sec.section_code"
-                    >
-                      <template v-slot:prepend>
-                        <v-icon :icon="fixedSections[course.code] === sec.section_code ? 'mdi-pin' : 'mdi-pin-outline'" color="primary"></v-icon>
-                      </template>
-                      <v-list-item-title class="font-weight-bold d-flex align-center justify-space-between">
-                        <span>Turma {{ sec.section_code }}</span>
-                        <span v-if="dataService.getSectionCapacity(sec, curriculumService.getSelectedCourse()) !== null" class="text-body-small opacity-90 d-inline-flex align-center ml-2" :title="`Vagas oferecidas para veteranos: ${dataService.getSectionCapacity(sec, curriculumService.getSelectedCourse())}`">
-                          <v-icon icon="mdi-account-group" size="x-small" class="mr-1"></v-icon>{{ dataService.getSectionCapacity(sec, curriculumService.getSelectedCourse()) }}
-                        </span>
-                      </v-list-item-title>
-                      <v-list-item-subtitle>
-                        Prof: {{ sec.professor_name }}
-                      </v-list-item-subtitle>
-                    </v-list-item>
-                  </v-list>
-                </v-menu>
-              </div>
-
-              <!-- Switch e Legenda de Campi -->
-              <div class="d-flex flex-wrap align-center justify-space-between ga-3 mt-4 pt-3 border-top-thin">
-                <v-switch
-                  v-model="filterInterCampus"
-                  color="primary"
-                  label="Evitar disciplinas em campi distintos com intervalo inferior a 1h"
-                  hide-details
-                  density="compact"
-                  class="font-weight-medium"
-                ></v-switch>
-
-                <v-select
-                  v-model="sortBy"
-                  :items="SORT_OPTIONS"
-                  label="Ordenar por"
-                  density="compact"
-                  variant="outlined"
-                  hide-details
-                  style="max-width: 240px; min-width: 200px"
-                ></v-select>
-
-                <div class="d-flex align-center flex-wrap ga-2">
-                  <span class="text-body-small font-weight-bold">Legenda de Campi:</span>
-                  <v-chip size="small" color="primary" variant="flat" prepend-icon="mdi-domain">Centro</v-chip>
-                  <v-chip size="small" color="success" variant="flat" prepend-icon="mdi-pine-tree">Vale</v-chip>
-                  <v-chip size="small" color="purple" variant="flat" prepend-icon="mdi-hospital-building">Saúde</v-chip>
-                  <v-chip size="small" color="warning" variant="flat" prepend-icon="mdi-help-circle-outline">Não Informado</v-chip>
+              </v-expansion-panel-title>
+              <v-expansion-panel-text>
+                <div class="d-flex align-center justify-space-between flex-wrap ga-2 mb-2">
+                  <span class="text-body-medium font-weight-bold">Fixar turmas</span>
+                  <v-btn
+                    v-if="hasFixedSections"
+                    size="small"
+                    color="error"
+                    variant="text"
+                    prepend-icon="mdi-close-circle-outline"
+                    class="text-none font-weight-bold"
+                    @click="clearFixedSections"
+                  >
+                    Limpar turmas fixadas
+                  </v-btn>
                 </div>
-              </div>
-            </v-card-text>
-          </v-card>
+
+                <div class="d-flex flex-wrap ga-2">
+                  <v-menu v-for="course in availableCoursesInSchedules" :key="course.code">
+                    <template v-slot:activator="{ props }">
+                      <v-btn
+                        v-bind="props"
+                        size="small"
+                        :color="fixedSections[course.code] ? 'primary' : 'default'"
+                        :variant="fixedSections[course.code] ? 'flat' : 'outlined'"
+                        class="pin-btn text-none font-weight-medium rounded-lg"
+                        prepend-icon="mdi-pin"
+                        append-icon="mdi-chevron-down"
+                      >
+                        {{ course.name || course.code }}:
+                        <strong class="ml-1">
+                          {{ fixedSections[course.code] ? 'Turma ' + fixedSections[course.code] : 'Todas as Turmas' }}
+                        </strong>
+                      </v-btn>
+                    </template>
+                    <v-list class="rounded-lg elevation-3">
+                      <v-list-item
+                        @click="setFixedSection(course.code, null)"
+                        :active="!fixedSections[course.code]"
+                      >
+                        <v-list-item-title class="font-weight-medium">Todas as Turmas (Sem filtro)</v-list-item-title>
+                      </v-list-item>
+                      <v-divider class="my-1"></v-divider>
+                      <v-list-item
+                        v-for="sec in getAvailableSectionsForCourse(course.code)"
+                        :key="sec.section_code"
+                        @click="setFixedSection(course.code, sec.section_code)"
+                        :active="fixedSections[course.code] === sec.section_code"
+                      >
+                        <template v-slot:prepend>
+                          <v-icon :icon="fixedSections[course.code] === sec.section_code ? 'mdi-pin' : 'mdi-pin-outline'" color="primary"></v-icon>
+                        </template>
+                        <v-list-item-title class="font-weight-bold d-flex align-center justify-space-between">
+                          <span>Turma {{ sec.section_code }}</span>
+                          <span v-if="dataService.getSectionCapacity(sec, curriculumService.getSelectedCourse()) !== null" class="text-body-small opacity-90 d-inline-flex align-center ml-2" :title="`Vagas oferecidas para veteranos: ${dataService.getSectionCapacity(sec, curriculumService.getSelectedCourse())}`">
+                            <v-icon icon="mdi-account-group" size="x-small" class="mr-1"></v-icon>{{ dataService.getSectionCapacity(sec, curriculumService.getSelectedCourse()) }}
+                          </span>
+                        </v-list-item-title>
+                        <v-list-item-subtitle>
+                          Prof: {{ sec.professor_name }}
+                        </v-list-item-subtitle>
+                      </v-list-item>
+                    </v-list>
+                  </v-menu>
+                </div>
+
+                <!-- Câmpus e ordem -->
+                <div class="d-flex flex-wrap align-center justify-space-between ga-3 mt-4 pt-3 border-top-thin">
+                  <v-switch
+                    v-model="filterInterCampus"
+                    color="primary"
+                    label="Evitar disciplinas em campi distintos com intervalo inferior a 1h"
+                    hide-details
+                    density="compact"
+                    class="font-weight-medium"
+                  ></v-switch>
+
+                  <v-select
+                    v-model="sortBy"
+                    :items="SORT_OPTIONS"
+                    label="Ordenar por"
+                    density="compact"
+                    variant="outlined"
+                    hide-details
+                    style="max-width: 240px; min-width: 200px"
+                  ></v-select>
+                </div>
+              </v-expansion-panel-text>
+            </v-expansion-panel>
+          </v-expansion-panels>
 
           <v-alert
             v-if="compareSelection.length === 2"
@@ -432,21 +462,40 @@ onMounted(() => {
             </div>
           </v-alert>
 
-          <v-row>
-          <v-col
-            v-for="(gradeObj, scheduleIndex) in visibleOptions"
-            :key="scheduleIndex"
-            cols="12"
-          >
-            <v-card variant="outlined" class="mb-6 rounded-xl border-thin">
+          <div class="results" :class="{ 'results-mobile': mobile }">
+            <div ref="optionsListRef" class="options-list" role="group" aria-label="Opções de grade">
+              <button
+                v-for="({ option, days, gaps, sections }, index) in thumbs"
+                :key="index"
+                type="button"
+                class="option-thumb rounded-lg"
+                :class="{ 'option-thumb-current': option === currentOption }"
+                :aria-pressed="option === currentOption"
+                @click="chosenOption = option"
+              >
+                <span class="d-flex align-center justify-space-between mb-1">
+                  <strong class="text-body-medium font-weight-bold">Opção {{ index + 1 }}</strong>
+                  <v-icon v-if="isSelectedForCompare(option)" icon="mdi-compare-horizontal" size="16" color="primary" title="Selecionada para comparar"></v-icon>
+                </span>
+                <ScheduleThumb :items="option.items" :colors="colors" :scale="thumbScale" />
+                <span class="d-block text-body-small mt-1">{{ days }}</span>
+                <span class="d-block text-body-small text-medium-emphasis">{{ gaps }}</span>
+                <span class="d-flex flex-wrap ga-1 text-body-small">
+                  Turmas:
+                  <strong v-for="item in sections" :key="item.course_code" :class="`text-${colors[item.course_code]}`" :title="item.course_name">{{ item.section_code }}</strong>
+                </span>
+              </button>
+            </div>
+
+            <v-card variant="outlined" class="current-option rounded-xl border-thin">
               <v-card-title class="text-title-medium font-weight-bold pa-4 d-flex justify-space-between align-center flex-wrap border-bottom ga-2">
                 <div class="d-flex align-center ga-2 flex-wrap">
-                  <span class="text-title-large font-weight-bold">Opção {{ scheduleIndex + 1 }}</span>
+                  <span class="text-title-large font-weight-bold">Opção {{ currentIndex + 1 }}</span>
                   <v-chip size="small" color="primary" variant="tonal" class="font-weight-bold">
-                    {{ countCourses(gradeObj.items) }} disciplina(s)
+                    {{ countCourses(currentOption.items) }} disciplina(s)
                   </v-chip>
                   <v-chip size="small" color="success" variant="tonal" class="font-weight-bold">
-                    {{ dataService.getScheduleTotalCredits(gradeObj.items) }} créditos
+                    {{ dataService.getScheduleTotalCredits(currentOption.items) }} créditos
                   </v-chip>
                 </div>
                 <div class="d-flex align-center ga-2 flex-wrap">
@@ -456,7 +505,7 @@ onMounted(() => {
                     size="small"
                     prepend-icon="mdi-bookmark-plus-outline"
                     class="rounded-lg font-weight-bold"
-                    @click="saveScheduleOption(gradeObj, scheduleIndex)"
+                    @click="saveScheduleOption(currentOption, currentIndex)"
                   >
                     Salvar grade
                   </v-btn>
@@ -466,7 +515,7 @@ onMounted(() => {
                     size="small"
                     prepend-icon="mdi-star-plus-outline"
                     class="rounded-lg font-weight-bold"
-                    @click="electivesModalRef.open(gradeObj)"
+                    @click="electivesModalRef.open(currentOption)"
                   >
                     Ver eletivas compatíveis
                   </v-btn>
@@ -476,7 +525,7 @@ onMounted(() => {
                     size="small"
                     prepend-icon="mdi-file-pdf-box"
                     class="rounded-lg font-weight-bold"
-                    @click="printSchedule(gradeObj.items)"
+                    @click="printSchedule(currentOption.items)"
                   >
                     Salvar PDF
                   </v-btn>
@@ -486,31 +535,31 @@ onMounted(() => {
                     size="small"
                     prepend-icon="mdi-calendar-export-outline"
                     class="rounded-lg font-weight-bold"
-                    @click="icsDialogRef.open(gradeObj.items)"
+                    @click="icsDialogRef.open(currentOption.items)"
                   >
                     Exportar .ics
                   </v-btn>
                   <v-btn
-                    :color="isSelectedForCompare(gradeObj) ? 'primary' : undefined"
-                    :variant="isSelectedForCompare(gradeObj) ? 'flat' : 'outlined'"
+                    :color="isSelectedForCompare(currentOption) ? 'primary' : undefined"
+                    :variant="isSelectedForCompare(currentOption) ? 'flat' : 'outlined'"
                     size="small"
                     prepend-icon="mdi-compare-horizontal"
                     class="rounded-lg font-weight-bold"
-                    :disabled="!isSelectedForCompare(gradeObj) && compareSelection.length >= 2"
-                    @click="toggleCompareSelection(gradeObj)"
+                    :disabled="!isSelectedForCompare(currentOption) && compareSelection.length >= 2"
+                    @click="toggleCompareSelection(currentOption)"
                   >
-                    {{ isSelectedForCompare(gradeObj) ? 'Selecionado p/ comparar' : 'Comparar' }}
+                    {{ isSelectedForCompare(currentOption) ? 'Selecionado p/ comparar' : 'Comparar' }}
                   </v-btn>
                 </div>
               </v-card-title>
 
               <v-card-text class="pa-4">
                 <div class="d-flex flex-wrap ga-2 mb-3">
-                  <v-chip v-for="stat in statsLabels(gradeObj.items)" :key="stat.icon" size="small" variant="outlined" :prepend-icon="stat.icon">
+                  <v-chip v-for="stat in statsLabels(currentOption.items)" :key="stat.icon" size="small" variant="outlined" :prepend-icon="stat.icon">
                     {{ stat.text }}
                   </v-chip>
                   <v-chip
-                    v-for="course in gradeObj.skipped"
+                    v-for="course in currentOption.skipped"
                     :key="course.code"
                     size="small"
                     color="warning"
@@ -524,19 +573,14 @@ onMounted(() => {
                 <ScheduleCalendar
                   v-model:view-mode="scheduleViewMode"
                   v-model:day="selectedTimelineDay"
-                  :items="gradeObj.items"
+                  :items="currentOption.items"
+                  :colors="colors"
                   :fixed-sections="fixedSections"
-                  @remove-elective="removeElectiveFromSchedule(gradeObj, $event)"
+                  @remove-elective="removeElectiveFromSchedule(currentOption, $event)"
                   @toggle-pin="togglePinSection($event.course_code, $event.section_code)"
                 />
               </v-card-text>
             </v-card>
-          </v-col>
-        </v-row>
-          <div v-if="visibleCount < scheduleOptions.length" class="text-center">
-            <v-btn color="primary" variant="tonal" prepend-icon="mdi-chevron-down" class="rounded-lg font-weight-bold" @click="visibleCount += PAGE_SIZE">
-              Mostrar mais ({{ scheduleOptions.length - visibleCount }} restantes)
-            </v-btn>
           </div>
         </div>
       </v-card-text>
@@ -560,7 +604,7 @@ onMounted(() => {
                   {{ dataService.getScheduleTotalCredits(gradeObj.items) }} créditos
                 </v-chip>
               </div>
-              <ScheduleCalendar :items="gradeObj.items" compact />
+              <ScheduleCalendar :items="gradeObj.items" :colors="colors" compact />
             </v-col>
           </v-row>
         </v-card-text>
@@ -572,6 +616,53 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.results {
+  display: grid;
+  grid-template-columns: 184px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.options-list {
+  position: sticky;
+  top: 84px;
+  max-height: calc(100vh - 150px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px;
+}
+/* No celular, a lista vira uma faixa que desliza para o lado. */
+.results-mobile {
+  grid-template-columns: minmax(0, 1fr);
+}
+.results-mobile .options-list {
+  position: static;
+  flex-direction: row;
+  overflow: auto hidden;
+  padding-bottom: 8px;
+}
+.option-thumb {
+  flex: 0 0 auto;
+  padding: 8px;
+  text-align: start;
+  background-color: rgb(var(--v-theme-surface));
+  border: 1px solid rgba(var(--v-border-color), 0.2);
+}
+.results-mobile .option-thumb {
+  width: 150px;
+}
+.option-thumb:hover {
+  background-color: rgba(var(--v-theme-primary), 0.06);
+}
+.option-thumb-current {
+  border-color: rgb(var(--v-theme-primary));
+  box-shadow: 0 0 0 1px rgb(var(--v-theme-primary));
+}
+.option-thumb:focus-visible {
+  outline: 3px solid rgb(var(--v-theme-primary));
+  outline-offset: -1px;
+}
 /* Nome comprido quebra linha em vez de sair do botão, no celular. */
 .pin-btn {
   max-width: 100%;
