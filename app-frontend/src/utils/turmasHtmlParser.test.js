@@ -29,6 +29,7 @@ describe('parseProfessors', () => {
     expect(parseProfessors('MARIA SILVA - Regente')).toEqual(['MARIA SILVA'])
     expect(parseProfessors('MARIA SILVA - Responsável pelo conceito')).toEqual(['MARIA SILVA'])
     expect(parseProfessors('MARIA SILVA')).toEqual(['MARIA SILVA'])
+    expect(parseProfessors('PROFESSOR 2 - Ministrante')).toEqual(['PROFESSOR 2'])
     expect(parseProfessors('')).toEqual([])
   })
 })

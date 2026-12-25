@@ -2,7 +2,7 @@
 
 Esta pasta contém a interface web (Vue 3 + Vite + Vuetify) da Página Auxiliar à Matrícula na UFRGS.
 
-Todos os dados acadêmicos e currículos ficam armazenados na pasta `src/data/` (`academic_data.json` e `ufrgs_data.json`) e são processados diretamente pelo navegador do usuário em formato estático e local.
+Todos os dados acadêmicos e currículos ficam armazenados na pasta `src/data/` (`academic_data.json`, `ufrgs_data.json` e `ecpCurriculum.js`) e são processados diretamente pelo navegador do usuário em formato estático e local.
 
 ---
 

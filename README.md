@@ -27,7 +27,7 @@ Aqui estão alguns outros projetos similares que merecem destaque, embora nenhum
 
 - `app-frontend/`: Código do aplicativo web.
 - `turmas_data/`: Pasta onde ficam armazenadas as informações das turmas separadas por semestre.
-- `importar_turmas_data.py`: Script Python que lê os arquivos HTML salvos do Portal do Aluno e atualiza a base de dados do aplicativo.
+- `importar_turmas_data.py`: Script Python que lê os arquivos HTML salvos do Portal do Aluno e atualiza a base de dados do aplicativo. A leitura do HTML fica em `parser_portal.py`.
 - `ai-worker/`: Worker (Cloudflare) que faz a ponte entre o Assistente de IA e a Groq.
 
 ---

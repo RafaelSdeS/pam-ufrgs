@@ -12,8 +12,8 @@ PAM - UFRGS (Página Auxiliar à Matrícula) is a static, client-only web app th
 - `ai-worker/` — Cloudflare Worker that proxies the AI assistant to Groq (the API key is a Worker secret). Allowed origins are the comma-separated `ALLOWED_ORIGIN` in `wrangler.toml`; deployed separately with `npx wrangler deploy`. `test.mjs` calls the deployed Worker.
 - `ementas_ufrgs/` — official syllabus PDFs. The app serves their extracted text from `app-frontend/public/planos_ensino/<CODE>.txt` (uppercase code), which is the only copy of the text. Source: the "Plano" links in the public curriculum report (`https://www1.ufrgs.br/PortalEnsino/GraduacaoCurriculos/plone.php?r=relatorio&curso=318&habilitacao=72&curriculo=207` for ECP); extract the text with `pdftotext -layout` (`planoParser.js` relies on that layout) into that folder.
 - `turmas_data/<semestre>/` — (gitignored) raw HTML pages saved from the UFRGS Portal do Aluno, one folder per semester (e.g. `26_2`). Processed HTMLs are moved into `turmas_data/<semestre>/imported/`.
-- `gerar_csvs_portal.py` — the HTML parser: extracts sections/schedules/professors from a saved Portal do Aluno HTML page (`parse_html_portal`).
-- `importar_turmas_data.py` — the importer: walks `turmas_data/`, calls into `gerar_csvs_portal.py`, diffs against what's already in `academic_data.json`, prints a change report, and writes the merged result back into `app-frontend/src/data/academic_data.json`. Distinguishes CIC vs ECP by filename (`cic*.html` vs `ecp*.html`).
+- `parser_portal.py` — the HTML parser: `parse_html_portal` extracts sections/schedules/professors, already in the `academic_data.json` format, from a saved Portal do Aluno page. Tested by `test_parser_portal.py`.
+- `importar_turmas_data.py` — the importer: walks `turmas_data/`, calls into `parser_portal.py`, diffs against what's already in `academic_data.json`, prints a change report, and writes the merged result back into `app-frontend/src/data/academic_data.json`. Distinguishes CIC vs ECP by the "Grupo de Matrícula" written in the page, falling back to the filename (`cic*.html` vs `ecp*.html`). Pages without any turma are skipped.
 - `importar_turmas.sh` — thin wrapper that just cd's to repo root and runs the importer.
 - `.github/workflows/ci.yml` — tests and builds on every push/PR; pushes to `master` that pass are published to GitHub Pages (https://rafaelsdes.github.io/pam-ufrgs/).
 
@@ -27,7 +27,7 @@ npm run build      # outputs to app-frontend/dist/
 npm run preview    # serve the production build locally
 ```
 
-Tests (Vitest, `src/**/*.test.js`): `npm test`. There is no lint command. CI (`.github/workflows/ci.yml`) runs the tests and the build on push and pull requests. `src/pages/pages.test.js` renders every page on the server and compiles every `.vue`, failing on any Vue warning or on a template variable the script doesn't define (the build does not catch either).
+Tests (Vitest, `src/**/*.test.js`): `npm test`. The Python parser has its own test, run by hand from the repo root: `python3 test_parser_portal.py`. There is no lint command. CI (`.github/workflows/ci.yml`) runs the tests and the build on push and pull requests. `src/pages/pages.test.js` renders every page on the server and compiles every `.vue`, failing on any Vue warning or on a template variable the script doesn't define (the build does not catch either).
 
 Data import (run from repo root, after dropping new Portal do Aluno HTMLs into `turmas_data/<semestre>/`):
 ```bash
@@ -56,7 +56,7 @@ Stack: Vue 3 (`<script setup>`), Vuetify 4, Vite, no router (page switching is d
 - `predictionService.js` — pure function (`generateGraduationPlan`) that projects a semester-by-semester "Previsão de Formatura" plan: greedily schedules subjects whose prerequisites and credit thresholds (`min_credits_required`, `min_elective_credits_required` — see gotcha below) are met, respecting a per-semester credit cap, and fills remaining slots with elective-credit placeholders (`ELETIVA-<credits>`). A course in `frozenCourses` waits for its semester.
 - `planService.js` — everything else about a plan (list of semesters with course codes and `ELETIVA-<credits>` placeholders), shared by `GraduationPlan.vue` and `SavedGraduationPlans.vue`: `getProgressAt` (student's situation when a semester starts), `getElectiveCandidates`, `completeElectives`, `makeScheduleCheck` (does it clash with today's turmas?) and `getSemesterCards`.
 
-`utils/turmasHtmlParser.js` is the "upload your own turmas" parser used by `TurmasModal.vue`. It follows the same rules as `gerar_csvs_portal.py` in Python — if the Portal do Aluno's HTML format changes, both need updating.
+`utils/turmasHtmlParser.js` is the "upload your own turmas" parser used by `TurmasModal.vue`. It follows the same rules as `parser_portal.py` in Python — if the Portal do Aluno's HTML format changes, both need updating.
 
 **Can the student take this course?** Only `pendingRequirements(course, progress)` in `utils/requirements.js` answers that, always with a `progress` from `dataService.getProgress` or `planService.getProgressAt`; it returns the pending reasons as text (empty = eligible). Never re-check `prerequisites` or `min_*_credits_required` by hand. `calculateSubjectStatuses`, in the same file, applies it to the whole curriculum.
 
@@ -72,7 +72,7 @@ Stack: Vue 3 (`<script setup>`), Vuetify 4, Vite, no router (page switching is d
 
 - User-facing strings, comments in the Python scripts, and commit-worthy prose in this repo are in Portuguese (pt-BR); keep new user-facing text consistent with that.
 - Course codes `CIC`/`cic` (Ciência da Computação, aka `CC`/`cc`) and `ECP`/`ecp` (Engenharia de Computação, aka `EC`/`ec`) are used interchangeably across the codebase in both upper and lower case depending on context (JSON keys are lowercase, UI/logic constants are uppercase) — `curriculumService.normalizeCurriculumCode` is the canonical way to compare across these variants.
-- When modifying `academic_data.json` by hand instead of through the importer, keep the `courses`/`turmas` per-curriculum split intact — several call sites fall back to legacy flat-list shapes for backward compatibility, so don't rely on that fallback path for new data.
+- When modifying `academic_data.json` by hand instead of through the importer, keep the `courses`/`turmas` per-curriculum split intact — the app and the importer rely on it.
 - The current semester is never hardcoded or stored: `dataService.getCurrentSemester()` returns the latest semester present in `academic_data.json` for the selected course, so importing new turmas is all a semester rollover needs.
 - For mandatory subjects, prerequisites and credit thresholds come from `curriculumService.getCurriculumSubjects()`. The `courses` map in `academic_data.json` carries CIC-only prerequisites into ECP (e.g. `INF01075` requiring `INF01087`), so only use its requirements for electives.
 - `min_elective_credits_required`/`min_credits_required` (used e.g. by ECP's `ECP99001`/`TG-I-ECP`, which officially require 30 elective + 150 mandatory credits — `ecpCurriculum.js` caps the mandatory figure at 146 since the ECP curriculum only totals 148, see comment there) gate on credits *already banked*, not credits merely planned going forward. `GraduationPlan.vue` (`regenerateFrom`) therefore always passes the elective credits from `getProgressAt` as `electiveCreditsAlreadyPlaced` — otherwise courses gated by elective-credit thresholds unlock later than they should.

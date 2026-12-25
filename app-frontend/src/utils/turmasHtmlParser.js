@@ -1,5 +1,5 @@
 // Lê o HTML de "Horário das Turmas" do Portal do Aluno enviado pelo usuário em TurmasModal.vue.
-// Segue as mesmas regras de gerar_csvs_portal.py; se o formato do portal mudar, os dois mudam juntos.
+// Segue as mesmas regras de parser_portal.py; se o formato do portal mudar, os dois mudam juntos.
 import { normalizeDay } from './schedule'
 
 const DAYS = 'Segunda|Terça|Terca|Tera|Quarta|Quinta|Sexta|Sábado|Sabado|Sbado|Domingo'
@@ -15,6 +15,7 @@ const PROFESSOR = new RegExp(
   '(?:\\s+de\\s+\\d{2}/\\d{2}/\\d{4}\\s+a\\s+\\d{2}/\\d{2}/\\d{4})?' +
   `(?:\\s*-\\s*${RESPONSIBLE}(?:\\s+pelo)?(?:\\s+conceito)?)?`, 'gi')
 const LEFTOVER_ROLE = new RegExp(`^(?:-\\s*|${RESPONSIBLE}(?:\\s+pelo)?(?:\\s+conceito)?\\s*)+`, 'i')
+const ROLE_SEPARATOR = /\s+-\s+(?:Ministrante|Regente|Respons)/i
 
 const toTime = time => `${time.padStart(5, '0')}:00`
 
@@ -45,7 +46,8 @@ export function parseProfessors(text) {
     if (name && !names.includes(name)) names.push(name)
   }
   const names = [byRole.ministrante, byRole.regente, byRole.responsavel.slice(0, 1)].find(list => list.length > 0)
-  return names || [text.trim()].filter(Boolean)
+  // Fora do formato esperado: fica o que vier antes do papel.
+  return names || [text.split(ROLE_SEPARATOR)[0].trim()].filter(Boolean)
 }
 
 // Junta os textos da célula sem os espaços entre as tags, como o get_text(strip=True) do Python.
