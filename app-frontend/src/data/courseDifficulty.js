@@ -93,9 +93,24 @@ export const COURSE_DIFFICULTY = {
   MAT02050: 'medio',
   MAT02219: 'medio', // Probabilidade e Estatística: conteúdo descritivo/inferencial clássico, três provas com pesos
   INF99004: 'medio', // Projeto Integrador em Computação: avaliação por projeto/MVP em equipe, não por provas
+  ECP99001: 'medio', // Projeto de Final de Curso da ECP: mesmo peso dos trabalhos de conclusão abaixo
   'TCC-CIC': 'medio',
   'TG-I-ECP': 'medio',
-  'TG-II-ECP': 'medio'
+  'TG-II-ECP': 'medio',
+
+  // Tópicos Especiais: o assunto muda a cada semestre. Classificados pelo que foi oferecido em 2026/2
+  // (observação da turma e plano de ensino); revisar quando importar as turmas de outro semestre.
+  INF01053: 'facil', // Produção de Software com IA: 2 créditos, só trabalhos e relatórios
+  INF01060: 'medio', // equivalente a INF99004 (Projeto Integrador em Computação)
+  INF01063: 'medio', // Software de Baixa Energia: uma prova e dois trabalhos práticos
+  INF01076: 'medio', // equivalente a INF01017 (Aprendizado de Máquina)
+  INF01077: 'dificil', // equivalente a INF01008 (Programação Paralela)
+  INF01078: 'medio', // equivalente a INF01045 (Cibersegurança)
+  INF01079: 'medio', // equivalente a INF01100 (Processamento de Linguagem Natural)
+  INF01080: 'dificil', // Aprendizado por Reforço: três provas teóricas, laboratórios, seminário e projeto
+  INF05030: 'medio', // Interpretabilidade de Aprendizado de Máquina: questionário, projetos e laboratórios
+  INF05032: 'dificil', // Computação Quântica: espaços de Hilbert e algoritmos quânticos, listas, dois projetos e prova final
+  INF05033: 'facil' // espelho de INF99003 (Projeto em Ciência e Inovação)
 }
 
 const LABELS = { facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' }
