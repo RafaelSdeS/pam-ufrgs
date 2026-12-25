@@ -120,7 +120,7 @@ const removeElectiveFromSchedule = (gradeObj, item) => {
         <div>
           <div class="d-flex align-center flex-wrap ga-3 mb-1">
             <v-icon icon="mdi-bookmark-check" color="primary" size="x-large"></v-icon>
-            <span class="text-headline-large font-weight-bold">Grades Salvas</span>
+            <h1 class="text-headline-large font-weight-bold">Grades Salvas</h1>
             <v-chip color="primary" variant="tonal" class="font-weight-bold ml-2">
               {{ savedSchedules.length }} grade(s)
             </v-chip>

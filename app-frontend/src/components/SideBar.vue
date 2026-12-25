@@ -149,7 +149,6 @@ const selectPage = (pageName) => {
         ></v-list-item>
 
         <v-list-item
-          v-if="mobile"
           prepend-icon="mdi-delete-sweep-outline"
           title="Limpar Dados"
           @click="emit('clear-browser-data')"

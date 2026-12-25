@@ -119,7 +119,7 @@ function getNextStep({ semester, plan, isStale, mySchedule }) {
           <div class="d-flex flex-column flex-sm-row flex-wrap ga-3 w-100">
             <v-btn
               color="primary"
-              :size="mobile ? 'medium' : 'large'"
+              :size="mobile ? 'default' : 'large'"
               :block="mobile"
               prepend-icon="mdi-sitemap"
               class="text-none font-weight-bold"
@@ -131,7 +131,7 @@ function getNextStep({ semester, plan, isStale, mySchedule }) {
             <v-btn
               color="secondary"
               variant="outlined"
-              :size="mobile ? 'medium' : 'large'"
+              :size="mobile ? 'default' : 'large'"
               :block="mobile"
               prepend-icon="mdi-calendar-clock"
               class="text-none font-weight-bold"

@@ -387,7 +387,7 @@ function openSchedulePreview(sem) {
       <v-card-text class="pa-6">
         <div class="d-flex align-center ga-3 mb-1">
           <v-icon icon="mdi-calendar-check-outline" color="primary" size="x-large"></v-icon>
-          <span class="text-headline-large font-weight-bold">Previsão de Formatura</span>
+          <h1 class="text-headline-large font-weight-bold">Previsão de Formatura</h1>
         </div>
         <div class="text-body-large text-medium-emphasis mb-4">
           Planejamento semestre a semestre das disciplinas pendentes, respeitando pré-requisitos e limite de créditos.

@@ -231,7 +231,7 @@ onMounted(() => {
       <v-card-title class="text-headline-large font-weight-bold pa-6 d-flex align-center justify-space-between border-bottom">
         <div class="d-flex align-center ga-3">
           <v-icon icon="mdi-calendar-multiple-check" color="primary" size="x-large"></v-icon>
-          Grades de Horários Geradas
+          <h1 class="text-headline-large font-weight-bold">Grades de Horários Geradas</h1>
         </div>
         <v-btn color="primary" variant="outlined" class="rounded-lg" @click="emit('back')">
           Voltar

@@ -42,6 +42,12 @@ const LATEST_SEMESTER = Object.fromEntries(
   Object.entries(academicData.turmas).map(([course, turmas]) => [course, turmas.map(t => t.semester).sort().at(-1)])
 )
 
+// Período de aulas do calendário oficial da UFRGS (https://www.ufrgs.br/prograd/datas-academicas/).
+// Semestre fora da lista fica sem datas até o aluno informar as dele no .ics.
+const OFFICIAL_SEMESTER_DATES = {
+  '2026/2': { start: '2026-08-05', end: '2026-12-23' }
+}
+
 // Prefixo de tudo que é dado do usuário no localStorage (a preferência de tema fica de fora).
 const USER_DATA_PREFIX = 'ufrgs_'
 
@@ -451,9 +457,10 @@ export const dataService = {
     return schedule.items.every(item => keys.has(sectionKey(item)))
   },
 
-  // Início e fim do semestre atual, para o .ics.
+  // Início e fim do semestre atual: as datas que o aluno informou no .ics ou, sem elas, as oficiais.
   getSemesterDates() {
-    return this._readJson(STORAGE_KEYS.SEMESTER_DATES, {})[this.getCurrentSemester()] || {}
+    const semester = this.getCurrentSemester()
+    return this._readJson(STORAGE_KEYS.SEMESTER_DATES, {})[semester] || OFFICIAL_SEMESTER_DATES[semester] || {}
   },
 
   saveSemesterDates(dates) {

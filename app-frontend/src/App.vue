@@ -22,7 +22,6 @@ import SharedSchedule from './pages/SharedSchedule.vue'
 const SNACKBAR_ICONS = { success: 'mdi-check-circle', warning: 'mdi-alert', error: 'mdi-alert-circle' }
 
 const { mobile } = useDisplay()
-const showMobileWarning = ref(true)
 
 const drawer = ref(!mobile.value)
 
@@ -147,7 +146,7 @@ const importBrowserData = async (event) => {
 </script>
 
 <template>
-  <v-app class="app-background">
+  <v-app>
     <!-- Barra Lateral Original (SideBar) -->
     <SideBar
       v-model="drawer"
@@ -174,6 +173,7 @@ const importBrowserData = async (event) => {
     <v-app-bar elevation="1" class="px-2 px-md-3" height="68">
       <v-app-bar-nav-icon
         v-if="mobile"
+        aria-label="Abrir menu"
         @click="drawer = !drawer"
       ></v-app-bar-nav-icon>
 
@@ -233,44 +233,12 @@ const importBrowserData = async (event) => {
           @click="showTurmasModal = true"
           title="Status das turmas"
         ></v-btn>
-
-        <!-- Botão Limpar Dados do Navegador -->
-        <v-btn
-          variant="outlined"
-          color="error"
-          rounded="lg"
-          size="small"
-          :icon="mobile"
-          :prepend-icon="!mobile ? 'mdi-delete-sweep-outline' : undefined"
-          @click="clearAllBrowserData"
-          title="Limpar todos os dados salvos no navegador"
-        >
-          <v-icon v-if="mobile" icon="mdi-delete-sweep-outline" size="small"></v-icon>
-          <span v-else>Limpar Dados</span>
-        </v-btn>
       </div>
     </v-app-bar>
 
     <!-- Conteúdo Principal -->
     <v-main>
       <v-container fluid class="pa-4 pa-md-6">
-        <!-- Aviso de Site Desktop-First para usuários mobile -->
-        <v-alert
-          v-if="mobile && showMobileWarning"
-          type="info"
-          variant="tonal"
-          color="primary"
-          icon="mdi-monitor-cellphone"
-          closable
-          class="mb-4 rounded-xl border-thin shadow-premium"
-          @click:close="showMobileWarning = false"
-        >
-          <div class="font-weight-bold mb-1">Aviso: Site Desktop-First</div>
-          <div class="text-body-small">
-            Este site foi projetado idealmente para uso em computadores (desktop-first). O acesso via celular conta com adaptações e otimizações, mas para a melhor experiência visual ao explorar fluxogramas e grades completas, recomenda-se o acesso por um computador.
-          </div>
-        </v-alert>
-
         <Home
           v-if="currentPage === 'home'"
           :key="graduationPlanKey"
@@ -391,10 +359,3 @@ const importBrowserData = async (event) => {
     </v-snackbar>
   </v-app>
 </template>
-
-<style>
-.app-background {
-  background: var(--v-theme-background) !important;
-  min-height: 100vh;
-}
-</style>

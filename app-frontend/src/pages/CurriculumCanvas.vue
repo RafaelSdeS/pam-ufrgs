@@ -620,7 +620,7 @@ const miniViewportRect = computed(() => {
     <v-card class="mx-4 mt-2 mb-4 pa-4 rounded-xl shadow-premium" elevation="2">
       <div class="d-flex align-center ga-3 mb-3">
         <v-icon icon="mdi-sitemap" color="primary" size="x-large"></v-icon>
-        <span class="text-headline-large font-weight-bold">Matriz Curricular</span>
+        <h1 class="text-headline-large font-weight-bold">Matriz Curricular</h1>
       </div>
       <v-divider class="mb-4"></v-divider>
 
@@ -652,7 +652,7 @@ const miniViewportRect = computed(() => {
           />
           <v-btn
             v-if="!isEditMode"
-            color="red-darken-2"
+            color="primary"
             variant="flat"
             prepend-icon="mdi-file-document-outline"
             class="rounded-lg font-weight-medium text-none"
@@ -665,7 +665,7 @@ const miniViewportRect = computed(() => {
           <v-btn
             v-if="!isEditMode"
             color="primary"
-            variant="flat"
+            variant="tonal"
             prepend-icon="mdi-pencil"
             class="rounded-lg font-weight-medium text-none"
             :size="mobile ? 'small' : 'default'"
@@ -1241,7 +1241,7 @@ const miniViewportRect = computed(() => {
       <v-card class="rounded-xl pa-6" elevation="10">
         <div class="d-flex align-center justify-space-between mb-4">
           <div class="d-flex align-center ga-3">
-            <v-avatar color="red-darken-2" size="44">
+            <v-avatar color="primary" size="44">
               <v-icon color="white">mdi-file-document-outline</v-icon>
             </v-avatar>
             <div>
@@ -1273,7 +1273,7 @@ const miniViewportRect = computed(() => {
         </v-alert>
 
         <v-btn
-          color="red-darken-2"
+          color="primary"
           variant="flat"
           size="large"
           rounded="xl"
