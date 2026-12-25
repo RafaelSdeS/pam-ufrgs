@@ -15,7 +15,7 @@ const shared = computed(() => {
   const parsed = parseShareHash(props.link)
   if (!parsed) return null
   const { courseCode, semester, sections } = parsed
-  const turmas = new Map(dataService.getTurmas(courseCode).filter(t => t.semester === semester).map(t => [sectionKey(t), t]))
+  const turmas = new Map(dataService.getTurmas(courseCode, semester).map(t => [sectionKey(t), t]))
   const mandatory = new Set(curriculumService.getCurriculumSubjects(courseCode).map(s => s.code))
   const nameOf = code => dataService.getCourseByCode(code, courseCode)?.name
   const items = sections.filter(s => turmas.has(sectionKey(s))).flatMap(s => sectionToItems(turmas.get(sectionKey(s)), {

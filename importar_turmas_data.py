@@ -46,7 +46,9 @@ def juntar_turma(turma, repetida):
         turma['capacity'] = repetida['capacity']
         turma['capacity_by_curriculum'] = repetida['capacity_by_curriculum']
 
-    mais_horarios = len(descrever_horarios(repetida['schedules'])) > len(descrever_horarios(turma['schedules']))
+    # Mais aulas ou, com o mesmo número delas, mais detalhes (a sala).
+    completude = lambda horarios: (len(horarios), len(descrever_horarios(horarios)))
+    mais_horarios = completude(repetida['schedules']) > completude(turma['schedules'])
     ganhou_professor = turma['professor_name'] == SEM_PROFESSOR != repetida['professor_name']
     if mais_horarios or ganhou_professor:
         for campo in ('schedules', 'professor_name', 'ministrantes', 'responsavel_conceito'):

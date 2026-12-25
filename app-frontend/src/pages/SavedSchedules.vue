@@ -42,8 +42,7 @@ const clearAllSavedSchedules = () => removeSavedSchedules([], 'Todas as grades s
 
 // Situação de cada grade diante das turmas de hoje. Só faz sentido para o semestre atual.
 const statusById = computed(() => {
-  const semester = dataService.getCurrentSemester()
-  const turmas = dataService.getTurmas().filter(t => t.semester === semester)
+  const turmas = dataService.getTurmas()
   return Object.fromEntries(savedSchedules.value.map(grade => {
     const isCurrent = dataService.isFromCurrentSemester(grade)
     return [grade.id, {

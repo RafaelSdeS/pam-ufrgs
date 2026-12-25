@@ -11,6 +11,7 @@ global.localStorage = {
   key: (i) => [...store.keys()][i] ?? null,
   get length() { return store.size }
 }
+const { default: academicData } = await import('../data/academic_data.json')
 const { dataService } = await import('./dataService.js')
 const { curriculumService } = await import('./curriculumService.js')
 
@@ -20,9 +21,26 @@ describe('current semester', () => {
   it('uses the latest imported semester, ignoring a stale one left in localStorage', () => {
     store.set('ufrgs_selected_semester', '2020/1')
     const current = dataService.getCurrentSemester()
-    const semesters = dataService.getTurmas().map(t => t.semester)
+    const semesters = academicData.turmas.cic.map(t => t.semester)
     expect(semesters).toContain(current)
     expect(semesters.every(s => s <= current)).toBe(true)
+  })
+
+  it('never mixes in the sections of a past semester, which stay in the imported file', () => {
+    const [today] = dataService.getTurmas()
+    const past = { ...today, semester: '2020/1', capacity: 999, capacity_by_curriculum: { CIC: 999 }, observacao: 'assunto antigo' }
+    academicData.turmas.cic.unshift(past) // o importador deixa as antigas na frente
+    try {
+      const item = { course_code: today.course_code, section_code: today.section_code }
+      expect(new Set(dataService.getTurmas().map(t => t.semester))).toEqual(new Set([dataService.getCurrentSemester()]))
+      expect(dataService.getCourseObservation(today.course_code) || '').not.toContain('assunto antigo')
+      expect(dataService.getItemObservation(item) || '').not.toContain('assunto antigo')
+      expect(dataService.getSectionCapacity(item)).not.toBe(999)
+      // Um link de grade antigo ainda abre com as turmas do semestre dele.
+      expect(dataService.getTurmas('CIC', '2020/1')).toEqual([past])
+    } finally {
+      academicData.turmas.cic.shift()
+    }
   })
 
   it('stops announcing an uploaded file once its semester is over', () => {
@@ -242,5 +260,133 @@ describe('restrictions', () => {
     ]
     dataService.saveRestrictions(list)
     expect(dataService.getRestrictions()).toEqual([])
+  })
+})
+
+describe('data per course', () => {
+  beforeEach(() => {
+    store.clear()
+    curriculumService.setSelectedCourse('CIC')
+  })
+  afterEach(() => curriculumService.setSelectedCourse('CIC'))
+
+  it('never mixes CIC and ECP', () => {
+    dataService.saveDesiredCourses([{ code: 'INF01202' }])
+    dataService.saveCustomTurmas([{ course_code: 'INF01202', section_code: 'Q', semester: dataService.getCurrentSemester() }])
+    curriculumService.setSelectedCourse('ECP')
+    expect(dataService.getDesiredCourses()).toEqual([])
+    expect(dataService.getTurmasSourceInfo().isCustom).toBe(false)
+    dataService.saveDesiredCourses([{ code: 'ENG10001' }])
+    curriculumService.setSelectedCourse('CIC')
+    expect(dataService.getDesiredCourses()).toEqual([{ code: 'INF01202' }])
+  })
+
+  it('gives to CIC, and only to it, what was saved before the app had two courses', () => {
+    store.set('ufrgs_pma_completed_courses', '["INF01202"]')
+    curriculumService.setSelectedCourse('ECP')
+    expect(dataService.getCompletedCourses()).toEqual([])
+    curriculumService.setSelectedCourse('CIC')
+    expect(dataService.getCompletedCourses()).toEqual(['INF01202'])
+    expect(store.has('ufrgs_pma_completed_courses')).toBe(false)
+  })
+
+  it.each(['{corrompido', 'null', '3', '{"a":1}'])('reads %s as an empty list', (raw) => {
+    store.set('ufrgs_pma_desired_courses_CIC', raw)
+    expect(dataService.getDesiredCourses()).toEqual([])
+  })
+
+  it('reads a list as an empty object, where an object is expected', () => {
+    store.set('ufrgs_pma_frozen_courses_CIC', '["INF01202"]')
+    expect(dataService.getFrozenCourses()).toEqual({})
+  })
+})
+
+describe('plan settings', () => {
+  beforeEach(() => store.clear())
+
+  it('limits a semester to 24 credits until the student gives a valid number', () => {
+    expect(dataService.getCreditLimit()).toBe(24)
+    dataService.saveCreditLimit(18)
+    expect(dataService.getCreditLimit()).toBe(18)
+    for (const invalid of [0, -4, '', 'abc']) {
+      dataService.saveCreditLimit(invalid)
+      expect(dataService.getCreditLimit()).toBe(24)
+    }
+  })
+
+  it('fills in the preferences that did not exist when they were saved', () => {
+    dataService.savePlanPreferences({ groupByCampus: true })
+    expect(dataService.getPlanPreferences()).toMatchObject({ groupByCampus: true, avoidScheduleConflicts: true, maxHardSubjects: 2 })
+  })
+})
+
+describe('setElectiveSemester', () => {
+  beforeEach(() => store.clear())
+
+  it('takes a free elective slot, moves to another semester and leaves the plan', () => {
+    dataService.saveGraduationPlan([['INF01202', 'ELETIVA-4'], ['MAT01353']])
+    expect(dataService.setElectiveSemester('INF01008', 4, 0)).toEqual([['INF01202', 'INF01008'], ['MAT01353']])
+    expect(dataService.setElectiveSemester('INF01008', 4, 1)).toEqual([['INF01202'], ['MAT01353', 'INF01008']])
+    expect(dataService.setElectiveSemester('INF01008', 4, 2)).toEqual([['INF01202'], ['MAT01353'], ['INF01008']])
+    expect(dataService.setElectiveSemester('INF01008', 4)).toEqual([['INF01202'], ['MAT01353']])
+    expect(dataService.getGraduationPlan()).toEqual([['INF01202'], ['MAT01353']])
+  })
+
+  it('does not take a slot of another size', () => {
+    dataService.saveGraduationPlan([['ELETIVA-2']])
+    expect(dataService.setElectiveSemester('INF01008', 4, 0)).toEqual([['ELETIVA-2', 'INF01008']])
+  })
+})
+
+describe('sections', () => {
+  // Código que não existe: as turmas oficiais, que mudam a cada importação, ficam de fora.
+  const section = (section_code, extra) => ({ course_code: 'XYZ00000', section_code, semester: dataService.getCurrentSemester(), ...extra })
+  beforeEach(() => store.clear())
+
+  it('shows the places of the selected course, even when there are none', () => {
+    const shared = { capacity: 30, capacity_by_curriculum: { CIC: 0, EC: 5 } }
+    expect(dataService.getSectionCapacity(shared, 'CIC')).toBe(0)
+    expect(dataService.getSectionCapacity(shared, 'ECP')).toBe(5)
+    expect(dataService.getSectionCapacity({ capacity: 30 }, 'CIC')).toBe(30)
+    expect(dataService.getSectionCapacity(null)).toBe(null)
+  })
+
+  it('looks up the places of a class saved without them', () => {
+    dataService.saveCustomTurmas([section('Q', { capacity: 7 })])
+    expect(dataService.getSectionCapacity({ course_code: 'XYZ00000', section_code: 'Q' })).toBe(7)
+    expect(dataService.getSectionCapacity({ course_code: 'XYZ00000', section_code: 'ZZ' })).toBe(null)
+  })
+
+  it('shows the note of the section or, without one, those of the whole course', () => {
+    dataService.saveCustomTurmas([section('A', { observacao: 'Só à noite ' }), section('B', { observacao: '' }), section('C', { observacao: 'EAD' })])
+    expect(dataService.getItemObservation(section('A'))).toBe('Só à noite')
+    expect(dataService.getItemObservation(section('B'))).toBe('Turma A: Só à noite\nTurma C: EAD')
+  })
+
+  it('says that a course has an equivalent one', () => {
+    expect(dataService.getCourseObservation('MAT02050')).toContain('Equivalente a: MAT02219')
+  })
+
+  it('goes back to the official sections', () => {
+    const official = dataService.getTurmas()
+    dataService.saveCustomTurmas([section('Q')])
+    expect(dataService.getOfferedTurmas().map(t => t.section_code)).toEqual(['Q'])
+    dataService.resetToOfficialTurmas()
+    expect(dataService.getTurmas()).toEqual(official)
+  })
+})
+
+describe('getElectiveCatalog', () => {
+  it.each(['CIC', 'ECP'])('has no graduation project, of either course (%s)', (course) => {
+    const codes = dataService.getElectiveCatalog(course).map(c => c.code)
+    expect(codes.filter(c => ['ECP99001', 'TG-I-ECP', 'TG-II-ECP', 'TCC-CIC'].includes(c))).toEqual([])
+  })
+})
+
+describe('getScheduleTotalCredits', () => {
+  it('counts each course once, whatever its number of classes', () => {
+    const lesson = { course_code: 'INF01202' }
+    expect(dataService.getScheduleTotalCredits([lesson, lesson, 'MAT01353'])).toBe(12)
+    expect(dataService.getScheduleTotalCredits(null)).toBe(0)
   })
 })

@@ -72,8 +72,8 @@ const isCompleteRestriction = (r) => {
 export const dataService = {
   // Vem sempre dos dados importados, nunca do localStorage: um semestre salvo no navegador
   // prenderia quem já usou o app nas turmas antigas depois da virada.
-  getCurrentSemester() {
-    return LATEST_SEMESTER[this._courseKey()]
+  getCurrentSemester(courseCode = null) {
+    return LATEST_SEMESTER[this._courseKey(courseCode)]
   },
 
   exportUserData() {
@@ -200,20 +200,20 @@ export const dataService = {
     return total
   },
 
-  getTurmas(courseCode = null) {
-    const official = academicData.turmas[this._courseKey(courseCode)]
+  // Só as turmas de um semestre, por padrão o atual do curso: academic_data.json guarda também os
+  // que já passaram, com os mesmos códigos de turma.
+  getTurmas(courseCode = null, semester = this.getCurrentSemester(courseCode)) {
+    const inSemester = turmas => turmas.filter(t => t.semester === semester)
     // Turmas enviadas pelo usuário substituem as oficiais do mesmo semestre.
-    const custom = this._readJson(STORAGE_KEYS.CUSTOM_TURMAS, [], courseCode)
-    const customSemesters = new Set(custom.map(t => t.semester))
-    return [...custom, ...official.filter(t => !customSemesters.has(t.semester))]
+    const custom = inSemester(this._readJson(STORAGE_KEYS.CUSTOM_TURMAS, [], courseCode))
+    return (custom.length > 0 ? custom : inSemester(academicData.turmas[this._courseKey(courseCode)]))
       .map(t => ({ ...t, schedules: Array.isArray(t.schedules) ? t.schedules : [] }))
   },
 
-  // Turmas do semestre atual abertas para o curso.
+  // Turmas abertas para o curso no semestre atual (o do curso selecionado: ver getRestrictedCodes).
   getOfferedTurmas(courseCode = curriculumService.getSelectedCourse()) {
-    const semester = this.getCurrentSemester()
-    return this.getTurmas(courseCode).filter(t =>
-      t.semester === semester && curriculumService.matchesSelectedCurriculum(t.curriculums, courseCode))
+    return this.getTurmas(courseCode, this.getCurrentSemester()).filter(t =>
+      curriculumService.matchesSelectedCurriculum(t.curriculums, courseCode))
   },
 
   // Disciplinas com turma neste semestre só para o outro currículo. Separa "sem turma cadastrada"
@@ -237,11 +237,10 @@ export const dataService = {
     return { isCustom, courseCode, date, label: `Turmas aferidas pelo host da página (${courseCode} - ${date})` }
   },
 
-  getCourseObservation(courseCode, semester = null) {
+  getCourseObservation(courseCode) {
     if (!courseCode) return null
     const equivalentNote = this._getEquivalentCourseNote(courseCode)
-    const targetSemester = semester || this.getCurrentSemester()
-    const turmas = this.getTurmas().filter(t => (t.course_code === courseCode || t.course_id === courseCode) && (!semester || t.semester === targetSemester))
+    const turmas = this.getTurmas().filter(t => t.course_code === courseCode || t.course_id === courseCode)
     const obsMap = new Map()
     turmas.forEach(t => {
       if (t.observacao && typeof t.observacao === 'string' && t.observacao.trim()) {
@@ -272,10 +271,9 @@ export const dataService = {
     return `Equivalente a: ${names.join(', ')}. Cursar uma dispensa a outra.`
   },
 
-  getSectionObservation(courseCode, sectionCode, semester = null) {
+  getSectionObservation(courseCode, sectionCode) {
     if (!courseCode || !sectionCode) return null
-    const targetSemester = semester || this.getCurrentSemester()
-    const turma = this.getTurmas().find(t => (t.course_code === courseCode || t.course_id === courseCode) && t.section_code === sectionCode && (!semester || t.semester === targetSemester))
+    const turma = this.getTurmas().find(t => (t.course_code === courseCode || t.course_id === courseCode) && t.section_code === sectionCode)
     if (turma && turma.observacao && typeof turma.observacao === 'string' && turma.observacao.trim()) {
       return turma.observacao.trim()
     }
@@ -451,9 +449,8 @@ export const dataService = {
 
   // Grade salva antes de o semestre ser guardado: vale se todas as turmas dela ainda existem.
   isFromCurrentSemester(schedule) {
-    const semester = this.getCurrentSemester()
-    if (schedule.semester) return schedule.semester === semester
-    const keys = new Set(this.getTurmas().filter(t => t.semester === semester).map(sectionKey))
+    if (schedule.semester) return schedule.semester === this.getCurrentSemester()
+    const keys = new Set(this.getTurmas().map(sectionKey))
     return schedule.items.every(item => keys.has(sectionKey(item)))
   },
 
@@ -531,8 +528,8 @@ export const dataService = {
 
   getElectiveCatalog(courseCode = null) {
     const mandatoryCodes = this._getMandatoryCodes(courseCode)
-    // Sem crédito são os trabalhos de conclusão (o do outro curso inclusive), nunca eletivas.
-    return this.getAllCourses(courseCode).filter(c => c.credits > 0 && !mandatoryCodes.has(c.code))
+    // Trabalho de conclusão, mesmo o do outro curso, nunca é eletiva: são os sem crédito e o ECP99001.
+    return this.getAllCourses(courseCode).filter(c => c.credits > 0 && c.code !== 'ECP99001' && !mandatoryCodes.has(c.code))
   },
 
   setElectiveSemester(code, credits, semIndex = null) {
