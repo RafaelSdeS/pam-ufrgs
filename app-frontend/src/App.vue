@@ -3,18 +3,21 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 import { dataService } from './services/dataService'
 import { curriculumService } from './services/curriculumService'
+import { snackbar } from './composables/useSnackbar'
 
 import SideBar from './components/SideBar.vue'
-import Home from './Home.vue'
-import GenerateSchedules from './GenerateSchedules.vue'
-import GeneratedSchedule from './GeneratedSchedule.vue'
-import CurriculumCanvas from './components/CurriculumCanvas.vue'
+import Home from './pages/Home.vue'
+import GenerateSchedules from './pages/GenerateSchedules.vue'
+import GeneratedSchedule from './pages/GeneratedSchedule.vue'
+import CurriculumCanvas from './pages/CurriculumCanvas.vue'
 import TurmasModal from './components/TurmasModal.vue'
 import ElectivesModal from './components/ElectivesModal.vue'
 import AiAssistantModal from './components/AiAssistantModal.vue'
-import SavedSchedules from './SavedSchedules.vue'
-import GraduationPlan from './GraduationPlan.vue'
-import SavedGraduationPlans from './SavedGraduationPlans.vue'
+import SavedSchedules from './pages/SavedSchedules.vue'
+import GraduationPlan from './pages/GraduationPlan.vue'
+import SavedGraduationPlans from './pages/SavedGraduationPlans.vue'
+
+const SNACKBAR_ICONS = { success: 'mdi-check-circle', warning: 'mdi-alert', error: 'mdi-alert-circle' }
 
 const { mobile } = useDisplay()
 const showMobileWarning = ref(true)
@@ -89,7 +92,7 @@ const refreshTurmasInfo = () => {
 
 const clearAllBrowserData = () => {
   if (confirm('Deseja realmente limpar todos os seus dados salvos no navegador (histórico de disciplinas concluídas, restrições, interesses e turmas personalizadas)?')) {
-    localStorage.clear()
+    dataService.clearUserData()
     window.location.reload()
   }
 }
@@ -335,6 +338,23 @@ const importBrowserData = async (event) => {
 
     <!-- Modal do Assistente de IA -->
     <AiAssistantModal v-model="showAiModal" />
+
+    <!-- Aviso único do app: qualquer tela mostra um com showSnackbar() -->
+    <v-snackbar
+      v-model="snackbar.show"
+      :color="snackbar.color"
+      :timeout="5000"
+      location="bottom right"
+      class="rounded-lg"
+    >
+      <div class="d-flex align-center font-weight-medium">
+        <v-icon :icon="SNACKBAR_ICONS[snackbar.color] || 'mdi-information'" class="mr-2" size="large"></v-icon>
+        {{ snackbar.text }}
+      </div>
+      <template v-slot:actions>
+        <v-btn variant="text" size="small" class="font-weight-bold" @click="snackbar.show = false">Fechar</v-btn>
+      </template>
+    </v-snackbar>
   </v-app>
 </template>
 

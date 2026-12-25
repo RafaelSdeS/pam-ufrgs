@@ -4,84 +4,36 @@ import { dataService } from '../services/dataService'
 import { curriculumService } from '../services/curriculumService'
 import { scheduleGeneratorService } from '../services/scheduleGeneratorService'
 import { matchCourse } from '../utils/searchUtils'
+import { pendingRequirements } from '../utils/requirements'
 
+defineProps({ savedGrade: Boolean })
 const emit = defineEmits(['add-section'])
 
 const isOpen = ref(false)
 const targetGradeObj = ref(null)
-const isSavedGrade = ref(false)
 const compatibleCoursesList = ref([])
 const searchQuery = ref('')
 const selectedCreditsFilter = ref('all')
 
-const open = (gradeObj, turmasList = null, restrictionsList = null, options = {}) => {
+const open = (gradeObj) => {
   targetGradeObj.value = gradeObj
-  isSavedGrade.value = Boolean(options.isSaved)
   searchQuery.value = ''
   selectedCreditsFilter.value = 'all'
 
-  const turmas = turmasList || dataService.getTurmas()
-  const restrictions = restrictionsList || dataService.getRestrictions()
-  const hardBlocks = (restrictions || []).filter(r => r.restriction_type === 'hard_block' || !r.restriction_type)
-
-  // 1. Get current mandatory course codes to exclude them
-  const currSubjects = curriculumService.getCurriculumSubjects(curriculumService.selectedCourseRef.value)
-  const mandatoryCodes = new Set(currSubjects.map(s => (s.code || s.id || '').toUpperCase()))
-
-  // 2. Get completed course codes
-  const completedCodes = new Set(dataService.getCompletedCourses().map(c => c.toUpperCase()))
-
-  const allCoursesMap = {}
-  dataService.getAllCourses().forEach(c => {
-    if (c.code) allCoursesMap[c.code.toUpperCase()] = c
-    if (c.id) allCoursesMap[c.id.toUpperCase()] = c
-  })
-
-  const { mandatory: totalCompletedCredits, elective: totalCompletedElectiveCredits } = dataService.getCompletedCreditsByType(curriculumService.selectedCourseRef.value)
-
-  // 3. Get course codes already in targetGradeObj
-  const existingItems = targetGradeObj.value?.items || []
-  const existingCodes = new Set(existingItems.map(i => (i.course_code || i.course_id || '').toUpperCase()))
-
-  // 4. Test all sections for candidate electives
+  const hardBlocks = dataService.getRestrictions().filter(r => r.restriction_type === 'hard_block' || !r.restriction_type)
+  const mandatoryCodes = new Set(curriculumService.getCurriculumSubjects(curriculumService.getSelectedCourse()).map(s => s.code))
+  const progress = dataService.getProgress()
+  const existingItems = gradeObj.items || []
+  const existingCodes = new Set(existingItems.map(i => i.course_code))
   const courseSectionsMap = {}
 
-  const selectedCourseCode = curriculumService.getSelectedCourse()
-  turmas.forEach(t => {
-    if (!curriculumService.matchesSelectedCurriculum(t.curriculums, selectedCourseCode)) {
-      return
-    }
-    const code = (t.course_code || t.course_id || '').toUpperCase()
-    if (!code) return
-    if (mandatoryCodes.has(code) || completedCodes.has(code) || existingCodes.has(code)) {
-      return
-    }
+  dataService.getOfferedTurmas().forEach(t => {
+    const code = t.course_code
+    if (mandatoryCodes.has(code) || progress.completed.has(code) || existingCodes.has(code)) return
 
-    const courseInfo = allCoursesMap[code] || dataService.getCourseByCode(code) || {}
-
-    // Em vez de descartar eletivas com pré-requisito/limiar de créditos pendente, elas são
-    // mantidas na lista (jogadas pro final, greyed-out) com o motivo - ver ineligibleReason.
-    const ineligibleParts = []
-    if ((courseInfo.min_credits_required || 0) > totalCompletedCredits) {
-      ineligibleParts.push(`exige ${courseInfo.min_credits_required} créditos obrigatórios cursados (você tem ${totalCompletedCredits})`)
-    }
-    if ((courseInfo.min_elective_credits_required || 0) > totalCompletedElectiveCredits) {
-      ineligibleParts.push(`exige ${courseInfo.min_elective_credits_required} créditos eletivos cursados (você tem ${totalCompletedElectiveCredits})`)
-    }
-    const prereqs = courseInfo.prerequisites || []
-    const missingPrereqs = prereqs.filter(p => {
-      const upper = (p || '').toUpperCase()
-      if (completedCodes.has(upper)) return false
-      // Só considera pendente se o pré-requisito existir no catálogo do curso atual (obrigatória
-      // ou eletiva) - mesma correção aplicada em dataService.getEligibleCourses e
-      // GraduationPlan.isElectiveEligible. Antes só olhava mandatoryCodes, deixando pré-requisito
-      // eletiva->eletiva passar batido mesmo sem a eletiva-base cursada.
-      return mandatoryCodes.has(upper) || Boolean(allCoursesMap[upper])
-    })
-    if (missingPrereqs.length > 0) {
-      ineligibleParts.push(`pré-requisito(s) pendente(s): ${missingPrereqs.join(', ')}`)
-    }
-    const ineligibleReason = ineligibleParts.length ? ineligibleParts.join('; ') : null
+    // Eletiva com requisito pendente continua na lista, no final e desabilitada, com o motivo.
+    const courseInfo = dataService.getCourseByCode(code) || {}
+    const ineligibleReason = pendingRequirements(courseInfo, progress).join('; ')
 
     // Check conflict with hard blocks
     if (scheduleGeneratorService.sectionViolatesHardBlock(t, hardBlocks)) {
@@ -89,21 +41,7 @@ const open = (gradeObj, turmasList = null, restrictionsList = null, options = {}
     }
 
     // Check conflict with existing items in the schedule
-    let hasConflict = false
-    for (const existingItem of existingItems) {
-      // Reconstruct a section-like structure for existingItem to test conflict
-      const dummyExisting = {
-        schedules: existingItem.all_schedules || [{
-          day_of_week: existingItem.day_of_week,
-          start_time: existingItem.start_time,
-          end_time: existingItem.end_time
-        }]
-      }
-      if (scheduleGeneratorService.sectionsConflict(t, dummyExisting)) {
-        hasConflict = true
-        break
-      }
-    }
+    const hasConflict = scheduleGeneratorService.sectionsConflict(t, { schedules: existingItems })
 
     if (!hasConflict) {
       if (!courseSectionsMap[code]) {
@@ -310,7 +248,7 @@ defineExpose({
                     :disabled="Boolean(course.ineligibleReason)"
                     @click="handleAddSection(course, section)"
                   >
-                    {{ isSavedGrade ? 'Adicionar à Grade Salva' : 'Adicionar Eletiva' }}
+                    {{ savedGrade ? 'Adicionar à Grade Salva' : 'Adicionar Eletiva' }}
                   </v-btn>
                 </div>
               </div>

@@ -14,32 +14,6 @@ global.localStorage = {
 const { dataService } = await import('./dataService.js')
 const { curriculumService } = await import('./curriculumService.js')
 
-describe('parseTurmasCsv', () => {
-  it('parses a well-formed CSV row into a turma with normalized schedule', () => {
-    const csv = [
-      'course_code,section_code,semester,capacity,professor_name,schedules',
-      'INF01202,A,2026/1,50,João Silva,"Segunda das 8:00 - 10:00 (SALA 101); Quarta das 8:00 as 10:00 (SALA 101)"'
-    ].join('\n')
-
-    const turmas = dataService.parseTurmasCsv(csv)
-    expect(turmas).toHaveLength(1)
-    expect(turmas[0].course_code).toBe('INF01202')
-    expect(turmas[0].schedules).toEqual([
-      { day_of_week: 'Segunda-feira', start_time: '08:00:00', end_time: '10:00:00', room: 'SALA 101' },
-      { day_of_week: 'Quarta-feira', start_time: '08:00:00', end_time: '10:00:00', room: 'SALA 101' }
-    ])
-  })
-
-  it('returns an empty array when there is only a header row', () => {
-    expect(dataService.parseTurmasCsv('course_code,section_code,semester,capacity,professor_name,schedules')).toEqual([])
-  })
-
-  it('skips rows with fewer than the required columns', () => {
-    const csv = 'a,b,c,d,e,f\nonly,two,cols'
-    expect(dataService.parseTurmasCsv(csv)).toEqual([])
-  })
-})
-
 describe('current semester', () => {
   beforeEach(() => store.clear())
 
@@ -107,6 +81,13 @@ describe('user data backup', () => {
     expect(dataService.getCompletedCourses()).toEqual(['INF01202'])
     expect(dataService.getDesiredCourses()).toEqual([])
     expect(store.get('theme')).toBe('dark')
+  })
+
+  it('clears only the app data, keeping other sites on the same origin', () => {
+    dataService.saveCompletedCourses(['INF01202'])
+    store.set('outro_site', 'x')
+    dataService.clearUserData()
+    expect([...store.keys()]).toEqual(['outro_site'])
   })
 
   it.each(['not json', 'null', '[]', '{"other":"x"}', '{"ufrgs_x":1}'])('rejects %s without touching current data', (text) => {

@@ -9,19 +9,6 @@ function section(course_code, section_code, schedules, extra = {}) {
   return { course_code, section_code, schedules, professor_name: '', ministrantes: [], ...extra }
 }
 
-describe('normalizeDay', () => {
-  it('expands abbreviated portuguese weekday names', () => {
-    expect(sgs.normalizeDay('Seg')).toBe('Segunda-feira')
-    expect(sgs.normalizeDay('Ter')).toBe('Terça-feira')
-    expect(sgs.normalizeDay('Sab')).toBe('Sábado')
-  })
-
-  it('passes through unrecognized values', () => {
-    expect(sgs.normalizeDay('')).toBe('')
-    expect(sgs.normalizeDay('Feriado')).toBe('Feriado')
-  })
-})
-
 describe('schedulesConflict', () => {
   it('detects overlap on the same day', () => {
     const a = sched('Segunda-feira', '10:00', '12:00')
@@ -108,16 +95,22 @@ describe('generateRankedSchedules', () => {
     expect(result[0].score).toBeGreaterThan(result[1].score)
   })
 
-  it('ranks the higher-priority course combination first', () => {
+  it('ranks sections by the saved professor preferences, in preference order', () => {
+    const slot = [sched('Segunda-feira', '08:00', '10:00')]
     const turmas = [
-      section('INF01202', 'A', [sched('Segunda-feira', '08:00', '10:00')]),
-      section('MAT01353', 'B', [sched('Terça-feira', '08:00', '10:00')])
+      section('INF01202', 'A', slot, { ministrantes: ['Ana Lima'], professor_name: 'Ana Lima' }),
+      section('INF01202', 'B', slot, { ministrantes: ['Bruno Reis'], professor_name: 'Bruno Reis' }),
+      section('INF01202', 'C', slot, { ministrantes: ['Caio Sá', 'Davi Luz'], professor_name: 'Caio Sá e Davi Luz' })
     ]
-    const result = sgs.generateRankedSchedules({
-      selectedCourses: [{ course: { ...courseA, importanceLevel: 'high' } }, { course: courseB }],
-      turmas
-    })
-    expect(result[0].score).toBeGreaterThan(0)
+    const pref = (preferred_professor, preference_order, course_id = 'INF01202') =>
+      ({ restriction_type: 'professor_preference', course_id, preferred_professor, preference_order })
+    const order = restrictions => sgs
+      .generateRankedSchedules({ selectedCourses: [courseA], turmas, restrictions })
+      .map(option => option.schedule[0].section_code)
+
+    expect(order([pref('Bruno Reis', 2), pref('Caio Sá e Davi Luz', 1)])).toEqual(['C', 'B', 'A'])
+    expect(order([pref('davi luz', 1)])[0]).toBe('C')
+    expect(order([pref('Bruno Reis', 1, 'MAT01353')])).toEqual(['A', 'B', 'C'])
   })
 })
 

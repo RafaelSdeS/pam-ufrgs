@@ -1,0 +1,109 @@
+// Regras de grade horária usadas pelo gerador, pelo calendário e pelas exportações (PDF e .ics).
+// Uma grade é uma lista de "aulas" (ver sectionToItems); o resto é calculado a partir dela.
+import { getCampusFromRoom } from '../data/courseCampus'
+import { normalizeText } from './searchUtils'
+
+export const DAY_NAMES = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo']
+export const UNKNOWN_CAMPUS = 'Não Informado'
+
+const DAY_INDEX = { seg: 1, ter: 2, qua: 3, qui: 4, sex: 5, sab: 6, dom: 7 }
+
+// 1 = segunda ... 7 = domingo; null se não for um dia da semana.
+export function dayIndex(day) {
+  return DAY_INDEX[normalizeText(day).slice(0, 3)] || null
+}
+
+export function normalizeDay(day) {
+  return DAY_NAMES[dayIndex(day) - 1] ?? String(day ?? '').trim()
+}
+
+export function timeToMinutes(time) {
+  const [hours, minutes] = String(time || '').split(':').map(Number)
+  return (hours || 0) * 60 + (minutes || 0)
+}
+
+// Tira o câmpus do texto da sala, que já é mostrado à parte.
+export function formatRoom(room) {
+  const cleaned = String(room || '').normalize('NFC')
+    .replace(/SALA DE AULA/gi, 'Sala')
+    .replace(/\s*-?\s*Campus:.*$/i, '')
+    .replace(/\s*-?\s*Campus\s+(?:do\s+Vale|Centro|da\s+Sa[uú]de|Litoral\s+Norte|Olhos\s+d'?Água|EAD|Outros).*$/i, '')
+    .replace(/^[-\s]+|[-\s]+$/g, '')
+  return /^campus/i.test(cleaned) ? '' : cleaned
+}
+
+// Serve para turmas e para aulas.
+export function sectionKey({ course_code, section_code }) {
+  return `${course_code}_${section_code}`
+}
+
+// Uma aula por horário da turma.
+export function sectionToItems(section, { courseName, isElective }) {
+  return (section.schedules || []).map(sched => ({
+    section_code: section.section_code,
+    course_code: section.course_code,
+    course_name: courseName || section.course_name || section.course_code,
+    professor_name: section.professor_name,
+    day_of_week: sched.day_of_week,
+    start_time: sched.start_time,
+    end_time: sched.end_time,
+    room: sched.room,
+    campus: getCampusFromRoom(sched.room) || UNKNOWN_CAMPUS,
+    is_elective: isElective,
+    capacity: section.capacity,
+    capacity_by_curriculum: section.capacity_by_curriculum
+  }))
+}
+
+export function withoutSection(items, section) {
+  return items.filter(item => sectionKey(item) !== sectionKey(section))
+}
+
+export function countCourses(items) {
+  return new Set((items || []).map(item => item.course_code)).size
+}
+
+export function sortItems(items) {
+  return [...(items || [])].sort((a, b) =>
+    (dayIndex(a.day_of_week) || 99) - (dayIndex(b.day_of_week) || 99) ||
+    timeToMinutes(a.start_time) - timeToMinutes(b.start_time))
+}
+
+// Colunas e faixa de horário do calendário. Segunda a sexta aparecem sempre; sábado e domingo,
+// só quando há aula.
+export function layoutSchedule(items) {
+  const sorted = sortItems(items)
+  const days = DAY_NAMES
+    .map((name, i) => ({ name, index: i + 1, items: sorted.filter(item => dayIndex(item.day_of_week) === i + 1) }))
+    .filter(day => day.index <= 5 || day.items.length > 0)
+  if (sorted.length === 0) return { days, startHour: 8, endHour: 22 }
+
+  const firstStart = Math.min(...sorted.map(item => timeToMinutes(item.start_time)))
+  const lastEnd = Math.max(...sorted.map(item => timeToMinutes(item.end_time)))
+  return {
+    days,
+    startHour: Math.floor(firstStart / 60),
+    endHour: Math.min(23, Math.ceil(lastEnd / 60))
+  }
+}
+
+// Aulas no mesmo dia com menos de 1h entre o fim de uma e o começo da outra.
+function isTightGap(a, b) {
+  if (dayIndex(a.day_of_week) !== dayIndex(b.day_of_week)) return false
+  const gap = Math.max(
+    timeToMinutes(b.start_time) - timeToMinutes(a.end_time),
+    timeToMinutes(a.start_time) - timeToMinutes(b.end_time)
+  )
+  return gap >= 0 && gap < 60
+}
+
+export function hasInterCampusConflict(items) {
+  const known = (items || []).filter(item => item.campus && item.campus !== UNKNOWN_CAMPUS)
+  return known.some((a, i) => known.slice(i + 1).some(b => a.campus !== b.campus && isTightGap(a, b)))
+}
+
+// Câmpus desconhecido e outra aula logo antes ou depois: pode não dar tempo de se deslocar.
+export function hasCampusWarning(items, target) {
+  if (target.campus !== UNKNOWN_CAMPUS) return false
+  return items.some(other => other !== target && isTightGap(other, target))
+}
