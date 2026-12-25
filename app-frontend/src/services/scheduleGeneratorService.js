@@ -247,6 +247,21 @@ export const scheduleGeneratorService = {
     return generate(greedy)
   },
 
+  // Plano B de uma turma da grade: outras turmas da mesma disciplina que cabem no resto dela. Se
+  // nenhuma couber, `rearranged` traz uma grade nova, com as mesmas disciplinas e sem aquela turma.
+  findPlanB(items, item, turmas, restrictions = []) {
+    const others = { schedules: items.filter(i => i.course_code !== item.course_code) }
+    const available = turmas.filter(t => !(t.course_code === item.course_code && t.section_code === item.section_code))
+    const hardBlocks = restrictions.filter(r => r.restriction_type === 'hard_block')
+    const swaps = available.filter(t => t.course_code === item.course_code &&
+      !this.sectionViolatesHardBlock(t, hardBlocks) && !this.sectionsConflict(t, others))
+    if (swaps.length > 0) return { swaps, rearranged: null }
+
+    const selectedCourses = [...new Set(items.map(i => i.course_code))].map(code => ({ code }))
+    const [best] = this.generateRankedSchedules({ selectedCourses, turmas: available, restrictions, limit: 1 })
+    return { swaps, rearranged: best?.schedule || null }
+  },
+
   diagnoseConflicts(selectedCourses = [], turmas = [], restrictions = [], otherCurriculumCodes = new Set()) {
     if (!selectedCourses || selectedCourses.length === 0) {
       return { reasons: ['Nenhuma disciplina foi selecionada.'], unavailableReasons: [], conflictReasons: [], restrictedReasons: [] }

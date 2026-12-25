@@ -5,6 +5,7 @@ import { curriculumService } from '../services/curriculumService'
 import { scheduleGeneratorService } from '../services/scheduleGeneratorService'
 import { matchCourse } from '../utils/searchUtils'
 import { pendingRequirements } from '../utils/requirements'
+import { formatSectionTimes } from '../utils/schedule'
 
 defineProps({ savedGrade: Boolean })
 const emit = defineEmits(['add-section'])
@@ -78,14 +79,6 @@ const filteredCourses = computed(() => {
     return true
   })
 })
-
-const formatSectionTimes = (section) => {
-  if (!section.schedules || section.schedules.length === 0) return 'Horário a definir'
-  return section.schedules.map(s => {
-    const day = s.day_of_week?.slice(0, 3) || s.day_of_week || ''
-    return `${day} ${s.start_time?.slice(0, 5)} - ${s.end_time?.slice(0, 5)}`
-  }).join(' | ')
-}
 
 const handleAddSection = (course, section) => {
   emit('add-section', {

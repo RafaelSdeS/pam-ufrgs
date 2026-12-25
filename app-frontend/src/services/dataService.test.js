@@ -162,6 +162,24 @@ describe('elective credits outside the catalog', () => {
   })
 })
 
+describe('my schedule', () => {
+  beforeEach(() => store.clear())
+  const items = [{ course_code: 'INF01202', section_code: dataService.getTurmas().find(t => t.course_code === 'INF01202').section_code }]
+
+  it('is the marked one, as long as it is from the current semester', () => {
+    const semester = dataService.getCurrentSemester()
+    dataService.saveSavedSchedules([{ id: 1, items, semester }, { id: 2, items, semester, isMine: true }])
+    expect(dataService.getMySchedule().id).toBe(2)
+    dataService.saveSavedSchedules([{ id: 2, items, semester: '2020/1', isMine: true }])
+    expect(dataService.getMySchedule()).toBe(null)
+  })
+
+  it('accepts an old schedule, saved without a semester, only while its sections exist', () => {
+    expect(dataService.isFromCurrentSemester({ items })).toBe(true)
+    expect(dataService.isFromCurrentSemester({ items: [...items, { course_code: 'INF01202', section_code: 'ZZ' }] })).toBe(false)
+  })
+})
+
 describe('desired courses', () => {
   beforeEach(() => store.clear())
 

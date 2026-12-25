@@ -1,6 +1,7 @@
 import academicData from '../data/academic_data.json'
 import { curriculumService } from './curriculumService'
 import { pendingRequirements } from '../utils/requirements'
+import { sectionKey } from '../utils/schedule'
 
 // Disciplinas equivalentes (mesma matéria, ofertada em modalidades diferentes) - concluir uma
 // dispensa a outra. Único caso hoje: Probabilidade e Estatística presencial (MAT02219, matriz
@@ -28,7 +29,8 @@ const STORAGE_KEYS = {
   SAVED_GRADUATION_PLANS: 'ufrgs_pma_saved_graduation_plans',
   PLAN_PREFERENCES: 'ufrgs_pma_plan_preferences',
   FROZEN_COURSES: 'ufrgs_pma_frozen_courses',
-  EXTRA_ELECTIVE_CREDITS: 'ufrgs_pma_extra_elective_credits'
+  EXTRA_ELECTIVE_CREDITS: 'ufrgs_pma_extra_elective_credits',
+  SEMESTER_DATES: 'ufrgs_pma_semester_dates'
 }
 
 const DEFAULT_PLAN_PREFERENCES = { avoidScheduleConflicts: true, groupByCampus: false, limitHardSubjects: false, maxHardSubjects: 2, avoidRestrictedElectives: false }
@@ -433,6 +435,28 @@ export const dataService = {
 
   saveSavedSchedules(list) {
     this._writeJson(STORAGE_KEYS.SAVED_SCHEDULES, list)
+  },
+
+  // "Minha grade": a que o aluno marcou como a deste semestre.
+  getMySchedule() {
+    return this.getSavedSchedules().find(s => s.isMine && this.isFromCurrentSemester(s)) || null
+  },
+
+  // Grade salva antes de o semestre ser guardado: vale se todas as turmas dela ainda existem.
+  isFromCurrentSemester(schedule) {
+    const semester = this.getCurrentSemester()
+    if (schedule.semester) return schedule.semester === semester
+    const keys = new Set(this.getTurmas().filter(t => t.semester === semester).map(sectionKey))
+    return schedule.items.every(item => keys.has(sectionKey(item)))
+  },
+
+  // Início e fim do semestre atual, para o .ics.
+  getSemesterDates() {
+    return this._readJson(STORAGE_KEYS.SEMESTER_DATES, {})[this.getCurrentSemester()] || {}
+  },
+
+  saveSemesterDates(dates) {
+    this._writeJson(STORAGE_KEYS.SEMESTER_DATES, { [this.getCurrentSemester()]: dates })
   },
 
   getCreditLimit() {

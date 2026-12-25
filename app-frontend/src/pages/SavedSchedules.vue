@@ -1,17 +1,22 @@
 <script setup>
-import { ref, reactive, watch } from 'vue'
+import { computed, ref, reactive, watch } from 'vue'
 import { dataService } from '../services/dataService'
 import { curriculumService } from '../services/curriculumService'
 import { showSnackbar } from '../composables/useSnackbar'
-import { countCourses, sectionToItems, withoutSection } from '../utils/schedule'
+import { countCourses, hasTimeConflict, replaceSection, scheduleChanges, sectionToItems, withoutSection } from '../utils/schedule'
 import { printSchedule } from '../utils/schedulePdf'
+import AbsenceTracker from '../components/AbsenceTracker.vue'
 import ElectiveSuggestionsModal from '../components/ElectiveSuggestionsModal.vue'
+import IcsDialog from '../components/IcsDialog.vue'
+import PlanBDialog from '../components/PlanBDialog.vue'
 import ScheduleCalendar from '../components/ScheduleCalendar.vue'
 
 const emit = defineEmits(['change-page'])
 
 const savedSchedules = ref(dataService.getSavedSchedules())
 const electivesModalRef = ref(null)
+const icsDialogRef = ref(null)
+const planBDialogRef = ref(null)
 
 const loadSavedSchedules = () => {
   savedSchedules.value = dataService.getSavedSchedules()
@@ -33,6 +38,38 @@ const removeSavedSchedules = (remaining, message) => {
 
 const deleteSavedSchedule = (id) => removeSavedSchedules(savedSchedules.value.filter(s => s.id !== id), 'Grade excluída.')
 const clearAllSavedSchedules = () => removeSavedSchedules([], 'Todas as grades salvas foram excluídas.')
+
+// Situação de cada grade diante das turmas de hoje. Só faz sentido para o semestre atual.
+const statusById = computed(() => {
+  const semester = dataService.getCurrentSemester()
+  const turmas = dataService.getTurmas().filter(t => t.semester === semester)
+  return Object.fromEntries(savedSchedules.value.map(grade => {
+    const isCurrent = dataService.isFromCurrentSemester(grade)
+    return [grade.id, {
+      isCurrent,
+      changes: isCurrent ? scheduleChanges(grade.items, turmas) : [],
+      hasConflict: hasTimeConflict(grade.items)
+    }]
+  }))
+})
+
+const patchSchedule = (grade, patch) =>
+  updateSavedSchedules(savedSchedules.value.map(g => g.id === grade.id ? { ...g, ...patch } : g))
+
+const replaceItems = (grade, items, message) => {
+  patchSchedule(grade, { items })
+  showSnackbar(message, 'success', () => patchSchedule(grade, { items: grade.items }))
+}
+
+// Uma só por vez: é a grade em que o aluno está matriculado.
+const toggleMine = (grade) => updateSavedSchedules(savedSchedules.value.map(g => ({ ...g, isMine: g.id === grade.id && !g.isMine })))
+
+const canUpdate = (grade) => statusById.value[grade.id].changes.some(c => c.section)
+const applyChanges = (grade) => replaceItems(
+  grade,
+  statusById.value[grade.id].changes.filter(c => c.section).reduce((items, { item, section }) => replaceSection(items, item, section), grade.items),
+  'Grade atualizada com as turmas de hoje.'
+)
 
 const renamingSchedule = ref(null)
 const newScheduleName = ref('')
@@ -157,8 +194,12 @@ const removeElectiveFromSchedule = (gradeObj, item) => {
               </div>
 
               <!-- Exibição Normal do Nome -->
-              <div v-else class="d-flex align-center ga-2">
+              <div v-else class="d-flex align-center flex-wrap ga-2">
                 <span class="text-h6 font-weight-bold">{{ grade.name }}</span>
+                <v-chip v-if="grade.isMine" size="small" color="primary" variant="flat" prepend-icon="mdi-star" class="font-weight-bold">Minha grade</v-chip>
+                <v-chip v-if="!statusById[grade.id].isCurrent" size="small" variant="tonal" prepend-icon="mdi-archive-outline">
+                  {{ grade.semester ? `Semestre ${grade.semester} encerrado` : 'De outro semestre' }}
+                </v-chip>
                 <v-btn icon="mdi-pencil-outline" size="x-small" variant="text" title="Renomear grade" @click="startRenaming(grade)"></v-btn>
               </div>
 
@@ -174,6 +215,30 @@ const removeElectiveFromSchedule = (gradeObj, item) => {
 
           <!-- Ações da Grade Salva -->
           <div class="d-flex align-center ga-2 flex-wrap">
+            <template v-if="statusById[grade.id].isCurrent">
+              <v-btn
+                color="primary"
+                variant="tonal"
+                size="small"
+                :prepend-icon="grade.isMine ? 'mdi-star-off-outline' : 'mdi-star-outline'"
+                class="rounded-lg font-weight-bold"
+                title="A grade em que você se matriculou: aparece no início e conta suas faltas"
+                @click="toggleMine(grade)"
+              >
+                {{ grade.isMine ? 'Desmarcar' : 'É a minha grade' }}
+              </v-btn>
+              <v-btn
+                color="primary"
+                variant="tonal"
+                size="small"
+                prepend-icon="mdi-lifebuoy"
+                class="rounded-lg font-weight-bold"
+                title="O que fazer se uma turma lotar"
+                @click="planBDialogRef.open(grade)"
+              >
+                Plano B
+              </v-btn>
+            </template>
             <v-btn
               color="warning"
               variant="flat"
@@ -193,6 +258,16 @@ const removeElectiveFromSchedule = (gradeObj, item) => {
               @click="printSchedule(grade.items)"
             >
               Salvar PDF
+            </v-btn>
+            <v-btn
+              color="primary"
+              variant="tonal"
+              size="small"
+              prepend-icon="mdi-calendar-export-outline"
+              class="rounded-lg font-weight-bold"
+              @click="icsDialogRef.open(grade.items)"
+            >
+              Exportar .ics
             </v-btn>
             <v-btn
               color="error"
@@ -216,6 +291,24 @@ const removeElectiveFromSchedule = (gradeObj, item) => {
 
         <v-expand-transition>
           <v-card-text v-show="!collapsedSchedules[grade.id]" class="pa-5">
+            <v-alert v-if="statusById[grade.id].changes.length" type="warning" variant="tonal" class="mb-5 rounded-lg">
+              <div class="font-weight-bold mb-1">As turmas mudaram desde que você salvou esta grade</div>
+              <ul class="pl-5">
+                <li v-for="change in statusById[grade.id].changes" :key="change.text">{{ change.text }}</li>
+              </ul>
+              <v-btn v-if="canUpdate(grade)" color="warning" variant="flat" size="small" prepend-icon="mdi-refresh" class="mt-3 font-weight-bold" @click="applyChanges(grade)">
+                Atualizar grade
+              </v-btn>
+            </v-alert>
+            <v-alert v-if="statusById[grade.id].hasConflict" type="error" variant="tonal" class="mb-5 rounded-lg">
+              Há aulas no mesmo horário nesta grade. Veja o Plano B para trocar uma das turmas.
+            </v-alert>
+            <AbsenceTracker
+              v-if="grade.isMine && statusById[grade.id].isCurrent"
+              :items="grade.items"
+              :absences="grade.absences"
+              @change="patchSchedule(grade, { absences: $event })"
+            />
             <ScheduleCalendar
               :items="grade.items"
               @remove-elective="removeElectiveFromSchedule(grade, $event)"
@@ -227,6 +320,8 @@ const removeElectiveFromSchedule = (gradeObj, item) => {
 
     <!-- Modal de Sugestão de Eletivas -->
     <ElectiveSuggestionsModal ref="electivesModalRef" saved-grade @add-section="onAddElectiveSection" />
+    <PlanBDialog ref="planBDialogRef" @replace="(grade, items) => replaceItems(grade, items, 'Turma trocada na grade.')" />
+    <IcsDialog ref="icsDialogRef" />
   </v-container>
 </template>
 

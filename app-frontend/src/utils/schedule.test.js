@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
-  dayIndex, formatDuration, formatRoom, hasCampusWarning, hasInterCampusConflict, layoutSchedule,
-  normalizeDay, scheduleStats, sectionToItems, timeToMinutes, withoutSection
+  dayIndex, formatDuration, formatRoom, formatSectionTimes, hasCampusWarning, hasInterCampusConflict, hasTimeConflict, layoutSchedule,
+  normalizeDay, replaceSection, scheduleChanges, scheduleStats, sectionToItems, timeToMinutes, withoutSection
 } from './schedule.js'
 
 const turma = (course_code, section_code, ...schedules) => ({
@@ -80,6 +80,46 @@ describe('withoutSection', () => {
     const a = items('INF01202', 'A', ['Segunda-feira', '08:30', '10:10'], ['Quarta-feira', '08:30', '10:10'])
     const b = items('INF01203', 'A', ['Terça-feira', '08:30', '10:10'])
     expect(withoutSection([...a, ...b], a[0])).toEqual(b)
+  })
+})
+
+describe('scheduleChanges', () => {
+  const slot = (day, start, end, room) => [day, start, end, room]
+  const saved = turma('INF01202', 'A', slot('Quarta-feira', '08:30:00', '10:10:00', 'Sala 1 - Campus: Vale'), slot('Segunda-feira', '08:30:00', '10:10:00', 'Sala 1 - Campus: Vale'))
+  const grade = sectionToItems(saved, { isElective: true })
+  const texts = (...turmas) => scheduleChanges(grade, turmas).map(c => c.text)
+
+  it('finds nothing when the section is the same, whatever the order of its lessons', () => {
+    expect(texts({ ...saved, schedules: [...saved.schedules].reverse() })).toEqual([])
+  })
+
+  it('reports a new time, a new room, a new professor and a section that is gone', () => {
+    expect(texts(turma('INF01202', 'A', slot('Terça-feira', '10:30:00', '12:10:00', ''))))
+      .toEqual(['INF01202 (turma A): o horário mudou de Seg 08:30 - 10:10 | Qua 08:30 - 10:10 para Ter 10:30 - 12:10'])
+    const moved = { ...saved, schedules: saved.schedules.map(s => ({ ...s, room: 'Sala 9 - Campus: Centro' })), professor_name: 'Bia' }
+    expect(texts(moved)).toEqual([
+      'INF01202 (turma A): a sala mudou para Sala 9 Centro, Sala 9 Centro',
+      'INF01202 (turma A): o professor mudou para Bia'
+    ])
+    expect(texts()).toEqual(['INF01202 (turma A): a turma não existe mais'])
+  })
+
+  it('is empty again after the section is replaced, which keeps the name and the elective mark', () => {
+    const section = { ...saved, professor_name: 'Bia' }
+    const updated = replaceSection(grade, grade[0], section)
+    expect(scheduleChanges(updated, [section])).toEqual([])
+    expect(updated.every(i => i.is_elective && i.course_name === 'INF01202')).toBe(true)
+  })
+
+  it('describes a section without times', () => expect(formatSectionTimes({})).toBe('Horário a definir'))
+})
+
+describe('hasTimeConflict', () => {
+  it('sees two sections at the same time, but not two lessons in a row', () => {
+    const a = items('INF01202', 'A', ['Segunda-feira', '08:30', '10:10'])
+    expect(hasTimeConflict([...a, ...items('INF01203', 'A', ['Segunda-feira', '10:00', '11:00'])])).toBe(true)
+    expect(hasTimeConflict([...a, ...items('INF01203', 'A', ['Segunda-feira', '10:10', '11:00'])])).toBe(false)
+    expect(hasTimeConflict([...a, ...items('INF01203', 'A', ['Terça-feira', '08:30', '10:10'])])).toBe(false)
   })
 })
 
