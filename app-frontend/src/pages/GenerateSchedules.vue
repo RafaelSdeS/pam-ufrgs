@@ -202,13 +202,13 @@
                 :key="index"
                 size="small"
                 color="success"
-                variant="flat"
+                :variant="item.course?.optional ? 'outlined' : 'flat'"
                 closable
                 class="font-weight-medium cursor-pointer"
                 @click="openEditDialog(item)"
                 @click:close="removeFromList(index)"
               >
-                {{ item.course?.code }} - {{ item.course?.name }}
+                {{ item.course?.code }} - {{ item.course?.name }}{{ item.course?.optional ? ' (se couber)' : '' }}
                 <v-icon
                   v-if="dataService.getCourseObservation(item.course?.code || item.course?.id)"
                   size="small"
@@ -223,13 +223,16 @@
                 </v-icon>
                 <v-tooltip activator="parent" location="top" max-width="450">
                   <div class="text-caption font-weight-regular" style="white-space: pre-line;">
-                    Clique para editar professores preferidos
+                    Clique para escolher professores preferidos ou marcar como opcional
                     <template v-if="dataService.getCourseObservation(item.course?.code || item.course?.id)">
                       <br><br><strong>Observações:</strong><br>{{ dataService.getCourseObservation(item.course?.code || item.course?.id) }}
                     </template>
                   </div>
                 </v-tooltip>
               </v-chip>
+            </div>
+            <div class="text-caption text-medium-emphasis">
+              Clique em uma disciplina para escolher professores ou marcá-la como opcional (entra na grade só se couber).
             </div>
           </v-card>
         </div>
@@ -243,6 +246,23 @@
           Sua lista está vazia. Adicione disciplinas ou clique nas opções acima para montar sua grade.
         </v-alert>
       </v-card-text>
+    </v-card>
+
+    <v-card class="mt-6 pa-4 rounded-xl border-thin d-flex align-center flex-wrap ga-3" elevation="0">
+      <div style="flex: 1 1 280px;">
+        <div class="text-subtitle-1 font-weight-bold d-flex align-center ga-2">
+          <v-icon icon="mdi-theme-light-dark" color="primary"></v-icon>
+          Turno preferido
+        </div>
+        <div class="text-caption text-medium-emphasis">
+          As grades com mais aulas nesses turnos aparecem primeiro. Nenhuma turma é descartada.
+        </div>
+      </div>
+      <v-chip-group v-model="preferredShifts" multiple>
+        <v-chip v-for="shift in SHIFTS" :key="shift.value" :value="shift.value" color="primary" variant="outlined" filter class="font-weight-bold">
+          {{ shift.title }}
+        </v-chip>
+      </v-chip-group>
     </v-card>
 
     <v-expansion-panels class="mt-6 border rounded-xl overflow-hidden">
@@ -492,6 +512,16 @@
             {{ dataService.getCourseObservation(editDialog.course?.code || editDialog.course?.id) }}
           </v-alert>
 
+          <v-switch
+            :model-value="Boolean(editDialog.course?.optional)"
+            color="primary"
+            label="Opcional: entra na grade só se couber"
+            density="compact"
+            hide-details
+            class="mb-4"
+            @update:model-value="setOptional(editDialog.course, $event)"
+          ></v-switch>
+
           <!-- Manage Professors -->
           <h4 class="text-subtitle-1 font-weight-bold mb-2">Professores Preferidos</h4>
           
@@ -577,6 +607,7 @@ import { dataService } from '../services/dataService'
 import { curriculumService } from '../services/curriculumService'
 import { showSnackbar } from '../composables/useSnackbar'
 import { matchCourse, fuzzyMatchName, normalizeText } from '../utils/searchUtils'
+import { SHIFTS } from '../utils/schedule'
 
 const emit = defineEmits(['go-generate-schedule'])
 
@@ -650,10 +681,24 @@ const customRestrictionForm = reactive({
 const interestList = ref([])
 const restrictionsList = ref([])
 
+const isHardBlock = (r) => r.restriction_type === 'hard_block'
+
+const preferredShifts = computed({
+  get: () => SHIFTS.filter(shift => restrictionsList.value.some(r =>
+    r.restriction_type === 'preferred_window' && r.start_time === shift.start_time)).map(shift => shift.value),
+  set: (values) => {
+    restrictionsList.value = [
+      ...restrictionsList.value.filter(r => r.restriction_type !== 'preferred_window'),
+      ...SHIFTS.filter(shift => values.includes(shift.value)).map(({ value, start_time, end_time }) =>
+        ({ id: `turno-${value}`, restriction_type: 'preferred_window', start_time, end_time }))
+    ]
+    dataService.saveRestrictions(restrictionsList.value)
+  }
+})
+
 const timeRestrictionsOnly = computed(() => {
   return restrictionsList.value.filter(r => {
-    const isHard = r.restriction_type !== 'professor_preference'
-    if (!isHard) return false
+    if (!isHardBlock(r)) return false
     const day = r.dia || r.day_of_week
     const start = r.horario_inicio || r.start_time
     const end = r.horario_fim || r.end_time
@@ -760,9 +805,8 @@ const isCustomFormValid = computed(() => {
 
 const isSlotBlocked = (day, slot) => {
   return restrictionsList.value.some(r => {
-    const isHard = r.restriction_type !== 'professor_preference'
     const sameDay = (r.day_of_week === day || r.dia === day)
-    if (!isHard || !sameDay) return false
+    if (!isHardBlock(r) || !sameDay) return false
     const rStart = r.start_time || r.horario_inicio || ''
     const rEnd = r.end_time || r.horario_fim || ''
     return rStart.startsWith(slot.start.slice(0,5)) && rEnd.startsWith(slot.end.slice(0,5))
@@ -772,9 +816,8 @@ const isSlotBlocked = (day, slot) => {
 const toggleSlotBlock = async (day, slot) => {
   if (isSlotBlocked(day, slot)) {
     restrictionsList.value = restrictionsList.value.filter(r => {
-      const isHard = r.restriction_type !== 'professor_preference'
       const sameDay = (r.day_of_week === day || r.dia === day)
-      if (!isHard || !sameDay) return true
+      if (!isHardBlock(r) || !sameDay) return true
       const rStart = r.start_time || r.horario_inicio || ''
       const rEnd = r.end_time || r.horario_fim || ''
       return !(rStart.startsWith(slot.start.slice(0,5)) && rEnd.startsWith(slot.end.slice(0,5)))
@@ -868,15 +911,27 @@ const addCustomRestriction = async () => {
 }
 
 const clearAllTimeRestrictions = () => {
-  restrictionsList.value = restrictionsList.value.filter(r => r.restriction_type === 'professor_preference')
-  dataService.saveRestrictions(restrictionsList.value)
-  showSnackbar('Todos os bloqueios de horário foram removidos.', 'info')
+  const update = (list) => {
+    restrictionsList.value = list
+    dataService.saveRestrictions(list)
+  }
+  const previous = restrictionsList.value
+  update(previous.filter(r => !isHardBlock(r)))
+  showSnackbar('Todos os bloqueios de horário foram removidos.', 'info', () => update(previous))
 }
 
 const removeRestrictionById = async (id) => {
   restrictionsList.value = restrictionsList.value.filter(r => r.id !== id)
   dataService.saveRestrictions(restrictionsList.value)
   await loadRestrictions()
+}
+
+// Cópia: o objeto da disciplina é o mesmo do catálogo inteiro.
+const setOptional = (course, optional) => {
+  const item = interestList.value.find(i => i.course?.code === course.code)
+  item.course = { ...item.course, optional }
+  editDialog.course = item.course
+  saveDesiredCourses()
 }
 
 const saveDesiredCourses = async () => {

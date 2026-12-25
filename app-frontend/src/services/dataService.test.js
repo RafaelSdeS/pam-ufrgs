@@ -194,6 +194,12 @@ describe('restrictions', () => {
     expect(dataService.getRestrictions()).toEqual(list)
   })
 
+  it('keeps a preferred shift, which has no day', () => {
+    const list = [{ restriction_type: 'preferred_window', start_time: '07:00:00', end_time: '12:30:00' }]
+    dataService.saveRestrictions(list)
+    expect(dataService.getRestrictions()).toEqual(list)
+  })
+
   it('drops incomplete time restrictions and professor preferences missing a name', () => {
     const list = [
       { dia: 'Segunda', horario_inicio: '', horario_fim: '10:00' },

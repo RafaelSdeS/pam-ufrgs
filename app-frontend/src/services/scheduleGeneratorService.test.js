@@ -114,6 +114,67 @@ describe('generateRankedSchedules', () => {
   })
 })
 
+describe('preferred shift', () => {
+  const turmas = [
+    section('INF01202', 'A', [sched('Segunda-feira', '08:30', '10:10')]),
+    section('INF01202', 'B', [sched('Segunda-feira', '18:30', '20:10')], { ministrantes: ['Ana'], professor_name: 'Ana' })
+  ]
+  const order = restrictions => sgs.generateRankedSchedules({ selectedCourses: [{ code: 'INF01202' }], turmas, restrictions })
+    .map(option => option.schedule[0].section_code)
+  const morning = { restriction_type: 'preferred_window', start_time: '07:00:00', end_time: '12:30:00' }
+  const night = { restriction_type: 'preferred_window', start_time: '18:00:00', end_time: '23:59:00' }
+
+  it('ranks the shift first without dropping the other sections', () => {
+    expect(order([morning])).toEqual(['A', 'B'])
+    expect(order([night])).toEqual(['B', 'A'])
+  })
+
+  it('weighs less than the first choice of professor', () => {
+    const professor = { restriction_type: 'professor_preference', course_id: 'INF01202', preferred_professor: 'Ana', preference_order: 1 }
+    expect(order([morning, professor])).toEqual(['B', 'A'])
+  })
+})
+
+describe('generateWithOptionals', () => {
+  const at = (code, day, start, end) => section(code, 'A', [sched(day, start, end)])
+  const turmas = [
+    at('ESS', 'Segunda-feira', '08:30', '10:10'),
+    at('OP1', 'Terça-feira', '08:30', '12:10'), // sozinha, bate com OP2 e OP3
+    at('OP2', 'Terça-feira', '08:30', '10:10'),
+    at('OP3', 'Terça-feira', '10:30', '12:10'),
+    at('OP4', 'Segunda-feira', '08:30', '10:10') // bate com a essencial
+  ]
+  const optional = code => ({ code, optional: true })
+  const generate = (...selectedCourses) => sgs.generateWithOptionals({ selectedCourses, turmas })
+    .map(o => ({ taken: o.schedule.map(s => s.course_code).sort(), skipped: o.skipped.map(c => c.code) }))
+
+  it('fits as many optional courses as possible, whatever their order, and says which were left out', () => {
+    expect(generate({ code: 'ESS' }, optional('OP1'), optional('OP2'), optional('OP3'), optional('OP4')))
+      .toEqual([{ taken: ['ESS', 'OP2', 'OP3'], skipped: ['OP1', 'OP4'] }])
+  })
+
+  it('returns every way of fitting the same number of optional courses', () => {
+    expect(generate({ code: 'ESS' }, optional('OP1'), optional('OP2')).map(o => o.skipped).sort()).toEqual([['OP1'], ['OP2']])
+  })
+
+  it('never drops an essential course', () => {
+    expect(generate({ code: 'ESS' }, { code: 'OP4' }, optional('OP2'))).toEqual([])
+    expect(generate({ code: 'SEM_TURMA' }, optional('OP2'))).toEqual([])
+  })
+
+  it('ignores an optional course without sections, and works like the plain search without optional ones', () => {
+    expect(generate({ code: 'ESS' }, optional('SEM_TURMA'))).toEqual([{ taken: ['ESS'], skipped: ['SEM_TURMA'] }])
+    expect(generate({ code: 'ESS' }, { code: 'OP2' })).toEqual([{ taken: ['ESS', 'OP2'], skipped: [] }])
+    expect(generate(optional('OP4'))).toEqual([{ taken: ['OP4'], skipped: [] }])
+    expect(generate()).toEqual([])
+  })
+
+  it('keeps a valid answer when the time budget is over', () => {
+    const [option] = sgs.generateWithOptionals({ selectedCourses: [{ code: 'ESS' }, optional('OP2'), optional('OP3')], turmas, budgetMs: -1 })
+    expect(option.schedule).toHaveLength(3)
+  })
+})
+
 describe('diagnoseConflicts', () => {
   it('reports when no course is selected', () => {
     const { reasons } = sgs.diagnoseConflicts([], [])

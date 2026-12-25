@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
-  dayIndex, formatRoom, hasCampusWarning, hasInterCampusConflict, layoutSchedule,
-  normalizeDay, sectionToItems, timeToMinutes, withoutSection
+  dayIndex, formatDuration, formatRoom, hasCampusWarning, hasInterCampusConflict, layoutSchedule,
+  normalizeDay, scheduleStats, sectionToItems, timeToMinutes, withoutSection
 } from './schedule.js'
 
 const turma = (course_code, section_code, ...schedules) => ({
@@ -54,6 +54,25 @@ describe('layoutSchedule', () => {
   it('handles an empty schedule', () => {
     expect(layoutSchedule([])).toMatchObject({ startHour: 8, endHour: 22 })
   })
+})
+
+describe('scheduleStats', () => {
+  it('counts class days, free weekdays, idle time and the earliest start', () => {
+    const all = [
+      ...items('INF01202', 'A', ['Segunda-feira', '13:30', '15:10'], ['Quarta-feira', '10:30', '12:10']),
+      ...items('INF01203', 'A', ['Segunda-feira', '08:30', '10:10'], ['Sábado', '08:30', '11:50'])
+    ]
+    expect(scheduleStats(all)).toEqual({
+      activeDays: 3, freeDays: ['Terça-feira', 'Quinta-feira', 'Sexta-feira'], gapMinutes: 200, earliestStart: 510
+    })
+  })
+
+  it('handles an empty schedule', () => {
+    expect(scheduleStats([])).toMatchObject({ activeDays: 0, gapMinutes: 0, earliestStart: null })
+  })
+
+  it.each([[200, '3h20'], [60, '1h'], [510, '8h30'], [605, '10h05']])('formats %s minutes', (minutes, text) =>
+    expect(formatDuration(minutes)).toBe(text))
 })
 
 describe('withoutSection', () => {

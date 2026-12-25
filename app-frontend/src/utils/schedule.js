@@ -87,6 +87,33 @@ export function layoutSchedule(items) {
   }
 }
 
+// Turnos da preferência de horário. Vale a hora em que a aula começa.
+export const SHIFTS = [
+  { value: 'manha', title: 'Manhã', start_time: '07:00:00', end_time: '12:30:00' },
+  { value: 'tarde', title: 'Tarde', start_time: '12:30:00', end_time: '18:00:00' },
+  { value: 'noite', title: 'Noite', start_time: '18:00:00', end_time: '23:59:00' }
+]
+
+// Números que o aluno usa para comparar grades. Janela é o tempo parado entre aulas do mesmo dia.
+export function scheduleStats(items) {
+  const days = layoutSchedule(items).days
+  const active = days.filter(day => day.items.length > 0)
+  const gaps = active.flatMap(day => day.items.slice(1).map((item, i) =>
+    Math.max(0, timeToMinutes(item.start_time) - timeToMinutes(day.items[i].end_time))))
+  return {
+    activeDays: active.length,
+    freeDays: days.filter(day => day.items.length === 0).map(day => day.name),
+    gapMinutes: gaps.reduce((sum, gap) => sum + gap, 0),
+    earliestStart: active.length ? Math.min(...active.map(day => timeToMinutes(day.items[0].start_time))) : null
+  }
+}
+
+// 90 -> "1h30"
+export function formatDuration(minutes) {
+  const rest = minutes % 60
+  return `${Math.floor(minutes / 60)}h${rest ? String(rest).padStart(2, '0') : ''}`
+}
+
 // Aulas no mesmo dia com menos de 1h entre o fim de uma e o começo da outra.
 function isTightGap(a, b) {
   if (dayIndex(a.day_of_week) !== dayIndex(b.day_of_week)) return false

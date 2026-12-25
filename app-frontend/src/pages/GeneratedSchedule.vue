@@ -1,10 +1,10 @@
 <script setup>
-import { onMounted, ref, computed } from 'vue'
+import { onMounted, ref, computed, watch } from 'vue'
 import { dataService } from '../services/dataService'
 import { scheduleGeneratorService } from '../services/scheduleGeneratorService'
 import { curriculumService } from '../services/curriculumService'
 import { showSnackbar } from '../composables/useSnackbar'
-import { countCourses, dayIndex, formatRoom, hasInterCampusConflict, sectionKey, sectionToItems, withoutSection } from '../utils/schedule'
+import { countCourses, dayIndex, formatDuration, formatRoom, hasInterCampusConflict, scheduleStats, sectionKey, sectionToItems, withoutSection } from '../utils/schedule'
 import { printSchedule } from '../utils/schedulePdf'
 import ElectiveSuggestionsModal from '../components/ElectiveSuggestionsModal.vue'
 import ScheduleCalendar from '../components/ScheduleCalendar.vue'
@@ -24,7 +24,15 @@ const conflictReasons = ref([])
 const unavailableReasons = ref([])
 const restrictedReasons = ref([])
 
-const scheduleOptions = computed(() => {
+const SORT_OPTIONS = [
+  { title: 'Recomendadas', value: 'score' },
+  { title: 'Menos dias de aula', value: 'days', compare: (a, b) => a.activeDays - b.activeDays },
+  { title: 'Menos janelas', value: 'gaps', compare: (a, b) => a.gapMinutes - b.gapMinutes },
+  { title: 'Começa mais tarde', value: 'start', compare: (a, b) => b.earliestStart - a.earliestStart }
+]
+const sortBy = ref('score')
+
+const filteredOptions = computed(() => {
   const fixedEntries = Object.entries(fixedSections.value || {})
   let list = allScheduleOptions.value || []
 
@@ -42,6 +50,30 @@ const scheduleOptions = computed(() => {
 
   return list
 })
+
+// Empate mantém a ordem recomendada: o sort é estável.
+const scheduleOptions = computed(() => {
+  const compare = SORT_OPTIONS.find(o => o.value === sortBy.value).compare
+  if (!compare) return filteredOptions.value
+  const stats = new Map(filteredOptions.value.map(option => [option, scheduleStats(option.items)]))
+  return [...filteredOptions.value].sort((a, b) => compare(stats.get(a), stats.get(b)))
+})
+
+// Um calendário por opção pesa na tela, e quase ninguém passa das primeiras.
+const PAGE_SIZE = 10
+const visibleCount = ref(PAGE_SIZE)
+const visibleOptions = computed(() => scheduleOptions.value.slice(0, visibleCount.value))
+watch([sortBy, filterInterCampus, fixedSections, allScheduleOptions], () => { visibleCount.value = PAGE_SIZE }, { deep: 1 })
+
+const statsLabels = (items) => {
+  const { activeDays, freeDays, gapMinutes, earliestStart } = scheduleStats(items)
+  return [
+    { icon: 'mdi-calendar-week', text: `${activeDays} dia(s) de aula` },
+    freeDays.length > 0 && { icon: 'mdi-beach', text: `Livre: ${freeDays.map(day => day.replace('-feira', '').toLowerCase()).join(', ')}` },
+    { icon: 'mdi-timer-sand', text: gapMinutes ? `${formatDuration(gapMinutes)} de janelas por semana` : 'Sem janelas' },
+    earliestStart !== null && { icon: 'mdi-weather-sunset-up', text: `Começa às ${formatDuration(earliestStart)}` }
+  ].filter(Boolean)
+}
 
 const availableCoursesInSchedules = computed(() => {
   const map = {}
@@ -114,20 +146,23 @@ const loadSchedules = async () => {
     // nunca chega a pintar na tela (fica tudo travado até o resultado sair).
     await new Promise(resolve => setTimeout(resolve, 0))
 
-    const raw = scheduleGeneratorService.generateRankedSchedules({
+    const raw = scheduleGeneratorService.generateWithOptionals({
       selectedCourses,
       restrictions,
       turmas,
       limit: 200
     })
     if (raw.length === 0) {
-      const diag = scheduleGeneratorService.diagnoseConflicts(selectedCourses, turmas, restrictions, dataService.getRestrictedCodes())
+      // Opcional não impede nada: o problema está nas essenciais.
+      const essential = selectedCourses.filter(c => !c.optional)
+      const diag = scheduleGeneratorService.diagnoseConflicts(essential.length ? essential : selectedCourses, turmas, restrictions, dataService.getRestrictedCodes())
       conflictReasons.value = diag.conflictReasons
       unavailableReasons.value = diag.unavailableReasons
       restrictedReasons.value = diag.restrictedReasons
     }
     allScheduleOptions.value = raw.map(option => ({
       score: option.score,
+      skipped: option.skipped,
       items: option.schedule.flatMap(section => sectionToItems(section, {
         courseName: section.course_name || dataService.getCourseByCode(section.course_code)?.name,
         isElective: !mandatoryCodes.has(section.course_code)
@@ -363,9 +398,6 @@ onMounted(() => {
                   <v-chip size="small" color="primary" variant="tonal" class="ml-2 font-weight-bold">
                     Exibindo {{ scheduleOptions.length }} de {{ allScheduleOptions.length }} grades possíveis
                   </v-chip>
-                  <v-chip v-if="scheduleOptions.length > 0" size="small" color="success" variant="tonal" class="font-weight-bold">
-                    {{ dataService.getScheduleTotalCredits(scheduleOptions[0].items) }} créditos no total
-                  </v-chip>
                 </div>
                 <v-btn
                   v-if="Object.keys(fixedSections).length > 0"
@@ -440,6 +472,16 @@ onMounted(() => {
                   class="font-weight-medium"
                 ></v-switch>
 
+                <v-select
+                  v-model="sortBy"
+                  :items="SORT_OPTIONS"
+                  label="Ordenar por"
+                  density="compact"
+                  variant="outlined"
+                  hide-details
+                  style="max-width: 240px; min-width: 200px"
+                ></v-select>
+
                 <div class="d-flex align-center flex-wrap ga-2">
                   <span class="text-caption font-weight-bold">Legenda de Campi:</span>
                   <v-chip size="small" color="primary" variant="flat" prepend-icon="mdi-domain">Centro</v-chip>
@@ -469,7 +511,7 @@ onMounted(() => {
 
           <v-row>
           <v-col
-            v-for="(gradeObj, scheduleIndex) in scheduleOptions"
+            v-for="(gradeObj, scheduleIndex) in visibleOptions"
             :key="scheduleIndex"
             cols="12"
           >
@@ -540,6 +582,22 @@ onMounted(() => {
               </v-card-title>
 
               <v-card-text class="pa-4">
+                <div class="d-flex flex-wrap ga-2 mb-3">
+                  <v-chip v-for="stat in statsLabels(gradeObj.items)" :key="stat.icon" size="small" variant="outlined" :prepend-icon="stat.icon">
+                    {{ stat.text }}
+                  </v-chip>
+                  <v-chip
+                    v-for="course in gradeObj.skipped"
+                    :key="course.code"
+                    size="small"
+                    color="warning"
+                    variant="tonal"
+                    prepend-icon="mdi-calendar-remove-outline"
+                    title="Disciplina opcional que não coube nesta grade"
+                  >
+                    Não coube: {{ course.name || course.code }}
+                  </v-chip>
+                </div>
                 <ScheduleCalendar
                   v-model:view-mode="scheduleViewMode"
                   v-model:day="selectedTimelineDay"
@@ -552,6 +610,11 @@ onMounted(() => {
             </v-card>
           </v-col>
         </v-row>
+          <div v-if="visibleCount < scheduleOptions.length" class="text-center">
+            <v-btn color="primary" variant="tonal" prepend-icon="mdi-chevron-down" class="rounded-lg font-weight-bold" @click="visibleCount += PAGE_SIZE">
+              Mostrar mais ({{ scheduleOptions.length - visibleCount }} restantes)
+            </v-btn>
+          </div>
         </div>
       </v-card-text>
     </v-card>

@@ -52,10 +52,13 @@ const replaceUserData = (entries) => {
   entries.forEach(([k, v]) => localStorage.setItem(k, v))
 }
 
-// Preferência de professor ou bloqueio de horário com todos os campos preenchidos.
-const isCompleteRestriction = (r) => r.restriction_type === 'professor_preference'
-  ? Boolean(r.course_id && r.preferred_professor)
-  : Boolean(r.dia || r.day_of_week) && [r.horario_inicio || r.start_time, r.horario_fim || r.end_time].every(time => /\d/.test(time))
+// Preferência de professor, turno preferido (vale para todos os dias) ou bloqueio de horário com
+// todos os campos preenchidos.
+const isCompleteRestriction = (r) => {
+  if (r.restriction_type === 'professor_preference') return Boolean(r.course_id && r.preferred_professor)
+  const hasTimes = [r.horario_inicio || r.start_time, r.horario_fim || r.end_time].every(time => /\d/.test(time))
+  return hasTimes && (r.restriction_type === 'preferred_window' || Boolean(r.dia || r.day_of_week))
+}
 
 export const dataService = {
   // Vem sempre dos dados importados, nunca do localStorage: um semestre salvo no navegador
