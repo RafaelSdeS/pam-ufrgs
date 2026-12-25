@@ -5,7 +5,8 @@ import { computed } from 'vue'
 import { useDisplay } from 'vuetify'
 import { dataService } from '../services/dataService'
 import { curriculumService } from '../services/curriculumService'
-import { courseColors, formatRoom, hasCampusWarning, layoutSchedule, sectionKey, timeToMinutes, UNKNOWN_CAMPUS } from '../utils/schedule'
+import { campusDays, courseColors, formatPlace, formatRoom, hasCampusWarning, layoutSchedule, sectionKey, timeToMinutes } from '../utils/schedule'
+import CampusChip from './CampusChip.vue'
 
 const props = defineProps({
   items: { type: Array, required: true },
@@ -38,6 +39,7 @@ const hours = computed(() => {
 
 const days = computed(() => layout.value.days.map(day => ({
   ...day,
+  campuses: campusDays(day.items).map(({ campus }) => campus),
   cards: day.items.map(item => {
     const start = timeToMinutes(item.start_time)
     const duration = Math.max(0, timeToMinutes(item.end_time) - start)
@@ -58,6 +60,11 @@ const days = computed(() => layout.value.days.map(day => ({
     }
   })
 })))
+// "seg, qua" ou, com um câmpus só, "todas as aulas".
+const campusSummary = computed(() => campusDays(props.items).map(({ campus, days }, _, all) => ({
+  campus,
+  days: all.length === 1 ? 'todas as aulas' : days.map(day => day.slice(0, 3).toLowerCase()).join(', ')
+})))
 const activeDay = computed(() => days.value.find(day => day.index === selectedDay.value) || days.value[0])
 
 const isPinned = (item) => props.fixedSections?.[item.course_code] === item.section_code
@@ -68,10 +75,8 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
   <div>
     <!-- Alternador de modo -->
     <div v-if="!compact" class="d-flex align-center justify-space-between flex-wrap ga-2 mb-4">
-      <div class="text-body-small text-medium-emphasis">
-        {{ mode === 'timeline'
-          ? 'Visualizando em formato Dia a Dia (otimizado para celular/lista)'
-          : 'Visualizando tabela horária completa (deslize horizontalmente se necessário)' }}
+      <div class="d-flex align-center flex-wrap ga-2">
+        <CampusChip v-for="{ campus, days: campusDaysText } in campusSummary" :key="campus" :campus="campus" :days="campusDaysText" />
       </div>
       <v-btn-group variant="outlined" density="compact" color="primary" class="rounded-lg">
         <v-btn
@@ -80,7 +85,7 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
           class="text-none font-weight-bold text-body-small"
           @click="viewMode = 'grid'"
         >
-          Grade 2D
+          Semana
         </v-btn>
         <v-btn
           :variant="mode === 'timeline' ? 'flat' : 'outlined'"
@@ -88,7 +93,7 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
           class="text-none font-weight-bold text-body-small"
           @click="viewMode = 'timeline'"
         >
-          Dia a Dia
+          Dia a dia
         </v-btn>
       </v-btn-group>
     </div>
@@ -121,11 +126,12 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
         >
           <div class="d-flex justify-space-between align-center flex-wrap ga-2">
             <div class="d-flex align-center ga-2">
-              <span v-if="card.campusWarning" title="Campus não informado em aula próxima a outra">⚠️</span>
+              <span v-if="card.campusWarning" title="Câmpus não informado em aula próxima a outra">⚠️</span>
               <span class="font-weight-bold text-title-medium">{{ item.course_code }} - {{ item.course_name }}</span>
             </div>
             <div class="d-flex align-center ga-1">
               <v-chip size="small" :color="card.color" variant="flat" class="font-weight-bold">{{ card.time }}</v-chip>
+              <CampusChip :campus="item.campus" />
               <v-btn
                 v-if="card.isElective && !readonly"
                 icon="mdi-close"
@@ -144,8 +150,7 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
               <v-icon icon="mdi-account-group" size="x-small" class="mr-1"></v-icon>{{ card.capacity }} vagas
             </span>
             <span class="d-flex align-center"><v-icon size="16" class="mr-1">mdi-account</v-icon> {{ item.professor_name || 'A definir' }}</span>
-            <span class="d-flex align-center"><v-icon size="16" class="mr-1">mdi-map-marker</v-icon> Campus: {{ item.campus }}</span>
-            <span class="d-flex align-center"><v-icon size="16" class="mr-1">mdi-door</v-icon> Sala: {{ card.room || 'A definir' }}</span>
+            <span class="d-flex align-center"><v-icon size="16" class="mr-1">mdi-door</v-icon> {{ card.room || 'Sala a definir' }}</span>
             <span v-if="card.observation" class="d-flex align-center text-warning font-weight-medium w-100" style="white-space: pre-line;">
               <v-icon size="16" color="warning" class="mr-1 mt-1">mdi-information-outline</v-icon>
               <span><strong>Observações:</strong><br>{{ card.observation }}</span>
@@ -178,10 +183,18 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
 
     <!-- Tabela semanal -->
     <div v-else class="calendar-wrapper rounded-xl bg-surface">
-      <div class="calendar-container" :class="{ 'calendar-compact': compact }">
+      <div class="calendar-container">
         <div class="calendar-header">
           <div class="time-axis-header"></div>
-          <div v-for="day in days" :key="day.index" class="day-header-col">{{ day.name }}</div>
+          <div v-for="day in days" :key="day.index" class="day-header-col">
+            {{ day.name.replace('-feira', '') }}
+            <div class="day-campuses">
+              <template v-for="(campus, i) in day.campuses" :key="campus">
+                <v-icon v-if="i > 0" icon="mdi-arrow-right" size="12"></v-icon>
+                <CampusChip :campus="campus" size="x-small" />
+              </template>
+            </div>
+          </div>
         </div>
 
         <div class="calendar-body">
@@ -220,22 +233,20 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
                   ></v-btn>
                   <div class="text-body-small font-weight-bold d-flex align-center justify-space-between ga-1">
                     <span class="card-title-clamp">
-                      <span v-if="card.campusWarning" title="Campus não informado em aula próxima a outra">⚠️</span>
+                      <span v-if="card.campusWarning" title="Câmpus não informado em aula próxima a outra">⚠️</span>
                       <v-icon v-if="card.observation" size="12" color="warning">mdi-information-outline</v-icon>
                       {{ item.course_name }}
                     </span>
                     <v-icon v-if="isPinned(item)" icon="mdi-pin" size="x-small" color="primary" title="Turma Fixada"></v-icon>
                   </div>
                   <div class="text-body-small card-text-clamp d-flex align-center justify-space-between">
-                    <span><strong>Turma:</strong> {{ item.section_code }}</span>
+                    <CampusChip :campus="item.campus" size="x-small" />
                     <span v-if="card.capacity !== null && !compact" class="d-inline-flex align-center ml-1 text-body-small opacity-90" :title="`Vagas oferecidas para veteranos: ${card.capacity}`">
                       <v-icon icon="mdi-account-group" size="x-small" class="mr-1"></v-icon>{{ card.capacity }}
                     </span>
                   </div>
-                  <div class="text-body-small card-text-clamp">
-                    <v-chip size="x-small" variant="tonal" :color="item.campus === UNKNOWN_CAMPUS ? 'warning' : undefined" class="campus-chip font-weight-bold">{{ item.campus }}</v-chip>
-                    {{ card.room }}
-                  </div>
+                  <div class="text-body-small card-text-clamp">{{ card.room || 'Sala a definir' }}</div>
+                  <div class="text-body-small card-text-clamp"><strong>Turma:</strong> {{ item.section_code }}</div>
                   <div v-if="item.professor_name" class="text-body-small card-text-clamp">
                     <strong>Prof:</strong> {{ item.professor_name }}
                   </div>
@@ -257,13 +268,13 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
                           <v-icon icon="mdi-account-group" size="x-small" class="mr-1"></v-icon>{{ card.capacity }} vagas (veteranos)
                         </span>
                       </div>
-                      <div class="text-body-small mb-1"><strong>Campus:</strong> {{ item.campus }}</div>
+                      <div class="text-body-small mb-1"><strong>Local:</strong> {{ formatPlace(item) }}</div>
                       <div v-if="item.professor_name" class="text-body-small mb-1"><strong>Professor:</strong> {{ item.professor_name }}</div>
                       <div v-if="card.observation" class="text-body-small mt-2 pt-1 border-t text-warning font-weight-medium" style="white-space: pre-line;">
                         <strong>Observações:</strong><br>{{ card.observation }}
                       </div>
                       <div v-if="card.campusWarning" class="pa-2 mt-2 rounded border text-body-small">
-                        ⚠️ <strong>Campus Não Especificado:</strong> O campus desta disciplina não estava especificado no portal (Não Informado). Como ela ocorre próxima (&lt; 1h) a outra aula no mesmo dia, verifique se haverá tempo hábil para eventual deslocamento de campus!
+                        ⚠️ <strong>Câmpus não informado:</strong> o Portal não diz onde é esta aula, e há outra no mesmo dia com menos de 1h de intervalo. Confira se dá tempo de se deslocar.
                       </div>
                       <div v-if="fixedSections" class="mt-2 pt-1 border-t text-body-small">
                         💡 <em>Clique nesta disciplina para ver opções de fixar/desafixar turma</em>
@@ -276,7 +287,7 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
                     <v-card class="pa-4 rounded-xl elevation-6">
                       <div class="d-flex align-center justify-space-between mb-2">
                         <span class="text-title-small font-weight-bold">{{ item.course_name }}</span>
-                        <v-chip size="x-small" :color="card.color" variant="tonal">{{ item.campus }}</v-chip>
+                        <CampusChip :campus="item.campus" />
                       </div>
                       <div class="text-body-small mb-1 d-flex align-center justify-space-between">
                         <span><strong>Código:</strong> {{ item.course_code }} | <strong>Turma:</strong> {{ item.section_code }}</span>
@@ -318,13 +329,9 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
 }
 
 .calendar-container {
-  min-width: 760px;
+  min-width: 620px;
   display: flex;
   flex-direction: column;
-}
-
-.calendar-compact {
-  min-width: 620px;
 }
 
 /* Cabeçalho */
@@ -336,7 +343,7 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
 }
 
 .time-axis-header {
-  width: 75px;
+  width: 56px;
   flex-shrink: 0;
   border-right: 1px solid rgba(var(--v-border-color), 0.08);
 }
@@ -344,9 +351,19 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
 .day-header-col {
   flex: 1;
   text-align: center;
-  padding: 14px 6px;
+  padding: 10px 4px;
   color: rgb(var(--v-theme-on-surface));
   border-right: 1px solid rgba(var(--v-border-color), 0.08);
+}
+
+.day-campuses {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  min-height: 18px;
+  margin-top: 4px;
 }
 
 .day-header-col:last-child {
@@ -361,7 +378,7 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
 
 /* Eixo de Tempo */
 .time-axis {
-  width: 75px;
+  width: 56px;
   flex-shrink: 0;
   border-right: 1px solid rgba(var(--v-border-color), 0.08);
   background-color: rgba(var(--v-theme-on-surface), 0.01);
@@ -435,11 +452,6 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
   overflow: hidden;
   box-sizing: border-box;
   border-inline-start: 4px solid currentColor;
-}
-
-.campus-chip {
-  height: 16px;
-  padding: 0 6px;
 }
 
 .class-card:hover {

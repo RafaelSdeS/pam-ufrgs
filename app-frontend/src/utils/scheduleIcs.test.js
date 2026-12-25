@@ -18,10 +18,10 @@ describe('buildScheduleIcs', () => {
     expect(ics.endsWith('\r\nEND:VCALENDAR')).toBe(true)
   })
 
-  it('escapes the text and leaves the campus out of the room', () => {
-    const ics = buildScheduleIcs([lesson('Quarta-feira')], '2027-03-03', '2027-07-10')
+  it('escapes the text and says the campus and the room', () => {
+    const ics = buildScheduleIcs([lesson('Quarta-feira', { campus: 'Vale' })], '2027-03-03', '2027-07-10')
     expect(ics).toContain('SUMMARY:Dados\\, Estruturas\\; e mais (INF01203)')
-    expect(ics).toContain('LOCATION:Sala 101\r\n')
+    expect(ics).toContain('LOCATION:Câmpus do Vale\\, Sala 101\r\n')
   })
 
   it('returns null when no lesson falls in the period', () => {

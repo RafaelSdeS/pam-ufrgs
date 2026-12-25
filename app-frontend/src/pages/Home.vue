@@ -4,6 +4,7 @@ import { dataService } from '../services/dataService'
 import { curriculumService } from '../services/curriculumService'
 import { isPlanStale, semesterLabel } from '../services/planService'
 import { DAY_NAMES, dayIndex, formatRoom, sortItems } from '../utils/schedule'
+import CampusChip from '../components/CampusChip.vue'
 
 const emit = defineEmits(['change-page'])
 
@@ -85,7 +86,7 @@ function getNextStep({ semester, plan, isStale, mySchedule }) {
               <span class="font-weight-bold text-primary text-no-wrap">{{ item.start_time.slice(0, 5) }} às {{ item.end_time.slice(0, 5) }}</span>
               <span>
                 {{ item.course_name }}
-                <span class="text-medium-emphasis">· {{ formatRoom(item.room) || 'Sala a definir' }}{{ item.campus ? `, ${item.campus}` : '' }}</span>
+                <span class="d-flex align-center flex-wrap ga-2 text-medium-emphasis"><CampusChip :campus="item.campus" /> {{ formatRoom(item.room) || 'Sala a definir' }}</span>
               </span>
             </div>
           </template>

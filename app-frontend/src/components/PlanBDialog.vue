@@ -3,7 +3,8 @@
 import { ref } from 'vue'
 import { dataService } from '../services/dataService'
 import { scheduleGeneratorService } from '../services/scheduleGeneratorService'
-import { formatSectionTimes, hasInterCampusConflict, replaceSection, uniqueSections } from '../utils/schedule'
+import { campusDays, formatSectionTimes, hasInterCampusConflict, replaceSection, sectionToItems, uniqueSections } from '../utils/schedule'
+import CampusChip from './CampusChip.vue'
 
 const emit = defineEmits(['replace'])
 
@@ -32,6 +33,7 @@ const describe = (section, items) => ({
   section,
   items,
   times: formatSectionTimes(section),
+  campuses: campusDays(sectionToItems(section, {})),
   capacity: dataService.getSectionCapacity(section),
   tightCampus: hasInterCampusConflict(items)
 })
@@ -83,7 +85,10 @@ function replace(items) {
                     <strong>Turma {{ swap.section.section_code }}</strong> · {{ swap.section.professor_name || 'Professor a definir' }}
                     <span v-if="swap.capacity !== null" class="text-medium-emphasis">· {{ swap.capacity }} vagas</span>
                   </div>
-                  <div class="text-medium-emphasis">{{ swap.times }}</div>
+                  <div class="d-flex align-center flex-wrap ga-2 text-medium-emphasis">
+                    {{ swap.times }}
+                    <CampusChip v-for="{ campus } in swap.campuses" :key="campus" :campus="campus" />
+                  </div>
                   <div v-if="swap.tightCampus" class="text-warning">Menos de 1h para trocar de câmpus.</div>
                 </div>
                 <v-btn color="primary" variant="tonal" size="small" prepend-icon="mdi-swap-horizontal" class="font-weight-bold" @click="replace(swap.items)">

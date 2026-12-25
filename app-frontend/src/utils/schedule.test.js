@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  courseColors, dayIndex, formatDuration, formatRoom, formatSectionTimes, hasCampusWarning, hasInterCampusConflict, hasTimeConflict, layoutSchedule,
+  campusColor, campusDays, courseColors, dayIndex, formatDuration, formatPlace, formatRoom, formatSectionTimes, hasCampusWarning, hasInterCampusConflict, hasTimeConflict, layoutSchedule,
   normalizeDay, replaceSection, scheduleChanges, scheduleStats, sectionToItems, timeToMinutes, withoutSection
 } from './schedule.js'
 import { theme } from '../theme.js'
@@ -121,6 +121,31 @@ describe('hasTimeConflict', () => {
     expect(hasTimeConflict([...a, ...items('INF01203', 'A', ['Segunda-feira', '10:00', '11:00'])])).toBe(true)
     expect(hasTimeConflict([...a, ...items('INF01203', 'A', ['Segunda-feira', '10:10', '11:00'])])).toBe(false)
     expect(hasTimeConflict([...a, ...items('INF01203', 'A', ['Terça-feira', '08:30', '10:10'])])).toBe(false)
+  })
+})
+
+describe('campus', () => {
+  const week = items('ENG10001', 'A',
+    ['Quarta-feira', '08:30', '10:10', 'Sala 2 - Campus: Centro'], ['Segunda-feira', '10:30', '12:10', 'Sala 1 - Campus: Vale'],
+    ['Segunda-feira', '08:30', '10:10', 'Sala 2 - Campus: Centro'], ['Sexta-feira', '08:30', '10:10'])
+
+  it('lists the campuses in the order of the week, each with its days', () => {
+    expect(campusDays(week)).toEqual([
+      { campus: 'Centro', days: ['Segunda-feira', 'Quarta-feira'] },
+      { campus: 'Vale', days: ['Segunda-feira'] },
+      { campus: 'Não Informado', days: ['Sexta-feira'] }
+    ])
+  })
+
+  it('says where a class is, even when the Portal does not', () => {
+    expect(week.map(formatPlace)).toEqual(['Câmpus Centro, Sala 2', 'Câmpus do Vale, Sala 1', 'Câmpus Centro, Sala 2', 'Câmpus não informado'])
+  })
+
+  it('has a color of the theme for every campus', () => {
+    for (const campus of ['Vale', 'Centro', 'Saúde', 'Litoral Norte', 'Não Informado']) {
+      expect(theme.themes.light.colors).toHaveProperty(campusColor(campus))
+    }
+    expect(new Set(['Vale', 'Centro', 'Saúde'].map(campusColor)).size).toBe(3)
   })
 })
 

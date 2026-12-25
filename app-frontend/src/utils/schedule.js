@@ -32,6 +32,28 @@ export function formatRoom(room) {
   return /^campus/i.test(cleaned) ? '' : cleaned
 }
 
+// Verde, azul e roxo, como no PDF (schedulePdf.js). Laranja: outro câmpus ou não informado.
+const CAMPUS_COLORS = { Vale: 'success', Centro: 'info', Saúde: 'course4' }
+
+export function campusColor(campus) {
+  return CAMPUS_COLORS[campus] || 'warning'
+}
+
+// "Câmpus do Vale, Sala 101", para o PDF e o .ics.
+export function formatPlace({ campus, room }) {
+  const known = campus && campus !== UNKNOWN_CAMPUS
+  return [known ? `Câmpus ${campus === 'Vale' ? 'do Vale' : campus}` : 'Câmpus não informado', formatRoom(room)].filter(Boolean).join(', ')
+}
+
+// Os câmpus das aulas, na ordem em que aparecem na semana, e os dias de cada um.
+export function campusDays(items) {
+  const byCampus = new Map()
+  sortItems(items).forEach(({ campus = UNKNOWN_CAMPUS, day_of_week }) => {
+    byCampus.set(campus, (byCampus.get(campus) || new Set()).add(normalizeDay(day_of_week)))
+  })
+  return [...byCampus].map(([campus, days]) => ({ campus, days: [...days] }))
+}
+
 // Serve para turmas e para aulas.
 export function sectionKey({ course_code, section_code }) {
   return `${course_code}_${section_code}`

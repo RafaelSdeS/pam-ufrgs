@@ -1,5 +1,5 @@
 // Arquivo .ics (Google Agenda, Outlook, celular) com uma aula semanal por item da grade.
-import { dayIndex, formatRoom, sectionKey } from './schedule'
+import { dayIndex, formatPlace, sectionKey } from './schedule'
 
 const pad = n => String(n).padStart(2, '0')
 
@@ -37,7 +37,7 @@ export function buildScheduleIcs(items, startDate, endDate) {
       `DTEND:${localDateTime(first, item.end_time)}`,
       `RRULE:FREQ=WEEKLY;UNTIL=${localDateTime(end, '23:59').slice(0, -2)}59`,
       `SUMMARY:${escapeText(`${item.course_name || item.course_code} (${item.course_code})`)}`,
-      ...(formatRoom(item.room) ? [`LOCATION:${escapeText(formatRoom(item.room))}`] : []),
+      `LOCATION:${escapeText(formatPlace(item))}`,
       'END:VEVENT'
     ]
   })

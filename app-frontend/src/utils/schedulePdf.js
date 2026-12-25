@@ -2,7 +2,7 @@
 import { dataService } from '../services/dataService'
 import { curriculumService } from '../services/curriculumService'
 import { escapeHtml, printHtml } from './print'
-import { formatRoom, layoutSchedule, sectionKey, sortItems, timeToMinutes } from './schedule'
+import { formatPlace, layoutSchedule, sectionKey, sortItems, timeToMinutes } from './schedule'
 
 const PALETTES = {
   Centro: { bg: '#e3f2fd', border: '#1976d2', text: '#0d47a1' },
@@ -353,7 +353,6 @@ const hhmm = time => String(time || '').slice(0, 5)
 function classCard(item, top, height, isShort) {
   const palette = PALETTES[item.campus] || OTHER_PALETTE
   const color = `color: ${palette.text} !important;`
-  const room = escapeHtml(formatRoom(item.room))
   const capacity = dataService.getSectionCapacity(item)
   const capacityHtml = capacity !== null ? ` <span style="font-size: 0.9em; opacity: 0.9;">(👥 ${escapeHtml(capacity)} vagas)</span>` : ''
   const classes = ['class-card', isShort && 'short-card', curriculumService.isElectiveItem(item) && 'elective-hatched'].filter(Boolean).join(' ')
@@ -361,7 +360,7 @@ function classCard(item, top, height, isShort) {
     <div class="${classes}" style="top: ${top}px; height: ${height}px; background-color: ${palette.bg} !important; border-left: 4px solid ${palette.border} !important; ${color}">
       <div class="class-card-title" style="${color}">${escapeHtml(item.course_name || item.course_code)}</div>
       <div class="class-card-details turma-details" style="${color} opacity: 0.95;"><strong>Turma:</strong> ${escapeHtml(item.section_code)}${capacityHtml}</div>
-      ${room ? `<div class="class-card-details location-details" style="${color} opacity: 0.9;">📍 ${room}</div>` : ''}
+      <div class="class-card-details location-details" style="${color}">📍 <strong>${escapeHtml(formatPlace(item))}</strong></div>
       ${item.professor_name ? `<div class="class-card-details professor-details" style="${color} opacity: 0.85;"><strong>Prof:</strong> ${escapeHtml(item.professor_name)}</div>` : ''}
     </div>`
 }
@@ -433,10 +432,8 @@ function summaryRows(items) {
   return keys.map(key => {
     const sectionItems = sorted.filter(item => sectionKey(item) === key)
     const [item] = sectionItems
-    const times = sectionItems.map(s => {
-      const room = escapeHtml(formatRoom(s.room))
-      return `${escapeHtml(s.day_of_week)} das ${hhmm(s.start_time)} às ${hhmm(s.end_time)}${room ? ` (${room})` : ''}`
-    }).join('<br>')
+    const times = sectionItems.map(s =>
+      `${escapeHtml(s.day_of_week)} das ${hhmm(s.start_time)} às ${hhmm(s.end_time)} (${escapeHtml(formatPlace(s))})`).join('<br>')
     const observation = dataService.getItemObservation(item)
     return `
       <tr>
@@ -484,7 +481,7 @@ export function buildScheduleHtml(items) {
               <th>Código</th>
               <th>Turma</th>
               <th>Professor</th>
-              <th>Horários e Salas</th>
+              <th>Horários e Locais</th>
               <th>Observações</th>
             </tr>
           </thead>

@@ -5,7 +5,8 @@ import { curriculumService } from '../services/curriculumService'
 import { scheduleGeneratorService } from '../services/scheduleGeneratorService'
 import { matchCourse } from '../utils/searchUtils'
 import { pendingRequirements } from '../utils/requirements'
-import { formatSectionTimes } from '../utils/schedule'
+import { campusDays, formatSectionTimes, sectionToItems } from '../utils/schedule'
+import CampusChip from './CampusChip.vue'
 
 defineProps({ savedGrade: Boolean })
 const emit = defineEmits(['add-section'])
@@ -222,9 +223,10 @@ defineExpose({
                         (Prof. {{ section.professor_name || 'A definir' }})
                       </span>
                     </div>
-                    <div class="text-body-small text-primary font-weight-medium d-flex align-center ga-1 mt-1">
+                    <div class="text-body-small text-primary font-weight-medium d-flex align-center flex-wrap ga-1 mt-1">
                       <v-icon icon="mdi-clock-outline" size="small"></v-icon>
                       {{ formatSectionTimes(section) }}
+                      <CampusChip v-for="{ campus } in campusDays(sectionToItems(section, {}))" :key="campus" :campus="campus" class="ml-1" />
                     </div>
                     <div v-if="section.observacao || dataService.getSectionObservation(course.code, section.section_code)" class="text-body-small text-warning font-weight-medium d-flex align-start ga-1 mt-1" style="white-space: pre-line;">
                       <v-icon icon="mdi-information-outline" size="small" class="mr-1 mt-1"></v-icon>
