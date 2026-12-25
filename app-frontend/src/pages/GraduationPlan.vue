@@ -3,16 +3,15 @@ import { ref, computed, onMounted, watch, reactive } from 'vue'
 import { dataService } from '../services/dataService'
 import { curriculumService } from '../services/curriculumService'
 import { showSnackbar } from '../composables/useSnackbar'
-import { escapeHtml, printHtml } from '../utils/print'
-import { formatRoom, sortItems } from '../utils/schedule'
+import { printPlan } from '../utils/planPdf'
 import { predictionService } from '../services/predictionService'
-import { completeElectives, completionMessage, getElectiveCandidates, getProgressAt, getSemesterCards, makeScheduleCheck } from '../services/planService'
+import { completeElectives, completionMessage, getElectiveCandidates, getProgressAt, getSemesterCards, makeScheduleCheck, sumPlanCredits } from '../services/planService'
 import { scheduleGeneratorService } from '../services/scheduleGeneratorService'
 import { pendingRequirements } from '../utils/requirements'
-import { matchCourse } from '../utils/searchUtils'
 import { getCourseDifficulty, getDifficultyLabel, getDifficultyColor } from '../data/courseDifficulty'
 import { getCourseCampus } from '../data/courseCampus'
-import { parsePlano, ICON_BY_CATEGORY } from '../utils/planoParser'
+import ElectivePickerDialog from '../components/ElectivePickerDialog.vue'
+import SyllabusDialog from '../components/SyllabusDialog.vue'
 import GeneratedSchedule from './GeneratedSchedule.vue'
 
 const emit = defineEmits(['change-page'])
@@ -65,28 +64,19 @@ const unscheduledDetails = computed(() => unscheduled.value.map(s => ({
 
 const pickerOpen = ref(false)
 const pickerTarget = ref(null) // { semIndex, subjectIndex }
-const pickerSearch = ref('')
-const pickerCreditsFilter = ref('all')
 
-const pickerCandidates = computed(() => {
-  if (!pickerTarget.value) return []
-  return getElectiveCandidates(semesters.value, pickerTarget.value.semIndex, selectedCourse.value).filter(c =>
-    (pickerCreditsFilter.value === 'all' || c.credits === Number(pickerCreditsFilter.value)) &&
-    (!pickerSearch.value.trim() || matchCourse(c, pickerSearch.value)))
-})
+const pickerCandidates = computed(() => pickerOpen.value
+  ? getElectiveCandidates(semesters.value, pickerTarget.value.semIndex, selectedCourse.value)
+  : [])
 
 function openPicker(semIndex, subjectIndex) {
   pickerTarget.value = { semIndex, subjectIndex }
-  pickerSearch.value = ''
-  pickerCreditsFilter.value = 'all'
   pickerOpen.value = true
 }
 
 function selectElective(course) {
   const { semIndex, subjectIndex } = pickerTarget.value
-  const next = semesters.value.map(sem => [...sem])
-  next[semIndex][subjectIndex] = course.code
-  semesters.value = next
+  semesters.value[semIndex][subjectIndex] = course.code
   persist()
   clearScheduleChecks()
   pickerOpen.value = false
@@ -257,12 +247,7 @@ watch(selectedCourse, loadOrGenerate)
 
 const semesterCards = computed(() => getSemesterCards(semesters.value, selectedCourse.value))
 
-const totalMandatoryRemaining = computed(() => semesterCards.value.reduce(
-  (sum, sem) => sum + sem.subjects.filter(s => !s.isElective).reduce((a, s) => a + (s.credits || 0), 0), 0
-))
-const totalElectiveRemaining = computed(() => semesterCards.value.reduce(
-  (sum, sem) => sum + sem.subjects.filter(s => s.isElective).reduce((a, s) => a + (s.credits || 0), 0), 0
-))
+const planCredits = computed(() => sumPlanCredits(semesterCards.value))
 
 // Percorre o plano em ordem, acumulando o que já teria sido "concluído" até cada semestre,
 // e sinaliza disciplinas que não estariam disponíveis ali - útil depois de mover algo manualmente.
@@ -274,246 +259,24 @@ const violationSet = computed(() => new Set(semesters.value.flatMap((codes, semI
 })))
 
 function saveCurrentPlan() {
-  const saved = dataService.getSavedGraduationPlans()
-  const name = `Previsão (${semesterCards.value.length} semestres) - ${new Date().toLocaleDateString('pt-BR')}`
-  saved.push({
+  const name = `Previsão (${semesters.value.length} semestres) - ${new Date().toLocaleDateString('pt-BR')}`
+  dataService.saveSavedGraduationPlans([...dataService.getSavedGraduationPlans(), {
     id: Date.now() + Math.random(),
     name,
     createdAt: new Date().toISOString(),
-    courseCode: selectedCourse.value,
-    semesters: JSON.parse(JSON.stringify(semesters.value)),
-    creditLimit: creditLimit.value,
-    semesterCreditLimits: JSON.parse(JSON.stringify(semesterCreditLimits.value)),
+    ...currentPlan.value,
     preferenceTags: { ...planPrefs }
-  })
-  dataService.saveSavedGraduationPlans(saved)
+  }])
   showSnackbar(`Previsão "${name}" salva com sucesso em 'Previsões Salvas'!`, 'success')
 }
 
-function exportToPDF() {
-  const courseLabel = selectedCourse.value === 'ECP' ? 'Engenharia de Computação' : 'Ciência da Computação'
-  const exportDate = new Date().toLocaleDateString('pt-BR', { year: 'numeric', month: 'long', day: 'numeric' })
-
-  const semestersHtml = semesterCards.value.map(sem => {
-    const hardSubjects = sem.subjects.filter(s => !s.isPlaceholder && (getCourseDifficulty(s.code) === 'dificil')).length
-    const mediumSubjects = sem.subjects.filter(s => !s.isPlaceholder && (getCourseDifficulty(s.code) === 'medio')).length
-
-    return `
-      <div class="semester-block">
-        <div class="semester-header">
-          <div class="semester-number">${sem.index + 1}º Semestre</div>
-          <div class="semester-info">
-            <span class="credits-badge">${sem.totalCredits}/${effectiveLimit(sem.index)} cr</span>
-            ${hardSubjects > 0 ? `<span class="difficulty-badge hard">${hardSubjects} difícil</span>` : ''}
-            ${mediumSubjects > 0 ? `<span class="difficulty-badge medium">${mediumSubjects} médio</span>` : ''}
-          </div>
-        </div>
-        <table class="summary-table">
-          <thead>
-            <tr>
-              <th class="col-code">Código</th>
-              <th class="col-name">Disciplina</th>
-              <th class="col-credits">Cr</th>
-              <th class="col-difficulty">Dif.</th>
-              <th class="col-campus">Campus</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${sem.subjects.map(s => `
-              <tr>
-                <td class="col-code">${s.isPlaceholder ? '—' : escapeHtml(s.code)}</td>
-                <td class="col-name">${escapeHtml(s.name)}</td>
-                <td class="col-credits">${s.credits}</td>
-                <td class="col-difficulty">${s.isPlaceholder ? '—' : escapeHtml(getDifficultyLabel(getCourseDifficulty(s.code))).charAt(0)}</td>
-                <td class="col-campus">${s.isPlaceholder ? '—' : (getCourseCampus(s.code) || '—')}</td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-    `
-  }).join('')
-
-  const htmlContent = `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="utf-8">
-      <title>Previsão de Formatura - ${courseLabel}</title>
-      <style>
-        @page { size: A4 portrait; margin: 10mm; }
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
-          font-family: 'Segoe UI', 'Roboto', 'Helvetica', 'Arial', sans-serif;
-          color: #1a1a1a;
-          background-color: #fff;
-          -webkit-print-color-adjust: exact;
-          print-color-adjust: exact;
-          line-height: 1.4;
-        }
-        .header-container {
-          border-bottom: 3px solid #1976d2;
-          padding-bottom: 10px;
-          margin-bottom: 16px;
-        }
-        .header-title {
-          font-size: 22px;
-          font-weight: 700;
-          color: #1976d2;
-          margin-bottom: 2px;
-        }
-        .header-subtitle {
-          font-size: 12px;
-          color: #666;
-          margin-bottom: 4px;
-        }
-        .header-date {
-          font-size: 10px;
-          color: #999;
-        }
-        .print-btn {
-          padding: 8px 16px;
-          background-color: #1976d2;
-          color: #fff;
-          border: none;
-          border-radius: 4px;
-          font-weight: 600;
-          cursor: pointer;
-          font-size: 12px;
-        }
-        .semester-block {
-          break-inside: avoid;
-          margin-bottom: 14px;
-          page-break-inside: avoid;
-        }
-        .semester-header {
-          background-color: #f5f5f5;
-          border-left: 4px solid #1976d2;
-          padding: 8px 10px;
-          margin-bottom: 6px;
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-        }
-        .semester-number {
-          font-size: 13px;
-          font-weight: 700;
-          color: #1976d2;
-        }
-        .semester-info {
-          display: flex;
-          gap: 6px;
-          flex-wrap: wrap;
-          justify-content: flex-end;
-        }
-        .credits-badge {
-          background-color: #e3f2fd;
-          color: #0d47a1;
-          padding: 2px 6px;
-          border-radius: 3px;
-          font-size: 10px;
-          font-weight: 600;
-        }
-        .difficulty-badge {
-          padding: 2px 6px;
-          border-radius: 3px;
-          font-size: 9px;
-          font-weight: 600;
-        }
-        .difficulty-badge.hard {
-          background-color: #ffebee;
-          color: #c62828;
-        }
-        .difficulty-badge.medium {
-          background-color: #fff3e0;
-          color: #e65100;
-        }
-        .summary-table {
-          width: 100%;
-          border-collapse: collapse;
-          font-size: 10px;
-        }
-        .summary-table thead tr {
-          background-color: #f9f9f9;
-          border-bottom: 2px solid #ddd;
-        }
-        .summary-table th {
-          padding: 6px 5px;
-          text-align: left;
-          font-weight: 600;
-          color: #333;
-          border-right: 1px solid #eee;
-        }
-        .summary-table th:last-child {
-          border-right: none;
-        }
-        .summary-table tbody tr {
-          border-bottom: 1px solid #f0f0f0;
-        }
-        .summary-table tbody tr:nth-child(odd) {
-          background-color: #fafafa;
-        }
-        .summary-table td {
-          padding: 5px;
-          border-right: 1px solid #eee;
-        }
-        .summary-table td:last-child {
-          border-right: none;
-        }
-        .col-code { width: 10%; font-weight: 600; }
-        .col-name { width: 50%; }
-        .col-credits { width: 6%; text-align: center; }
-        .col-difficulty { width: 8%; text-align: center; }
-        .col-campus { width: 18%; text-align: center; }
-        .summary-section {
-          background-color: #f5f5f5;
-          border: 1px solid #ddd;
-          border-radius: 4px;
-          padding: 10px;
-          margin-top: 12px;
-          font-size: 10px;
-          line-height: 1.6;
-        }
-        .summary-section strong {
-          color: #1976d2;
-          display: block;
-          margin-bottom: 4px;
-        }
-        .summary-item {
-          margin-bottom: 3px;
-          padding-left: 10px;
-        }
-        @media print {
-          body { padding: 0; }
-          .no-print { display: none !important; }
-        }
-      </style>
-    </head>
-    <body>
-      <div class="header-container">
-        <div class="header-title">Previsão de Formatura</div>
-        <div class="header-subtitle">${courseLabel}</div>
-        <div class="header-date">Gerado em ${exportDate}</div>
-      </div>
-
-      ${semestersHtml}
-
-      <div class="summary-section">
-        <strong>Resumo da Previsão</strong>
-        <div class="summary-item"><strong>Semestres restantes:</strong> ${semesterCards.value.length}</div>
-        <div class="summary-item"><strong>Créditos obrigatórios:</strong> ${totalMandatoryRemaining.value} cr</div>
-        <div class="summary-item"><strong>Créditos eletivos:</strong> ${totalElectiveRemaining.value} cr</div>
-        <div class="summary-item"><strong>Atividades complementares:</strong> ${graduationRequirements.value.complementary} cr (não aparecem nos semestres)</div>
-        <div class="summary-item" style="margin-top: 6px; font-size: 9px; color: #666;">
-          <em>Nota: Verifique sempre a disponibilidade de turmas no Portal do Aluno antes de se matricular. Esta previsão é baseada na oferta atual e pode sofrer alterações.</em>
-        </div>
-      </div>
-    </body>
-    </html>
-  `
-
-  printHtml(htmlContent)
-}
+// No formato de Previsões Salvas, que é também o do PDF.
+const currentPlan = computed(() => ({
+  courseCode: selectedCourse.value,
+  semesters: semesters.value,
+  creditLimit: creditLimit.value,
+  semesterCreditLimits: semesterCreditLimits.value
+}))
 
 function moveCourse(fromIndex, subjectIndex, direction) {
   const code = semesters.value[fromIndex][subjectIndex]
@@ -525,7 +288,7 @@ function moveCourse(fromIndex, subjectIndex, direction) {
   next[targetIndex].push(code)
 
   // Semestres vazios são removidos abaixo, o que desloca os índices dos seguintes -
-  // remapeia os limites customizados para acompanhar seus semestres.
+  // remapeia os limites customizados e as fixadas para acompanhar seus semestres.
   const keptIndices = []
   next.forEach((sem, i) => { if (sem.length > 0) keptIndices.push(i) })
   const remappedLimits = {}
@@ -537,6 +300,9 @@ function moveCourse(fromIndex, subjectIndex, direction) {
   semesterCreditLimits.value = remappedLimits
 
   semesters.value = next.filter(sem => sem.length > 0)
+  frozenCourses.value = Object.fromEntries(Object.keys(frozenCourses.value)
+    .map(frozen => [frozen, semesters.value.findIndex(sem => sem.includes(frozen))])
+    .filter(([, index]) => index >= 0))
   persist()
   checkStale()
   clearScheduleChecks()
@@ -558,12 +324,14 @@ function applyLimitDialog() {
   limitDialogOpen.value = false
 }
 
-const planoDialogOpen = ref(false)
-const planoSubject = ref(null)
-const planoText = ref('')
-const planoLoading = ref(false)
-const planoError = ref(false)
-const planoSections = computed(() => parsePlano(planoText.value))
+const syllabusOpen = ref(false)
+const syllabusSubject = ref(null)
+
+function openSyllabus(subject) {
+  if (subject.isPlaceholder) return
+  syllabusSubject.value = subject
+  syllabusOpen.value = true
+}
 
 const schedulePreviewOpen = ref(false)
 
@@ -574,40 +342,6 @@ const schedulePreviewOpen = ref(false)
 watch(schedulePreviewOpen, (newVal) => {
   if (!newVal) dataService.restoreDesiredCoursesBackup()
 })
-
-const planoTurmas = computed(() => {
-  if (!planoSubject.value) return []
-  const code = planoSubject.value.code
-  return dataService.getTurmas()
-    .filter(t => (t.course_code || t.course_id) === code)
-    .map(t => ({
-      section_code: t.section_code,
-      professor_name: (t.professor_name || '').trim() || (Array.isArray(t.ministrantes) ? t.ministrantes.join(', ') : ''),
-      schedules: sortItems(t.schedules).map(s => ({ ...s, room: formatRoom(s.room) }))
-    }))
-    .sort((a, b) => (a.section_code || '').localeCompare(b.section_code || ''))
-})
-
-async function openPlano(subj) {
-  if (!subj || subj.isPlaceholder) return
-  planoSubject.value = subj
-  planoDialogOpen.value = true
-  planoText.value = ''
-  planoError.value = false
-  planoLoading.value = true
-  try {
-    const res = await fetch(`${import.meta.env.BASE_URL}planos_ensino/${encodeURIComponent(subj.code.toUpperCase())}.txt`)
-    // Servidores com fallback de SPA (ex.: dev server do Vite) respondem 200 com o
-    // próprio index.html para rotas inexistentes - checar o content-type evita exibir isso.
-    const contentType = res.headers.get('content-type') || ''
-    if (!res.ok || !contentType.includes('text/plain')) throw new Error('plano indisponível')
-    planoText.value = await res.text()
-  } catch (e) {
-    planoError.value = true
-  } finally {
-    planoLoading.value = false
-  }
-}
 
 function openSchedulePreview(sem) {
   // getDesiredCourses/saveDesiredCourses guardam objetos de disciplina completos (ver
@@ -696,7 +430,7 @@ function openSchedulePreview(sem) {
             class="rounded-lg font-weight-bold"
             prepend-icon="mdi-file-pdf-box"
             :disabled="!semesterCards.length"
-            @click="exportToPDF"
+            @click="printPlan(currentPlan)"
           >
             Exportar PDF
           </v-btn>
@@ -820,7 +554,7 @@ function openSchedulePreview(sem) {
               class="flex-grow-1 px-1"
               :class="{ 'cursor-pointer': !subj.isPlaceholder }"
               :title="subj.isPlaceholder ? '' : 'Ver plano de ensino'"
-              @click="openPlano(subj)"
+              @click="openSyllabus(subj)"
             >
               <div class="text-body-2 font-weight-bold d-flex align-center ga-1">
                 <span v-if="subj.isPlaceholder" class="text-medium-emphasis font-italic">Eletiva</span>
@@ -926,54 +660,7 @@ function openSchedulePreview(sem) {
       </v-card>
     </div>
 
-    <v-dialog v-model="pickerOpen" max-width="700" scrollable>
-      <v-card class="rounded-xl">
-        <v-card-title class="d-flex align-center justify-space-between pa-4">
-          <span class="text-h6 font-weight-bold">Escolher Eletiva</span>
-          <v-btn icon="mdi-close" aria-label="Fechar" variant="text" @click="pickerOpen = false"></v-btn>
-        </v-card-title>
-        <v-card-text class="pa-4 pt-0">
-          <v-text-field
-            v-model="pickerSearch"
-            placeholder="Buscar eletiva pelo nome ou código..."
-            variant="outlined"
-            prepend-inner-icon="mdi-magnify"
-            clearable
-            density="comfortable"
-            hide-details
-            class="mb-3"
-          ></v-text-field>
-          <v-chip-group v-model="pickerCreditsFilter" mandatory class="mb-3">
-            <v-chip value="all" color="primary" variant="elevated" class="font-weight-bold">Todas</v-chip>
-            <v-chip value="2" color="primary" variant="tonal">2 Créditos</v-chip>
-            <v-chip value="4" color="primary" variant="tonal">4 Créditos</v-chip>
-            <v-chip value="6" color="primary" variant="tonal">6 Créditos</v-chip>
-            <v-chip value="8" color="primary" variant="tonal">8 Créditos</v-chip>
-          </v-chip-group>
-          <div v-if="pickerCandidates.length === 0" class="py-8 text-center text-medium-emphasis">
-            Nenhuma eletiva disponível encontrada para este semestre (pré-requisitos, créditos mínimos ou filtros).
-          </div>
-          <v-list v-else density="comfortable">
-            <v-list-item
-              v-for="c in pickerCandidates"
-              :key="c.code"
-              class="rounded-lg mb-1 border-thin"
-              @click="selectElective(c)"
-            >
-              <v-list-item-title class="font-weight-bold">{{ c.code }} - {{ c.name }}</v-list-item-title>
-              <template v-slot:append>
-                <div class="d-flex ga-1">
-                  <v-chip size="small" :color="getDifficultyColor(getCourseDifficulty(c.code))" variant="tonal" class="font-weight-bold">
-                    {{ getDifficultyLabel(getCourseDifficulty(c.code)) }}
-                  </v-chip>
-                  <v-chip size="small" color="secondary" variant="tonal" class="font-weight-bold">{{ c.credits }}cr</v-chip>
-                </div>
-              </template>
-            </v-list-item>
-          </v-list>
-        </v-card-text>
-      </v-card>
-    </v-dialog>
+    <ElectivePickerDialog v-model="pickerOpen" :candidates="pickerCandidates" @select="selectElective" />
 
     <v-dialog v-model="limitDialogOpen" max-width="420">
       <v-card class="rounded-xl">
@@ -1005,66 +692,10 @@ function openSchedulePreview(sem) {
       </v-card>
     </v-dialog>
 
-    <v-dialog v-model="planoDialogOpen" max-width="700" scrollable>
-      <v-card class="rounded-xl">
-        <v-card-title class="d-flex align-center justify-space-between pa-4 border-bottom">
-          <div>
-            <div class="text-h6 font-weight-bold">{{ planoSubject?.code }}</div>
-            <div class="text-caption text-medium-emphasis">{{ planoSubject?.name }}</div>
-          </div>
-          <v-btn icon="mdi-close" aria-label="Fechar" variant="text" @click="planoDialogOpen = false"></v-btn>
-        </v-card-title>
-        <v-card-text class="pa-4">
-          <div v-if="planoTurmas.length" class="plano-section mb-5">
-            <div class="d-flex align-center ga-2 mb-2">
-              <v-icon icon="mdi-calendar-clock-outline" color="primary" size="20"></v-icon>
-              <span class="text-subtitle-1 font-weight-bold">Turmas e Horários</span>
-            </div>
-            <v-divider class="mb-3"></v-divider>
-            <div
-              v-for="turma in planoTurmas"
-              :key="turma.section_code"
-              class="mb-3"
-            >
-              <div class="text-body-2">
-                <strong>Turma {{ turma.section_code }}</strong>
-                <span v-if="turma.professor_name"> — {{ turma.professor_name }}</span>
-              </div>
-              <div v-if="turma.schedules.length" class="text-body-2 text-medium-emphasis">
-                <div v-for="(s, i) in turma.schedules" :key="i">
-                  {{ s.day_of_week }}: {{ s.start_time?.slice(0, 5) }} às {{ s.end_time?.slice(0, 5) }}{{ s.room ? ` — ${s.room}` : '' }}
-                </div>
-              </div>
-            </div>
-          </div>
-          <div v-if="planoLoading" class="d-flex justify-center py-8">
-            <v-progress-circular indeterminate color="primary"></v-progress-circular>
-          </div>
-          <div v-else-if="planoError" class="text-center text-medium-emphasis py-8">
-            <v-icon icon="mdi-file-document-remove-outline" size="48" class="mb-2"></v-icon>
-            <div>Plano de ensino ainda não disponível para esta disciplina.</div>
-          </div>
-          <div v-else>
-            <div
-              v-for="(section, idx) in planoSections"
-              :key="idx"
-              class="plano-section"
-              :class="{ 'mt-5': idx > 0 }"
-            >
-              <div class="d-flex align-center ga-2 mb-2">
-                <v-icon :icon="ICON_BY_CATEGORY[section.category] || ICON_BY_CATEGORY.generic" color="primary" size="20"></v-icon>
-                <span class="text-subtitle-1 font-weight-bold">{{ section.title }}</span>
-              </div>
-              <v-divider class="mb-3"></v-divider>
-              <pre class="plano-text">{{ section.text }}</pre>
-            </div>
-          </div>
-        </v-card-text>
-      </v-card>
-    </v-dialog>
+    <SyllabusDialog v-model="syllabusOpen" :subject="syllabusSubject" />
 
     <div v-if="semesterCards.length" class="mt-4 text-body-1">
-      <strong>Resumo:</strong> {{ semesterCards.length }} semestre(s) restante(s), {{ totalMandatoryRemaining }} crédito(s) obrigatório(s) + {{ totalElectiveRemaining }} crédito(s) eletivo(s) no total.
+      <strong>Resumo:</strong> {{ semesterCards.length }} semestre(s) restante(s), {{ planCredits.mandatory }} crédito(s) obrigatório(s) + {{ planCredits.elective }} crédito(s) eletivo(s) no total.
       <div class="text-caption text-medium-emphasis mt-1">
         Além disso, o currículo exige {{ graduationRequirements.complementary }} créditos de atividades complementares, que não ocupam horário de aula e por isso não aparecem nos semestres acima.
       </div>
@@ -1118,12 +749,5 @@ function openSchedulePreview(sem) {
 }
 .border-thin {
   border: 1px solid rgba(var(--v-border-color), 0.08) !important;
-}
-.plano-text {
-  white-space: pre-wrap;
-  font-family: inherit;
-  font-size: 0.875rem;
-  line-height: 1.6;
-  margin: 0;
 }
 </style>

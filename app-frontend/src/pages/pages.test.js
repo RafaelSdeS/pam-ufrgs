@@ -20,6 +20,7 @@ const { dataService } = await import('../services/dataService.js')
 const { curriculumService } = await import('../services/curriculumService.js')
 const { sectionToItems } = await import('../utils/schedule.js')
 const { buildScheduleHtml } = await import('../utils/schedulePdf.js')
+const { buildPlanHtml } = await import('../utils/planPdf.js')
 const { default: ScheduleCalendar } = await import('../components/ScheduleCalendar.vue')
 const pages = import.meta.glob('./*.vue', { import: 'default' })
 const sources = import.meta.glob('../**/*.vue', { query: '?raw', import: 'default' })
@@ -98,5 +99,20 @@ describe('buildScheduleHtml', () => {
     const html = buildScheduleHtml([{ ...item, course_name: '<img src=x>', professor_name: '<b>' }])
     expect(html).not.toContain('<img')
     expect(html).not.toContain('<b>')
+  })
+})
+
+describe('buildPlanHtml', () => {
+  it('has one block per semester, its own credit limit and the totals', () => {
+    const html = buildPlanHtml({
+      name: '<b>Plano</b>', courseCode: 'ECP', creditLimit: 24, semesterCreditLimits: { 1: 16 },
+      semesters: [['INF01202', 'ELETIVA-4'], ['MAT01353']]
+    })
+    expect(html.match(/semester-block">/g)).toHaveLength(2)
+    expect(html).toContain('10/24 cr')
+    expect(html).toContain('6/16 cr')
+    expect(html).toContain('</strong> 12 cr')
+    expect(html).toContain('&lt;b&gt;Plano')
+    expect(html).not.toMatch(/undefined|NaN/)
   })
 })

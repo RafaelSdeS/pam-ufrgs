@@ -51,11 +51,16 @@ const replaceUserData = (entries) => {
   entries.forEach(([k, v]) => localStorage.setItem(k, v))
 }
 
+// Preferência de professor ou bloqueio de horário com todos os campos preenchidos.
+const isCompleteRestriction = (r) => r.restriction_type === 'professor_preference'
+  ? Boolean(r.course_id && r.preferred_professor)
+  : Boolean(r.dia || r.day_of_week) && [r.horario_inicio || r.start_time, r.horario_fim || r.end_time].every(time => /\d/.test(time))
+
 export const dataService = {
   // Vem sempre dos dados importados, nunca do localStorage: um semestre salvo no navegador
   // prenderia quem já usou o app nas turmas antigas depois da virada.
   getCurrentSemester() {
-    return LATEST_SEMESTER[(curriculumService.getSelectedCourse() || 'CIC').toLowerCase()]
+    return LATEST_SEMESTER[this._courseKey()]
   },
 
   exportUserData() {
@@ -89,6 +94,26 @@ export const dataService = {
     replaceUserData([])
   },
 
+  // Lê uma lista ou um objeto; devolve `fallback` se não houver nada ou se estiver corrompido.
+  _readJson(baseKey, fallback, courseCode = null) {
+    try {
+      const value = JSON.parse(this._getItemScoped(baseKey, courseCode))
+      const isSameType = value && typeof value === 'object' && Array.isArray(value) === Array.isArray(fallback)
+      return isSameType ? value : fallback
+    } catch {
+      return fallback
+    }
+  },
+
+  _writeJson(baseKey, value) {
+    this._setItemScoped(baseKey, JSON.stringify(value))
+  },
+
+  // Chave do curso em academic_data.json.
+  _courseKey(courseCode) {
+    return (courseCode || curriculumService.getSelectedCourse()).toLowerCase()
+  },
+
   _getScopedKey(baseKey, courseCode = null) {
     const code = (courseCode || curriculumService.getSelectedCourse() || 'CIC').toUpperCase()
     return `${baseKey}_${code}`
@@ -117,16 +142,9 @@ export const dataService = {
     const scopedKey = this._getScopedKey(baseKey, courseCode)
     localStorage.removeItem(scopedKey)
   },
+
   getCoursesMap(courseCode = null) {
-    const selected = (courseCode || curriculumService.getSelectedCourse() || 'CIC').toLowerCase()
-    if (!academicData.courses) return {}
-    if (academicData.courses[selected]) {
-      return academicData.courses[selected]
-    }
-    if (academicData.courses[selected.toUpperCase()]) {
-      return academicData.courses[selected.toUpperCase()]
-    }
-    return academicData.courses || {}
+    return academicData.courses[this._courseKey(courseCode)]
   },
 
   getAllCourses(courseCode = null) {
@@ -170,30 +188,12 @@ export const dataService = {
   },
 
   getTurmas(courseCode = null) {
-    const selected = (courseCode || curriculumService.getSelectedCourse() || 'CIC').toLowerCase()
-    let list = []
-    if (academicData.turmas && !Array.isArray(academicData.turmas)) {
-      list = academicData.turmas[selected] || academicData.turmas[selected.toUpperCase()] || []
-    } else {
-      list = academicData.turmas || []
-    }
-    const customStr = this._getItemScoped(STORAGE_KEYS.CUSTOM_TURMAS, courseCode)
-    if (customStr) {
-      try {
-        const parsed = JSON.parse(customStr)
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          const customSemesters = new Set(parsed.map(t => t.semester))
-          const remainingDefault = list.filter(t => !customSemesters.has(t.semester))
-          list = [...parsed, ...remainingDefault]
-        }
-      } catch (e) {
-        console.warn('Invalid custom turmas in localStorage:', e)
-      }
-    }
-    return list.map(t => ({
-      ...t,
-      schedules: Array.isArray(t.schedules) ? t.schedules : []
-    }))
+    const official = academicData.turmas[this._courseKey(courseCode)]
+    // Turmas enviadas pelo usuário substituem as oficiais do mesmo semestre.
+    const custom = this._readJson(STORAGE_KEYS.CUSTOM_TURMAS, [], courseCode)
+    const customSemesters = new Set(custom.map(t => t.semester))
+    return [...custom, ...official.filter(t => !customSemesters.has(t.semester))]
+      .map(t => ({ ...t, schedules: Array.isArray(t.schedules) ? t.schedules : [] }))
   },
 
   // Turmas do semestre atual abertas para o curso.
@@ -211,52 +211,17 @@ export const dataService = {
     return new Set(this.getOfferedTurmas(other).map(t => t.course_code).filter(code => !own.has(code)))
   },
 
-  getTurmasSourceInfo(courseCode = null) {
-    const selectedCode = courseCode || curriculumService.getSelectedCourse() || 'CIC'
+  getTurmasSourceInfo(courseCode = curriculumService.getSelectedCourse()) {
     // Upload de um semestre que já passou não é mais o que está em uso (ver getTurmas).
-    let isCustom = false
-    try {
-      isCustom = JSON.parse(this._getItemScoped(STORAGE_KEYS.CUSTOM_TURMAS, selectedCode) || '[]')
-        .some(t => t.semester === this.getCurrentSemester())
-    } catch (e) {
-      // JSON inválido: getTurmas também ignora e usa as turmas oficiais
-    }
+    const semester = this.getCurrentSemester()
+    const isCustom = this._readJson(STORAGE_KEYS.CUSTOM_TURMAS, [], courseCode).some(t => t.semester === semester)
     if (isCustom) {
-      return {
-        isCustom: true,
-        date: 'Arquivo carregado pelo usuário',
-        label: 'Arquivo carregado pelo usuário',
-        courseCode: selectedCode
-      }
+      const label = 'Arquivo carregado pelo usuário'
+      return { isCustom, courseCode, date: label, label }
     }
-    let rawDate = null
-    if (academicData.last_updated_by_curriculum && typeof academicData.last_updated_by_curriculum === 'object') {
-      rawDate = academicData.last_updated_by_curriculum[selectedCode] ||
-                academicData.last_updated_by_curriculum['CIC'] ||
-                academicData.last_updated_by_curriculum['ECP'] ||
-                academicData.last_updated_by_curriculum['GERAL']
-    }
-    if (!rawDate && typeof academicData.last_updated === 'object' && academicData.last_updated !== null) {
-      rawDate = academicData.last_updated[selectedCode] || academicData.last_updated['CIC'] || Object.values(academicData.last_updated)[0]
-    }
-    if (!rawDate) {
-      rawDate = academicData.last_updated || this.getCurrentSemester()
-    }
-    if (typeof rawDate === 'string') {
-      if (/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}/.test(rawDate)) {
-        const parts = rawDate.split(' ')
-        const dateParts = parts[0].split('-')
-        rawDate = `${dateParts[2]}/${dateParts[1]}/${dateParts[0]} às ${parts[1]}`
-      } else {
-        rawDate = rawDate.replace(/\s*-\s*(\d{1,2}:\d{2})/, ' às $1')
-      }
-    }
-    return {
-      isCustom: false,
-      date: rawDate,
-      courseCode: selectedCode,
-      label: `Turmas aferidas pelo host da página (${selectedCode} - ${rawDate})`
-    }
+    // "27/07/26 - 06:52", como aparece no portal
+    const date = (academicData.last_updated_by_curriculum[courseCode] || academicData.last_updated).replace(/\s*-\s*(\d{1,2}:\d{2})/, ' às $1')
+    return { isCustom, courseCode, date, label: `Turmas aferidas pelo host da página (${courseCode} - ${date})` }
   },
 
   getCourseObservation(courseCode, semester = null) {
@@ -332,110 +297,20 @@ export const dataService = {
   },
 
   saveCustomTurmas(turmasArray) {
-    this._setItemScoped(STORAGE_KEYS.CUSTOM_TURMAS, JSON.stringify(turmasArray))
+    this._writeJson(STORAGE_KEYS.CUSTOM_TURMAS, turmasArray)
   },
 
   resetToOfficialTurmas() {
     this._removeItemScoped(STORAGE_KEYS.CUSTOM_TURMAS)
   },
 
-  parseTurmasHtml(htmlText) {
-    const parser = new DOMParser()
-    const doc = parser.parseFromString(htmlText, 'text/html')
-    const table = doc.querySelector('table.modelo1') || doc.querySelector('table')
-    if (!table) return []
-
-    const turmas = []
-    let currentCode = null
-    let currentName = null
-
-    const rows = table.querySelectorAll('tr')
-    rows.forEach((tr, index) => {
-      const cells = Array.from(tr.querySelectorAll('td, th')).map(c => c.textContent.trim())
-      if (cells.length < 10) return
-      if (cells[0].includes('Atividades de Ensino') || cells[1].includes('Créditos')) return
-
-      if (cells[0]) {
-        const match = cells[0].match(/\(([A-Z0-9]+)\)\s*(.*)/)
-        if (match) {
-          currentCode = match[1].trim()
-          currentName = match[2].trim().replace(/\s+-\s+[A-Z0-9/]+$/, '')
-        }
-      }
-      if (!currentCode) return
-
-      const sectionCode = cells[2].trim()
-      if (!sectionCode) return
-
-      const capacity = parseInt(cells[3], 10) || 10
-      let scheduleRaw = cells[8] || ''
-      const profRaw = cells[9] || ''
-
-      let observacao = ''
-      const obsMatch = scheduleRaw.match(/Observa[çc][ãa]o(?:es)?:\s*([\s\S]*)/i)
-      if (obsMatch) {
-        observacao = obsMatch[1].replace(/;$/, '').trim()
-        scheduleRaw = scheduleRaw.slice(0, obsMatch.index).trim()
-      }
-
-      const schedules = []
-      const chunks = scheduleRaw.split(';').map(c => c.trim()).filter(Boolean)
-      const regex = /([A-Za-zçã-]+?)\s+(?:das\s+)?(\d{1,2}:\d{2})\s*(?:-|as|às|a)\s*(\d{1,2}:\d{2})/i
-      for (const chunk of chunks) {
-        const m = chunk.match(regex)
-        if (m) {
-          let day = m[1].replace(/-/g, '').trim()
-          const start = m[2].length === 5 ? `${m[2]}:00` : `0${m[2]}:00`
-          const end = m[3].length === 5 ? `${m[3]}:00` : `0${m[3]}:00`
-          let room = chunk.slice(m[0].length).trim()
-          room = room.replace(/^[-\s(]+|[)\s]+$/g, '')
-          const obsRoomMatch = room.match(/Observa[çc][ãa]o(?:es)?:\s*([\s\S]*)/i)
-          if (obsRoomMatch) {
-            room = room.slice(0, obsRoomMatch.index).trim()
-          }
-          const dayMap = {
-            segunda: 'Segunda-feira', terça: 'Terça-feira', terca: 'Terça-feira', tera: 'Terça-feira',
-            quarta: 'Quarta-feira', quinta: 'Quinta-feira', sexta: 'Sexta-feira',
-            sábado: 'Sábado', sabado: 'Sábado', sbado: 'Sábado', domingo: 'Domingo'
-          }
-          schedules.push({
-            day_of_week: dayMap[day.toLowerCase()] || day,
-            start_time: start,
-            end_time: end,
-            room: room
-          })
-        }
-      }
-
-      turmas.push({
-        id: `html-${index}`,
-        course_code: currentCode,
-        course_name: currentName,
-        section_code: sectionCode,
-        semester: this.getCurrentSemester(),
-        capacity: capacity,
-        observacao: observacao,
-        professor_name: profRaw.replace(/\n+/g, ' ').trim(),
-        schedules: schedules
-      })
-    })
-
-    return turmas
-  },
   getCompletedCourses() {
-    const raw = this._getItemScoped(STORAGE_KEYS.COMPLETED_COURSES)
-    if (!raw) return []
-    try {
-      const parsed = JSON.parse(raw)
-      return Array.isArray(parsed) ? withEquivalents(parsed) : []
-    } catch (e) {
-      return []
-    }
+    return withEquivalents(this._readJson(STORAGE_KEYS.COMPLETED_COURSES, []))
   },
 
   saveCompletedCourses(codesArray) {
     const unique = [...new Set(codesArray.filter(Boolean).map(c => c.toUpperCase()))]
-    this._setItemScoped(STORAGE_KEYS.COMPLETED_COURSES, JSON.stringify(unique))
+    this._writeJson(STORAGE_KEYS.COMPLETED_COURSES, unique)
     return unique
   },
 
@@ -454,9 +329,10 @@ export const dataService = {
     this.saveCompletedCourses(updated)
     return updated
   },
+
   // Créditos obrigatórios x eletivos já concluídos, para os limiares min_credits_required/
   // min_elective_credits_required (que são sobre "Créditos Obrigatórios"/"Créditos Eletivos" da
-  // grade oficial - ver comentário em curriculumService.js - não sobre créditos concluídos em geral).
+  // grade oficial - ver comentário em data/ecpCurriculum.js - não sobre créditos concluídos em geral).
   // Equivalente de uma obrigatória (MAT02050 p/ MAT02219) não soma como eletiva: getCompletedCourses
   // devolve as duas quando o aluno cursou só uma, e os créditos já entram como obrigatórios.
   getCompletedCreditsByType(courseCode = null, completedCodes = this.getCompletedCourses()) {
@@ -502,18 +378,11 @@ export const dataService = {
   },
 
   getDesiredCourses() {
-    const raw = this._getItemScoped(STORAGE_KEYS.DESIRED_COURSES)
-    if (!raw) return []
-    try {
-      const parsed = JSON.parse(raw)
-      return Array.isArray(parsed) ? parsed : []
-    } catch (e) {
-      return []
-    }
+    return this._readJson(STORAGE_KEYS.DESIRED_COURSES, [])
   },
 
   saveDesiredCourses(list) {
-    this._setItemScoped(STORAGE_KEYS.DESIRED_COURSES, JSON.stringify(list))
+    this._writeJson(STORAGE_KEYS.DESIRED_COURSES, list)
   },
 
   // Troca temporariamente a lista de disciplinas desejadas (ex.: preview de horário de um
@@ -521,7 +390,7 @@ export const dataService = {
   // Chamadas repetidas não sobrescrevem o backup - só a primeira, para não perder a lista original.
   previewDesiredCourses(list) {
     if (!this._getItemScoped(STORAGE_KEYS.DESIRED_COURSES_BACKUP)) {
-      this._setItemScoped(STORAGE_KEYS.DESIRED_COURSES_BACKUP, JSON.stringify(this.getDesiredCourses()))
+      this._writeJson(STORAGE_KEYS.DESIRED_COURSES_BACKUP, this.getDesiredCourses())
     }
     this.saveDesiredCourses(list)
   },
@@ -531,63 +400,28 @@ export const dataService = {
   },
 
   restoreDesiredCoursesBackup() {
-    const raw = this._getItemScoped(STORAGE_KEYS.DESIRED_COURSES_BACKUP)
-    if (!raw) return false
-    try {
-      const parsed = JSON.parse(raw)
-      this.saveDesiredCourses(Array.isArray(parsed) ? parsed : [])
-    } catch (e) {
-      this.saveDesiredCourses([])
-    }
-    this._setItemScoped(STORAGE_KEYS.DESIRED_COURSES_BACKUP, '')
+    if (!this.hasDesiredCoursesBackup()) return false
+    this.saveDesiredCourses(this._readJson(STORAGE_KEYS.DESIRED_COURSES_BACKUP, []))
+    this._removeItemScoped(STORAGE_KEYS.DESIRED_COURSES_BACKUP)
     return true
   },
 
   getRestrictions() {
-    const raw = this._getItemScoped(STORAGE_KEYS.RESTRICTIONS)
-    if (!raw) return []
-    try {
-      const parsed = JSON.parse(raw)
-      return Array.isArray(parsed)
-        ? parsed.filter(r => {
-            if (r.restriction_type === 'professor_preference') return Boolean(r.course_id && r.preferred_professor)
-            const day = r.dia || r.day_of_week
-            const start = r.horario_inicio || r.start_time
-            const end = r.horario_fim || r.end_time
-            return Boolean(day && start && end && start !== ':' && end !== ':' && start !== 'das :' && end !== 'as :')
-          })
-        : []
-    } catch (e) {
-      return []
-    }
+    return this._readJson(STORAGE_KEYS.RESTRICTIONS, []).filter(isCompleteRestriction)
   },
 
   saveRestrictions(list) {
-    const validList = Array.isArray(list)
-      ? list.filter(r => {
-          if (r.restriction_type === 'professor_preference') return Boolean(r.course_id && r.preferred_professor)
-          const day = r.dia || r.day_of_week
-          const start = r.horario_inicio || r.start_time
-          const end = r.horario_fim || r.end_time
-          return Boolean(day && start && end && start !== ':' && end !== ':' && start !== 'das :' && end !== 'as :')
-        })
-      : []
-    this._setItemScoped(STORAGE_KEYS.RESTRICTIONS, JSON.stringify(validList))
+    this._writeJson(STORAGE_KEYS.RESTRICTIONS, list.filter(isCompleteRestriction))
   },
+
   getSavedSchedules() {
-    const raw = this._getItemScoped(STORAGE_KEYS.SAVED_SCHEDULES)
-    if (!raw) return []
-    try {
-      const parsed = JSON.parse(raw)
-      return Array.isArray(parsed) ? parsed : []
-    } catch (e) {
-      return []
-    }
+    return this._readJson(STORAGE_KEYS.SAVED_SCHEDULES, [])
   },
 
   saveSavedSchedules(list) {
-    this._setItemScoped(STORAGE_KEYS.SAVED_SCHEDULES, JSON.stringify(list))
+    this._writeJson(STORAGE_KEYS.SAVED_SCHEDULES, list)
   },
+
   getCreditLimit() {
     const raw = this._getItemScoped(STORAGE_KEYS.CREDIT_LIMIT)
     const n = parseInt(raw, 10)
@@ -599,79 +433,44 @@ export const dataService = {
   },
 
   getPlanPreferences() {
-    const raw = this._getItemScoped(STORAGE_KEYS.PLAN_PREFERENCES)
-    if (!raw) return { ...DEFAULT_PLAN_PREFERENCES }
-    try {
-      const parsed = JSON.parse(raw)
-      return { ...DEFAULT_PLAN_PREFERENCES, ...(parsed && typeof parsed === 'object' ? parsed : {}) }
-    } catch (e) {
-      return { ...DEFAULT_PLAN_PREFERENCES }
-    }
+    return { ...DEFAULT_PLAN_PREFERENCES, ...this._readJson(STORAGE_KEYS.PLAN_PREFERENCES, {}) }
   },
 
   savePlanPreferences(prefs) {
-    this._setItemScoped(STORAGE_KEYS.PLAN_PREFERENCES, JSON.stringify(prefs))
+    this._writeJson(STORAGE_KEYS.PLAN_PREFERENCES, prefs)
   },
 
   getFrozenCourses() {
-    const raw = this._getItemScoped(STORAGE_KEYS.FROZEN_COURSES)
-    if (!raw) return {}
-    try {
-      const parsed = JSON.parse(raw)
-      return (parsed && typeof parsed === 'object') ? parsed : {}
-    } catch (e) {
-      return {}
-    }
+    return this._readJson(STORAGE_KEYS.FROZEN_COURSES, {})
   },
 
   saveFrozenCourses(frozen) {
-    this._setItemScoped(STORAGE_KEYS.FROZEN_COURSES, JSON.stringify(frozen))
+    this._writeJson(STORAGE_KEYS.FROZEN_COURSES, frozen)
   },
 
   getGraduationPlan() {
-    const raw = this._getItemScoped(STORAGE_KEYS.GRADUATION_PLAN)
-    if (!raw) return null
-    try {
-      const parsed = JSON.parse(raw)
-      return Array.isArray(parsed) ? parsed : null
-    } catch (e) {
-      return null
-    }
+    return this._readJson(STORAGE_KEYS.GRADUATION_PLAN, [])
   },
 
   saveGraduationPlan(semesters) {
-    this._setItemScoped(STORAGE_KEYS.GRADUATION_PLAN, JSON.stringify(semesters))
+    this._writeJson(STORAGE_KEYS.GRADUATION_PLAN, semesters)
   },
 
   // Mapa esparso { semIndex: limite } - só guarda os semestres com limite diferente do padrão global.
   getSemesterCreditLimits() {
-    const raw = this._getItemScoped(STORAGE_KEYS.SEMESTER_CREDIT_LIMITS)
-    if (!raw) return {}
-    try {
-      const parsed = JSON.parse(raw)
-      return (parsed && typeof parsed === 'object') ? parsed : {}
-    } catch (e) {
-      return {}
-    }
+    return this._readJson(STORAGE_KEYS.SEMESTER_CREDIT_LIMITS, {})
   },
 
   saveSemesterCreditLimits(map) {
-    this._setItemScoped(STORAGE_KEYS.SEMESTER_CREDIT_LIMITS, JSON.stringify(map))
+    this._writeJson(STORAGE_KEYS.SEMESTER_CREDIT_LIMITS, map)
   },
 
   getSavedGraduationPlans() {
-    const raw = this._getItemScoped(STORAGE_KEYS.SAVED_GRADUATION_PLANS)
-    if (!raw) return []
-    try {
-      const parsed = JSON.parse(raw)
-      return Array.isArray(parsed) ? parsed : []
-    } catch (e) {
-      return []
-    }
+    return this._readJson(STORAGE_KEYS.SAVED_GRADUATION_PLANS, [])
   },
 
   saveSavedGraduationPlans(list) {
-    this._setItemScoped(STORAGE_KEYS.SAVED_GRADUATION_PLANS, JSON.stringify(list))
+    this._writeJson(STORAGE_KEYS.SAVED_GRADUATION_PLANS, list)
   },
 
   getElectiveCatalog(courseCode = null) {

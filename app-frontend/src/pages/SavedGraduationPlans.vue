@@ -4,7 +4,7 @@ import { dataService } from '../services/dataService'
 import { curriculumService } from '../services/curriculumService'
 import { completeElectives, completionMessage, getSemesterCards } from '../services/planService'
 import { showSnackbar } from '../composables/useSnackbar'
-import { escapeHtml, printHtml } from '../utils/print'
+import { printPlan } from '../utils/planPdf'
 import { getCourseDifficulty, getDifficultyLabel, getDifficultyColor } from '../data/courseDifficulty'
 
 const emit = defineEmits(['change-page'])
@@ -18,10 +18,6 @@ const loadSavedPlans = () => {
 
 onMounted(loadSavedPlans)
 watch(() => curriculumService.selectedCourseRef.value, loadSavedPlans)
-
-function courseLabel(courseCode) {
-  return curriculumService.normalizeCurriculumCode(courseCode) === 'ECP' ? 'Engenharia de Computação' : 'Ciência da Computação'
-}
 
 const PREFERENCE_TAG_LABELS = {
   avoidScheduleConflicts: { label: 'Sem conflito de horário', icon: 'mdi-calendar-check-outline' },
@@ -69,6 +65,7 @@ function loadPlan(plan) {
   dataService.saveGraduationPlan(plan.semesters)
   dataService.saveCreditLimit(plan.creditLimit)
   dataService.saveSemesterCreditLimits(plan.semesterCreditLimits || {})
+  dataService.saveFrozenCourses({}) // as fixadas eram do plano que estava aberto
   emit('change-page', 'graduation_plan')
 }
 
@@ -79,113 +76,6 @@ function autoCompleteElectives(plan) {
     dataService.saveSavedGraduationPlans(savedPlans.value)
   }
   showSnackbar(...completionMessage(found, replaced, blockedBySchedule))
-}
-
-function exportToPDF(plan) {
-  const cards = getSemesterCards(plan.semesters, plan.courseCode)
-  const semestersHtml = cards.map(sem => `
-    <div class="semester-block">
-      <div class="semester-title">${sem.index + 1}º Semestre <span class="credits-badge">${sem.totalCredits} créditos</span></div>
-      <table class="summary-table">
-        <thead>
-          <tr><th>Código</th><th>Disciplina</th><th>Créditos</th><th>Dificuldade</th></tr>
-        </thead>
-        <tbody>
-          ${sem.subjects.map(s => `
-            <tr>
-              <td>${s.isPlaceholder ? '—' : escapeHtml(s.code)}</td>
-              <td>${escapeHtml(s.name)}</td>
-              <td>${s.credits}cr</td>
-              <td>${s.isPlaceholder ? '—' : escapeHtml(getDifficultyLabel(getCourseDifficulty(s.code)))}</td>
-            </tr>
-          `).join('')}
-        </tbody>
-      </table>
-    </div>
-  `).join('')
-
-  const htmlContent = `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="utf-8">
-      <title>${escapeHtml(plan.name)}</title>
-      <style>
-        @page { size: A4 portrait; margin: 12mm; }
-        body {
-          font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-          color: #333;
-          margin: 0;
-          background-color: #fff;
-          -webkit-print-color-adjust: exact;
-          print-color-adjust: exact;
-        }
-        .header-bar {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          margin-bottom: 14px;
-          border-bottom: 2px solid #1976d2;
-          padding-bottom: 8px;
-        }
-        .header-bar h1 { font-size: 20px; color: #1976d2; margin: 0; }
-        .header-bar .subtitle { font-size: 12px; color: #666; margin-top: 2px; }
-        .print-btn {
-          padding: 8px 16px;
-          background-color: #1976d2;
-          color: #fff;
-          border: none;
-          border-radius: 4px;
-          font-weight: bold;
-          cursor: pointer;
-        }
-        .semester-block { break-inside: avoid; margin-bottom: 16px; }
-        .semester-title {
-          font-size: 13px;
-          font-weight: bold;
-          color: #1976d2;
-          margin-bottom: 4px;
-          display: flex;
-          align-items: center;
-          gap: 8px;
-        }
-        .credits-badge {
-          font-size: 10px;
-          font-weight: bold;
-          background-color: #e3f2fd !important;
-          color: #0d47a1 !important;
-          border-radius: 10px;
-          padding: 2px 8px;
-        }
-        .summary-table { width: 100%; border-collapse: collapse; }
-        .summary-table th, .summary-table td {
-          border: 1px solid #e0e0e0;
-          padding: 5px 8px;
-          text-align: left;
-          font-size: 11px;
-        }
-        .summary-table th { background-color: #f5f5f5 !important; font-weight: bold; }
-        @media print {
-          body { padding: 0; }
-          .no-print { display: none; }
-        }
-      </style>
-    </head>
-    <body>
-      <div class="header-bar">
-        <div>
-          <h1>${escapeHtml(plan.name)}</h1>
-          <div class="subtitle">${courseLabel(plan.courseCode)}</div>
-        </div>
-        <button class="print-btn no-print" onclick="window.print()">Imprimir PDF</button>
-      </div>
-
-      ${semestersHtml}
-    </body>
-    </html>
-  `
-
-  printHtml(htmlContent)
 }
 </script>
 
@@ -285,7 +175,7 @@ function exportToPDF(plan) {
               <div class="text-caption text-medium-emphasis d-flex align-center ga-3 mt-1">
                 <span>Salva em: {{ new Date(plan.createdAt).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) }}</span>
                 <span>•</span>
-                <span class="font-weight-bold text-primary">{{ courseLabel(plan.courseCode) }}</span>
+                <span class="font-weight-bold text-primary">{{ curriculumService.getCourseName(plan.courseCode) }}</span>
                 <span>•</span>
                 <span class="font-weight-bold text-success">{{ plan.semesters.length }} semestre(s)</span>
               </div>
@@ -321,7 +211,7 @@ function exportToPDF(plan) {
               size="small"
               prepend-icon="mdi-file-pdf-box"
               class="rounded-lg font-weight-bold"
-              @click="exportToPDF(plan)"
+              @click="printPlan(plan)"
             >
               Exportar PDF
             </v-btn>

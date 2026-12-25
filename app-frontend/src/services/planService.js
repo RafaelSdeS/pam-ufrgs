@@ -33,6 +33,12 @@ export function getSemesterCards(semesters, courseCode) {
   })
 }
 
+export function sumPlanCredits(semesterCards) {
+  const total = { mandatory: 0, elective: 0 }
+  semesterCards.flatMap(card => card.subjects).forEach(s => { total[s.isElective ? 'elective' : 'mandatory'] += s.credits || 0 })
+  return total
+}
+
 // Situação do aluno ao começar o semestre semIndex: o que já concluiu mais o que o plano prevê antes.
 export function getProgressAt(semesters, semIndex, courseCode) {
   const planned = semesters.slice(0, semIndex).flat()

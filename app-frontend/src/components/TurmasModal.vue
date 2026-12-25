@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { dataService } from '../services/dataService'
+import { parseTurmasHtml } from '../utils/turmasHtmlParser'
 import { curriculumService } from '../services/curriculumService'
 
 const props = defineProps({
@@ -46,7 +47,7 @@ const onFileChange = async (event) => {
     let parsed = []
 
     if (file.name.endsWith('.html') || file.name.endsWith('.htm') || text.includes('<table')) {
-      parsed = dataService.parseTurmasHtml(text)
+      parsed = parseTurmasHtml(text, dataService.getCurrentSemester())
     } else {
       uploadError.value = 'Por favor, selecione um arquivo HTML (.html) salvo diretamente do Portal do Aluno.'
       return
@@ -57,9 +58,7 @@ const onFileChange = async (event) => {
       return
     }
 
-    const fileDate = file.lastModified ? new Date(file.lastModified) : new Date()
-    const fileTimestamp = fileDate.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-    dataService.saveCustomTurmas(parsed, fileTimestamp)
+    dataService.saveCustomTurmas(parsed)
     sourceUpdateTrigger.value++
     uploadSuccess.value = `Sucesso! ${parsed.length} turmas carregadas com sucesso do arquivo ${file.name}.`
     emit('turmas-updated')

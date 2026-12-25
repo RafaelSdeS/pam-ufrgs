@@ -898,13 +898,7 @@ const loadRestrictions = async () => {
     course_id: restricao.course_id,
     preferred_professor: restricao.preferred_professor,
     preference_order: restricao.preference_order,
-  })).filter(r => {
-    if (r.restriction_type === 'professor_preference') return Boolean(r.course_id && r.preferred_professor)
-    const day = r.dia || r.day_of_week
-    const start = r.horario_inicio || r.start_time
-    const end = r.horario_fim || r.end_time
-    return Boolean(day && start && end && start !== ':' && end !== ':' && start !== 'das :' && end !== 'as :')
-  })
+  }))
 }
 
 const editDialog = reactive({
