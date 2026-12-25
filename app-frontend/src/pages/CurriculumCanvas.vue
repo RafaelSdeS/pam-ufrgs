@@ -1,11 +1,11 @@
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, nextTick, onMounted, watch } from 'vue'
 import { useTheme, useDisplay } from 'vuetify'
 import { dataService } from '../services/dataService'
 import { pdfParserService } from '../services/pdfParserService'
 import { curriculumService } from '../services/curriculumService'
 
-import { calculateSubjectStatuses } from '../utils/requirements'
+import { calculateSubjectStatuses, studentSemester } from '../utils/requirements'
 import { showSnackbar } from '../composables/useSnackbar'
 import { matchCourse } from '../utils/searchUtils'
 import { getCourseCampus } from '../data/courseCampus'
@@ -66,12 +66,12 @@ const selectedCourse = curriculumService.selectedCourseRef
 function getStatusConfig(status) {
   switch (status) {
     case 'completed':
-      return { color: 'success', icon: 'mdi-check-circle', border: 'rgba(76, 175, 80, 0.6)', bg: 'bg-emerald', badge: 'Concluída', borderClass: '' }
+      return { color: 'success', icon: 'mdi-check-circle', border: 'rgba(var(--v-theme-success), 0.6)', bg: 'bg-emerald', badge: 'Concluída', borderClass: '' }
     case 'available':
-      return { color: 'warning', icon: 'mdi-star-circle', border: 'rgba(251, 192, 45, 0.7)', bg: 'bg-amber', badge: 'Disponível', borderClass: '' }
+      return { color: 'info', icon: 'mdi-star-circle', border: 'rgba(var(--v-theme-info), 0.6)', bg: 'bg-available', badge: 'Disponível', borderClass: '' }
     case 'blocked':
     default:
-      return { color: 'error', icon: 'mdi-lock-outline', border: 'rgba(244, 67, 54, 0.5)', bg: 'bg-error-suttle', badge: 'Bloqueada', borderClass: '' }
+      return { color: 'error', icon: 'mdi-lock-outline', border: 'rgba(var(--v-theme-error), 0.5)', bg: 'bg-error-suttle', badge: 'Bloqueada', borderClass: '' }
   }
 }
 
@@ -182,6 +182,7 @@ const confirmImport = () => {
   if (importResult.value.unrecognized.length) dataService.saveExtraElectiveCredits(importExtraCredits.value)
   setCompletedCourses(completedSubjectIds.value)
   importResult.value = null
+  focusStudentSemester()
 }
 
 const completedElectiveCredits = (completedList) => dataService.getCompletedCreditsByType(null, completedList).elective
@@ -274,10 +275,22 @@ const setupLayout = () => {
   maxRowsCount.value = maxRows
   subjectsWithCoords.value = tempSubjects
 
-  // Center the graph at start
-  setTimeout(() => {
-    handleFitView()
-  }, 150)
+  nextTick(focusStudentSemester)
+}
+
+// Leva a tela ao semestre em que o aluno está, com letra legível. No quadro, o semestre anterior
+// fica à esquerda, quando cabe, para dar para ver os pré-requisitos.
+const focusStudentSemester = () => {
+  const semester = studentSemester(subjectsWithCoords.value, Object.fromEntries(subjectsWithCoords.value.map(s => [s.id, s.status])))
+  selectedSemesterTab.value = String(semester)
+  if (!viewportRef.value) return
+  const width = viewportRef.value.clientWidth
+  zoom.value = 0.9
+  const fitsTwo = width >= 2 * columnStride * zoom.value
+  const first = Math.max(1, fitsTwo ? semester - 1 : semester)
+  const lastPanX = width - canvasWidth.value * zoom.value // não passa do fim da matriz
+  panX.value = Math.min(0, Math.max(lastPanX, -((first - 1) * columnStride + marginX / 2) * zoom.value))
+  panY.value = 24 // abaixo da dica
 }
 
 // Virtual total dimensions of canvas
@@ -502,8 +515,8 @@ const onTouchMove = (e) => {
     const [t1, t2] = [e.touches[0], e.touches[1]]
     const currentDistance = Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY)
     rafId = requestAnimationFrame(() => {
-      const scale = currentDistance / initialPinchDistance
-      zoom.value = Math.min(Math.max(initialPinchZoom * scale, 0.3), 2.0)
+      const rect = viewportRef.value.getBoundingClientRect()
+      zoomAt(initialPinchZoom * currentDistance / initialPinchDistance, (t1.clientX + t2.clientX) / 2 - rect.left, (t1.clientY + t2.clientY) / 2 - rect.top)
       rafId = null
     })
   }
@@ -516,38 +529,22 @@ const onTouchEnd = (e) => {
   }
 }
 
+// Muda o zoom mantendo no lugar o ponto (x, y) do quadro.
+const zoomAt = (newZoom, x, y) => {
+  const clamped = Math.min(Math.max(newZoom, 0.3), 2.0)
+  const ratio = clamped / zoom.value
+  panX.value = x - (x - panX.value) * ratio
+  panY.value = y - (y - panY.value) * ratio
+  zoom.value = clamped
+}
+
 const onWheel = (e) => {
   e.preventDefault()
-  const zoomFactor = 1.08
-  let newZoom = zoom.value
-  
-  if (e.deltaY < 0) {
-    newZoom = Math.min(newZoom * zoomFactor, 2.0)
-  } else {
-    newZoom = Math.max(newZoom / zoomFactor, 0.3)
-  }
-
-  // Zoom centralizado aproximado
   const rect = viewportRef.value.getBoundingClientRect()
-  const mouseX = e.clientX - rect.left
-  const mouseY = e.clientY - rect.top
-
-  const canvasMouseX = (mouseX - panX.value) / zoom.value
-  const canvasMouseY = (mouseY - panY.value) / zoom.value
-
-  zoom.value = newZoom
-  panX.value = mouseX - canvasMouseX * newZoom
-  panY.value = mouseY - canvasMouseY * newZoom
+  zoomAt(zoom.value * (e.deltaY < 0 ? 1.08 : 1 / 1.08), e.clientX - rect.left, e.clientY - rect.top)
 }
 
-// Zoom and Center buttons
-const handleZoomIn = () => {
-  zoom.value = Math.min(zoom.value * 1.2, 2.0)
-}
-
-const handleZoomOut = () => {
-  zoom.value = Math.max(zoom.value / 1.2, 0.3)
-}
+const zoomAtCenter = (factor) => zoomAt(zoom.value * factor, viewportRef.value.clientWidth / 2, viewportRef.value.clientHeight / 2)
 
 const handleFitView = () => {
   if (!viewportRef.value) return
@@ -595,6 +592,9 @@ onMounted(() => {
   loadData()
 })
 
+// O quadro só existe no modo "Grade 2D": quem começa pela lista só o vê ao trocar.
+watch(viewportRef, (el) => { if (el) focusStudentSemester() })
+
 // Carga horária
 const getWorkload = (s) => {
   return s.carga_horaria ? `${s.carga_horaria}h` : `${(s.credits || 4) * 15}h`
@@ -620,7 +620,7 @@ const miniViewportRect = computed(() => {
     <v-card class="mx-4 mt-2 mb-4 pa-4 rounded-xl shadow-premium" elevation="2">
       <div class="d-flex align-center ga-3 mb-3">
         <v-icon icon="mdi-sitemap" color="primary" size="x-large"></v-icon>
-        <span class="text-headline-large font-weight-bold">Matriz Curricular</span>
+        <h1 class="text-headline-large font-weight-bold">Matriz Curricular</h1>
       </div>
       <v-divider class="mb-4"></v-divider>
 
@@ -652,7 +652,7 @@ const miniViewportRect = computed(() => {
           />
           <v-btn
             v-if="!isEditMode"
-            color="red-darken-2"
+            color="primary"
             variant="flat"
             prepend-icon="mdi-file-document-outline"
             class="rounded-lg font-weight-medium text-none"
@@ -665,7 +665,7 @@ const miniViewportRect = computed(() => {
           <v-btn
             v-if="!isEditMode"
             color="primary"
-            variant="flat"
+            variant="tonal"
             prepend-icon="mdi-pencil"
             class="rounded-lg font-weight-medium text-none"
             :size="mobile ? 'small' : 'default'"
@@ -696,7 +696,6 @@ const miniViewportRect = computed(() => {
               Salvar
             </v-btn>
             <v-btn
-              color="grey"
               variant="outlined"
               prepend-icon="mdi-close"
               class="rounded-lg font-weight-medium"
@@ -745,18 +744,19 @@ const miniViewportRect = computed(() => {
           </v-btn-group>
 
           <v-btn-group v-if="canvasViewMode === 'canvas'" variant="outlined" density="compact" class="rounded-lg mr-2">
-            <v-btn icon="mdi-plus" @click="handleZoomIn" title="Aumentar Zoom"></v-btn>
-            <v-btn icon="mdi-minus" @click="handleZoomOut" title="Diminuir Zoom"></v-btn>
+            <v-btn icon="mdi-plus" @click="zoomAtCenter(1.2)" title="Aumentar Zoom"></v-btn>
+            <v-btn icon="mdi-minus" @click="zoomAtCenter(1 / 1.2)" title="Diminuir Zoom"></v-btn>
           </v-btn-group>
           <v-btn
             v-if="canvasViewMode === 'canvas'"
             color="secondary"
             variant="outlined"
-            prepend-icon="mdi-image-filter-center-focus"
+            prepend-icon="mdi-fit-to-page-outline"
             class="rounded-lg font-weight-medium"
+            title="Mostrar a matriz inteira"
             @click="handleFitView"
           >
-            Ajustar
+            Ver tudo
           </v-btn>
         </v-col>
       </v-row>
@@ -1173,7 +1173,7 @@ const miniViewportRect = computed(() => {
                   :height="cardHeight"
                   rx="20"
                   ry="20"
-                  :fill="s.status === 'completed' ? '#4CAF50' : s.status === 'available' ? '#FBC02D' : '#F44336'"
+                  :fill="`rgb(var(--v-theme-${getStatusConfig(s.status).color}))`"
                   :opacity="s.isDimmed ? 0.3 : 0.8"
                   :stroke="selectedSubjectId === s.id ? 'rgb(var(--v-theme-primary))' : 'none'"
                   :stroke-width="selectedSubjectId === s.id ? 20 : 0"
@@ -1241,7 +1241,7 @@ const miniViewportRect = computed(() => {
       <v-card class="rounded-xl pa-6" elevation="10">
         <div class="d-flex align-center justify-space-between mb-4">
           <div class="d-flex align-center ga-3">
-            <v-avatar color="red-darken-2" size="44">
+            <v-avatar color="primary" size="44">
               <v-icon color="white">mdi-file-document-outline</v-icon>
             </v-avatar>
             <div>
@@ -1273,7 +1273,7 @@ const miniViewportRect = computed(() => {
         </v-alert>
 
         <v-btn
-          color="red-darken-2"
+          color="primary"
           variant="flat"
           size="large"
           rounded="xl"
@@ -1390,10 +1390,10 @@ const miniViewportRect = computed(() => {
 
 /* Subtle Background Modifiers */
 .bg-emerald {
-  background: linear-gradient(135deg, rgba(76, 175, 80, 0.05) 0%, rgba(76, 175, 80, 0.02) 100%) !important;
+  background: linear-gradient(135deg, rgba(var(--v-theme-success), 0.05) 0%, rgba(var(--v-theme-success), 0.02) 100%) !important;
 }
-.bg-amber {
-  background: linear-gradient(135deg, rgba(251, 192, 45, 0.05) 0%, rgba(251, 192, 45, 0.02) 100%) !important;
+.bg-available {
+  background: linear-gradient(135deg, rgba(var(--v-theme-info), 0.05) 0%, rgba(var(--v-theme-info), 0.02) 100%) !important;
 }
 /* Glow effect for active elements */
 .active-border {
@@ -1430,18 +1430,18 @@ const miniViewportRect = computed(() => {
 }
 
 .legend-completed {
-  background-color: #4CAF50;
-  box-shadow: 0 0 5px rgba(76, 175, 80, 0.4);
+  background-color: rgb(var(--v-theme-success));
+  box-shadow: 0 0 5px rgba(var(--v-theme-success), 0.4);
 }
 
 .legend-available {
-  background-color: #FBC02D;
-  box-shadow: 0 0 5px rgba(251, 192, 45, 0.4);
+  background-color: rgb(var(--v-theme-info));
+  box-shadow: 0 0 5px rgba(var(--v-theme-info), 0.4);
 }
 
 .legend-blocked {
-  background-color: #F44336;
-  box-shadow: 0 0 5px rgba(244, 67, 54, 0.4);
+  background-color: rgb(var(--v-theme-error));
+  box-shadow: 0 0 5px rgba(var(--v-theme-error), 0.4);
 }
 
 /* Tipografia Monospace e Limitadores */

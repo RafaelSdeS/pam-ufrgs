@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 
 // dataService imports curriculumService, which reads localStorage at module load time,
 // so it must be stubbed before the dynamic import below runs (static imports are hoisted).
@@ -159,6 +159,23 @@ describe('elective credits outside the catalog', () => {
   it.each(['', null, -3, 'abc'])('treats %s as zero', (value) => {
     dataService.saveExtraElectiveCredits(value)
     expect(dataService.getExtraElectiveCredits()).toBe(0)
+  })
+})
+
+describe('getSemesterDates', () => {
+  beforeEach(() => store.clear())
+  afterEach(() => vi.restoreAllMocks())
+
+  it('uses the official dates until the student gives other ones', () => {
+    vi.spyOn(dataService, 'getCurrentSemester').mockReturnValue('2026/2')
+    expect(dataService.getSemesterDates()).toEqual({ start: '2026-08-05', end: '2026-12-23' })
+    dataService.saveSemesterDates({ start: '2026-08-14', end: '2026-12-18' })
+    expect(dataService.getSemesterDates()).toEqual({ start: '2026-08-14', end: '2026-12-18' })
+  })
+
+  it('has no dates for a semester that is not in the list', () => {
+    vi.spyOn(dataService, 'getCurrentSemester').mockReturnValue('2050/1')
+    expect(dataService.getSemesterDates()).toEqual({})
   })
 })
 

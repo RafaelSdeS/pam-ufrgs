@@ -32,6 +32,15 @@ const planStartOptions = computed(() => {
 
 const planPrefs = reactive(dataService.getPlanPreferences())
 
+// O que está escolhido nas opções, para ler sem abrir o painel.
+const optionsSummary = computed(() => [
+  `${creditLimit.value || '?'} créditos por semestre`,
+  `a partir de ${planStart.value}`,
+  planPrefs.avoidScheduleConflicts && 'sem conflitos de horário',
+  planPrefs.groupByCampus && 'agrupando por câmpus',
+  planPrefs.limitHardSubjects && `até ${planPrefs.maxHardSubjects} difíceis por semestre`
+].filter(Boolean).join(', '))
+
 function loadPlanPrefs() {
   Object.assign(planPrefs, dataService.getPlanPreferences())
 }
@@ -116,7 +125,7 @@ function checkSemesterSchedule(sem) {
   const courses = sem.subjects.filter(s => !s.isPlaceholder)
   if (courses.length === 0) return
   checkingSemIndex.value = sem.index
-  // Adia o trabalho síncrono (pode levar até ~1.5s) um tick, só pra o spinner do botão pintar antes.
+  // Adia o trabalho síncrono (pode levar até ~1.5s) um tick, só pra a barra de carregamento pintar antes.
   setTimeout(() => {
     const turmas = dataService.getOfferedTurmas(selectedCourse.value)
     const offeredCodes = new Set(turmas.map(t => t.course_code))
@@ -148,22 +157,11 @@ function checkSemesterSchedule(sem) {
   }, 0)
 }
 
-function scheduleCheckLabel(semIndex) {
-  const check = scheduleChecks[semIndex]
-  if (!check) return 'Verificar disponibilidade de horário'
-  if (check.status === 'ok') return 'Compatível com as turmas atuais'
-  if (check.status === 'unavailable') return 'Sem turma cadastrada ainda'
-  if (check.status === 'restricted') return 'Turma restrita a outro currículo'
-  return 'Conflito de horário nas turmas atuais'
-}
-
-function scheduleCheckColor(semIndex) {
-  const check = scheduleChecks[semIndex]
-  if (!check) return 'secondary'
-  if (check.status === 'ok') return 'success'
-  if (check.status === 'unavailable') return 'secondary'
-  if (check.status === 'restricted') return 'warning'
-  return 'error'
+const CHECK_RESULTS = {
+  ok: { label: 'Compatível com as turmas atuais', color: 'success', icon: 'mdi-check-circle' },
+  unavailable: { label: 'Sem turma cadastrada ainda', color: 'secondary', icon: 'mdi-information' },
+  restricted: { label: 'Turma restrita a outro currículo', color: 'warning', icon: 'mdi-alert' },
+  conflict: { label: 'Conflito de horário nas turmas atuais', color: 'error', icon: 'mdi-alert-circle' }
 }
 
 function recalculate() {
@@ -301,10 +299,9 @@ const currentPlan = computed(() => ({
   semesterCreditLimits: semesterCreditLimits.value
 }))
 
-function moveCourse(fromIndex, subjectIndex, direction) {
+// targetIndex vai até semesters.length, que cria um semestre no fim.
+function moveCourse(fromIndex, subjectIndex, targetIndex) {
   const code = semesters.value[fromIndex][subjectIndex]
-  const targetIndex = fromIndex + direction
-  if (targetIndex < 0 || code === undefined) return
   const next = semesters.value.map(sem => [...sem])
   next[fromIndex].splice(subjectIndex, 1)
   if (targetIndex >= next.length) next.push([])
@@ -387,7 +384,7 @@ function openSchedulePreview(sem) {
       <v-card-text class="pa-6">
         <div class="d-flex align-center ga-3 mb-1">
           <v-icon icon="mdi-calendar-check-outline" color="primary" size="x-large"></v-icon>
-          <span class="text-headline-large font-weight-bold">Previsão de Formatura</span>
+          <h1 class="text-headline-large font-weight-bold">Previsão de Formatura</h1>
         </div>
         <div class="text-body-large text-medium-emphasis mb-4">
           Planejamento semestre a semestre das disciplinas pendentes, respeitando pré-requisitos e limite de créditos.
@@ -396,76 +393,24 @@ function openSchedulePreview(sem) {
           Formatura prevista: fim de {{ graduationSemester }}
         </v-chip>
 
-        <v-divider class="mb-4"></v-divider>
-
-        <div class="text-body-small text-medium-emphasis font-weight-bold text-uppercase mb-1">
-          Opções da previsão
-        </div>
-        <div class="d-flex align-center flex-wrap ga-4 mb-4">
-          <v-text-field
-            v-model.number="creditLimit"
-            type="number"
-            min="1"
-            label="Limite de créditos por semestre"
-            density="compact"
-            variant="outlined"
-            style="max-width: 260px; min-width: 220px"
-            hide-details
-          ></v-text-field>
-          <v-select
-            v-model="planStart"
-            :items="planStartOptions"
-            label="Começa em"
-            density="compact"
-            variant="outlined"
-            style="max-width: 140px; min-width: 140px"
-            hide-details
-            @update:model-value="dataService.savePlanStart($event)"
-          ></v-select>
+        <div class="d-flex align-center flex-wrap ga-2 mb-4">
           <v-btn color="primary" variant="flat" class="rounded-lg font-weight-bold" prepend-icon="mdi-refresh" @click="recalculate">
             Recalcular Previsão
           </v-btn>
-          <v-checkbox
-            v-model="planPrefs.avoidScheduleConflicts"
-            label="Evitar conflitos de horário"
-            density="compact"
-            hide-details
-            class="flex-grow-0"
-            title="Usa as turmas ofertadas hoje pra adiar disciplinas que colidiriam entre si"
-          ></v-checkbox>
-          <v-checkbox
-            v-model="planPrefs.groupByCampus"
-            label="Agrupar por câmpus"
-            density="compact"
-            hide-details
-            class="flex-grow-0"
-          ></v-checkbox>
-          <v-checkbox
-            v-model="planPrefs.limitHardSubjects"
-            label="Equilibrar disciplinas difíceis"
-            density="compact"
-            hide-details
-            class="flex-grow-0"
-          ></v-checkbox>
-          <v-select
-            v-if="planPrefs.limitHardSubjects"
-            v-model="planPrefs.maxHardSubjects"
-            :items="[1, 2, 3, 4, 5]"
-            label="Máx. de difíceis por semestre"
-            density="compact"
-            variant="outlined"
-            style="max-width: 240px; min-width: 240px"
-            hide-details
-          ></v-select>
-        </div>
-
-        <div class="text-body-small text-medium-emphasis font-weight-bold text-uppercase mb-1">
-          Ações
-        </div>
-        <div class="d-flex align-center flex-wrap ga-4">
+          <v-btn
+            color="primary"
+            variant="tonal"
+            class="rounded-lg font-weight-bold"
+            prepend-icon="mdi-auto-fix"
+            :disabled="!semesterCards.length"
+            title="Preencher automaticamente as eletivas com cursos elegíveis"
+            @click="autoCompleteElectives"
+          >
+            Auto completar eletivas
+          </v-btn>
           <v-btn
             color="success"
-            variant="flat"
+            variant="tonal"
             class="rounded-lg font-weight-bold"
             prepend-icon="mdi-bookmark-plus-outline"
             :disabled="!semesterCards.length"
@@ -473,50 +418,77 @@ function openSchedulePreview(sem) {
           >
             Salvar Previsão
           </v-btn>
-          <v-btn
-            variant="tonal"
-            class="rounded-lg font-weight-bold"
-            prepend-icon="mdi-file-pdf-box"
-            :disabled="!semesterCards.length"
-            @click="printPlan(currentPlan)"
-          >
-            Exportar PDF
-          </v-btn>
-          <div class="d-flex align-center ga-2 flex-grow-0">
-            <v-btn
-              color="info"
-              variant="tonal"
-              class="rounded-lg font-weight-bold"
-              prepend-icon="mdi-auto-fix"
-              :disabled="!semesterCards.length"
-              title="Preencher automaticamente as eletivas com cursos elegíveis"
-              @click="autoCompleteElectives"
-            >
-              Auto completar eletivas
-            </v-btn>
-            <v-checkbox
-              v-model="planPrefs.avoidRestrictedElectives"
-              label="Só com turma no seu currículo"
-              density="compact"
-              hide-details
-              class="flex-grow-0"
-              title="Ao auto completar eletivas, ignora as que só têm turma aberta pra outro currículo neste período"
-            ></v-checkbox>
-          </div>
-          <v-btn variant="text" class="rounded-lg font-weight-bold" prepend-icon="mdi-bookmark-multiple-outline" @click="emit('change-page', 'saved_graduation_plans')">
-            Previsões Salvas
-          </v-btn>
-          <v-spacer></v-spacer>
-          <v-btn variant="text" class="rounded-lg font-weight-bold" prepend-icon="mdi-sitemap" @click="emit('change-page', 'curriculum')">
-            Atualizar disciplinas cursadas
-          </v-btn>
+          <v-menu>
+            <template v-slot:activator="{ props }">
+              <v-btn v-bind="props" variant="text" class="rounded-lg font-weight-bold" append-icon="mdi-chevron-down">Mais</v-btn>
+            </template>
+            <v-list density="compact">
+              <v-list-item prepend-icon="mdi-file-pdf-box" title="Exportar PDF" :disabled="!semesterCards.length" @click="printPlan(currentPlan)"></v-list-item>
+              <v-list-item prepend-icon="mdi-bookmark-multiple-outline" title="Previsões Salvas" @click="emit('change-page', 'saved_graduation_plans')"></v-list-item>
+              <v-list-item prepend-icon="mdi-sitemap" title="Atualizar disciplinas cursadas" @click="emit('change-page', 'curriculum')"></v-list-item>
+            </v-list>
+          </v-menu>
         </div>
+
+        <v-expansion-panels>
+          <v-expansion-panel class="rounded-lg border-thin" elevation="0">
+            <v-expansion-panel-title>
+              <div>
+                <div class="text-title-small font-weight-bold">Opções da previsão</div>
+                <div class="text-body-small text-medium-emphasis mt-1">{{ optionsSummary }}</div>
+              </div>
+            </v-expansion-panel-title>
+            <v-expansion-panel-text>
+              <div class="d-flex flex-wrap ga-4 mt-2 mb-2">
+                <v-text-field
+                  v-model.number="creditLimit"
+                  type="number"
+                  min="1"
+                  label="Limite de créditos por semestre"
+                  density="compact"
+                  variant="outlined"
+                  style="max-width: 260px; min-width: 220px"
+                  hide-details
+                ></v-text-field>
+                <v-select
+                  v-model="planStart"
+                  :items="planStartOptions"
+                  label="Começa em"
+                  density="compact"
+                  variant="outlined"
+                  style="max-width: 140px; min-width: 140px"
+                  hide-details
+                  @update:model-value="dataService.savePlanStart($event)"
+                ></v-select>
+              </div>
+              <v-checkbox v-model="planPrefs.avoidScheduleConflicts" label="Evitar conflitos de horário" density="compact" hide-details></v-checkbox>
+              <div class="option-hint text-body-small text-medium-emphasis mb-1">
+                Usa as turmas de {{ dataService.getCurrentSemester() }} e supõe que elas se repetem nos próximos semestres. Confirme no Portal do Aluno antes de se matricular.
+              </div>
+              <v-checkbox v-model="planPrefs.groupByCampus" label="Agrupar por câmpus" density="compact" hide-details></v-checkbox>
+              <div class="d-flex align-center flex-wrap ga-4">
+                <v-checkbox v-model="planPrefs.limitHardSubjects" label="Equilibrar disciplinas difíceis" density="compact" hide-details class="flex-grow-0"></v-checkbox>
+                <v-select
+                  v-if="planPrefs.limitHardSubjects"
+                  v-model="planPrefs.maxHardSubjects"
+                  :items="[1, 2, 3, 4, 5]"
+                  label="Máx. de difíceis por semestre"
+                  density="compact"
+                  variant="outlined"
+                  style="max-width: 240px; min-width: 240px"
+                  hide-details
+                ></v-select>
+              </div>
+              <v-checkbox v-model="planPrefs.avoidRestrictedElectives" label="Eletivas só com turma no seu currículo" density="compact" hide-details></v-checkbox>
+              <div class="option-hint text-body-small text-medium-emphasis mb-3">
+                Vale para “Auto completar eletivas”: ignora as que só têm turma aberta para outro currículo.
+              </div>
+              <div class="text-body-small font-weight-bold">Depois de mudar o limite ou as três primeiras opções, clique em “Recalcular Previsão”.</div>
+            </v-expansion-panel-text>
+          </v-expansion-panel>
+        </v-expansion-panels>
       </v-card-text>
     </v-card>
-
-    <v-alert v-if="planPrefs.avoidScheduleConflicts" type="info" variant="tonal" density="compact" class="mb-4">
-      A checagem de conflito de horário usa a oferta de turmas do semestre atual ({{ dataService.getCurrentSemester() }}) e assume que ela se repete nos próximos semestres. Confirme sempre no Portal do Aluno antes de se matricular.
-    </v-alert>
 
     <v-alert v-if="staleNotice" type="info" variant="tonal" class="mb-4" closable>
       Suas disciplinas cursadas mudaram desde a última previsão. Clique em "Recalcular Previsão" para atualizar.
@@ -545,17 +517,14 @@ function openSchedulePreview(sem) {
           <v-avatar color="primary" variant="tonal" size="36" class="font-weight-bold flex-shrink-0">
             {{ sem.index + 1 }}
           </v-avatar>
-          <div class="d-flex flex-column align-start">
+          <div class="d-flex flex-column align-start flex-grow-1">
             <span class="text-title-medium font-weight-bold">{{ semesterLabel(planStart, sem.index) }}</span>
             <div class="d-flex flex-wrap ga-1 mt-1">
               <v-chip
                 size="x-small"
                 variant="tonal"
-                class="font-weight-bold cursor-pointer"
+                class="font-weight-bold"
                 :color="sem.totalCredits > effectiveLimit(sem.index) ? 'error' : 'primary'"
-                append-icon="mdi-pencil-outline"
-                title="Ajustar limite de créditos deste semestre"
-                @click="openLimitDialog(sem.index)"
               >
                 {{ sem.totalCredits }}/{{ effectiveLimit(sem.index) }} créditos
               </v-chip>
@@ -579,6 +548,15 @@ function openSchedulePreview(sem) {
               </v-chip>
             </div>
           </div>
+          <v-menu>
+            <template v-slot:activator="{ props }">
+              <v-btn v-bind="props" icon="mdi-dots-vertical" size="small" variant="text" class="flex-shrink-0" :aria-label="`Opções de ${semesterLabel(planStart, sem.index)}`"></v-btn>
+            </template>
+            <v-list density="compact">
+              <v-list-item prepend-icon="mdi-calendar-search-outline" title="Verificar conflitos de horário" @click="checkSemesterSchedule(sem)"></v-list-item>
+              <v-list-item prepend-icon="mdi-pencil-outline" title="Ajustar limite de créditos" @click="openLimitDialog(sem.index)"></v-list-item>
+            </v-list>
+          </v-menu>
         </v-card-title>
         <div v-if="postponedBySemester[sem.index]?.length" class="d-flex flex-wrap ga-1 px-3 pt-2">
           <v-chip
@@ -595,9 +573,6 @@ function openSchedulePreview(sem) {
         </div>
         <v-card-text class="pa-3">
           <div v-for="(subj, idx) in sem.subjects" :key="idx" class="subject-item d-flex align-center rounded-lg pa-2">
-            <v-btn icon aria-label="Mover para o semestre anterior" size="x-small" variant="text" :disabled="sem.index === 0" @click="moveCourse(sem.index, idx, -1)">
-              <v-icon size="small">mdi-chevron-left</v-icon>
-            </v-btn>
             <div
               class="flex-grow-1 px-1"
               :class="{ 'cursor-pointer': !subj.isPlaceholder }"
@@ -614,6 +589,7 @@ function openSchedulePreview(sem) {
                   size="16"
                   title="Pré-requisito não atendido neste semestre - mova a disciplina ou seus pré-requisitos, ou recalcule."
                 ></v-icon>
+                <v-icon v-if="isFrozen(subj.code, sem.index)" icon="mdi-lock" color="warning" size="16" title="Fixada: continua neste semestre ao recalcular"></v-icon>
               </div>
               <div class="text-body-small text-medium-emphasis mb-1">{{ subj.name }}</div>
               <div class="d-flex align-center flex-wrap ga-1 mb-1">
@@ -641,7 +617,8 @@ function openSchedulePreview(sem) {
               </div>
               <v-btn
                 v-if="subj.isPlaceholder"
-                size="x-small"
+                size="small"
+                density="compact"
                 variant="text"
                 color="primary"
                 class="px-0 text-none"
@@ -649,33 +626,37 @@ function openSchedulePreview(sem) {
               >
                 Escolher eletiva
               </v-btn>
-              <v-btn
-                v-else-if="subj.isElective"
-                size="x-small"
-                variant="text"
-                class="px-0 text-none me-3"
-                @click.stop="openPicker(sem.index, idx)"
-                prepend-icon="mdi-pencil"
-              >
-                Alterar
-              </v-btn>
-              <v-btn
-                v-if="!subj.isElective"
-                size="x-small"
-                title="Mantém a disciplina neste semestre ao recalcular. Eletivas escolhidas já são mantidas."
-                :variant="isFrozen(subj.code, sem.index) ? 'tonal' : 'text'"
-                :color="isFrozen(subj.code, sem.index) ? 'warning' : 'secondary'"
-                :prepend-icon="isFrozen(subj.code, sem.index) ? 'mdi-lock' : 'mdi-lock-open-outline'"
-                :class="isFrozen(subj.code, sem.index) ? 'px-2' : 'px-0'"
-                class="text-none"
-                @click.stop="toggleFrozen(subj.code, sem.index)"
-              >
-                {{ isFrozen(subj.code, sem.index) ? 'Fixada' : 'Fixar' }}
-              </v-btn>
             </div>
-            <v-btn icon aria-label="Mover para o próximo semestre" size="x-small" variant="text" @click="moveCourse(sem.index, idx, 1)">
-              <v-icon size="small">mdi-chevron-right</v-icon>
-            </v-btn>
+            <v-menu>
+              <template v-slot:activator="{ props }">
+                <v-btn v-bind="props" icon="mdi-dots-vertical" size="small" variant="text" :aria-label="`Opções de ${subj.isPlaceholder ? 'eletiva a escolher' : subj.name}`"></v-btn>
+              </template>
+              <v-list density="compact" max-height="420">
+                <v-list-item v-if="!subj.isPlaceholder" prepend-icon="mdi-book-open-outline" title="Ver plano de ensino" @click="openSyllabus(subj)"></v-list-item>
+                <v-list-item
+                  v-if="subj.isElective"
+                  prepend-icon="mdi-swap-horizontal"
+                  :title="subj.isPlaceholder ? 'Escolher eletiva' : 'Trocar eletiva'"
+                  @click="openPicker(sem.index, idx)"
+                ></v-list-item>
+                <v-list-item
+                  v-else
+                  :prepend-icon="isFrozen(subj.code, sem.index) ? 'mdi-lock-open-outline' : 'mdi-lock-outline'"
+                  :title="isFrozen(subj.code, sem.index) ? 'Desafixar' : 'Fixar neste semestre'"
+                  @click="toggleFrozen(subj.code, sem.index)"
+                ></v-list-item>
+                <v-divider class="my-1"></v-divider>
+                <v-list-subheader>Mover para</v-list-subheader>
+                <v-list-item
+                  v-for="(_, target) in semesterCards.length + 1"
+                  :key="target"
+                  :title="semesterLabel(planStart, target)"
+                  :subtitle="target === semesterCards.length ? 'Novo semestre' : undefined"
+                  :disabled="target === sem.index"
+                  @click="moveCourse(sem.index, idx, target)"
+                ></v-list-item>
+              </v-list>
+            </v-menu>
           </div>
         </v-card-text>
         <v-card-actions class="pa-3 pt-0 d-flex flex-column align-stretch ga-1">
@@ -690,20 +671,13 @@ function openSchedulePreview(sem) {
           >
             Gerar horário (preview)
           </v-btn>
-          <v-btn
-            block
-            size="small"
-            variant="tonal"
-            :color="scheduleCheckColor(sem.index)"
-            :loading="checkingSemIndex === sem.index"
-            prepend-icon="mdi-calendar-search-outline"
-            class="text-none"
-            @click="checkSemesterSchedule(sem)"
-          >
-            {{ scheduleCheckLabel(sem.index) }}
-          </v-btn>
-          <div v-if="scheduleChecks[sem.index]?.detail" class="text-body-small text-medium-emphasis px-1">
-            {{ scheduleChecks[sem.index].detail }}
+          <v-progress-linear v-if="checkingSemIndex === sem.index" indeterminate color="primary"></v-progress-linear>
+          <div v-if="scheduleChecks[sem.index]" class="text-body-small px-1" role="status">
+            <div class="font-weight-bold" :class="`text-${CHECK_RESULTS[scheduleChecks[sem.index].status].color}`">
+              <v-icon size="16" :icon="CHECK_RESULTS[scheduleChecks[sem.index].status].icon"></v-icon>
+              {{ CHECK_RESULTS[scheduleChecks[sem.index].status].label }}
+            </div>
+            <div v-if="scheduleChecks[sem.index].detail" class="text-medium-emphasis">{{ scheduleChecks[sem.index].detail }}</div>
           </div>
         </v-card-actions>
       </v-card>
@@ -795,6 +769,9 @@ function openSchedulePreview(sem) {
 .schedule-preview-scroll {
   max-height: 90vh;
   overflow-y: auto;
+}
+.option-hint {
+  padding-inline-start: 36px;
 }
 .semester-row {
   display: flex;

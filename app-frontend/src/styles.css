@@ -15,6 +15,15 @@ h1, h2, h3, h4, .text-headline-large, .text-headline-small, .text-title-large {
   letter-spacing: -0.02em !important;
 }
 
+h1 {
+  margin: 0;
+}
+
+/* O menor tamanho de etiqueta do Vuetify tem 10px, pequeno demais para ler. */
+.v-chip.v-chip--size-x-small {
+  font-size: 0.6875rem;
+}
+
 /* No celular, o título de página do tamanho normal não cabe em uma linha. */
 @media (max-width: 599px) {
   .text-headline-large {
@@ -80,7 +89,7 @@ h1, h2, h3, h4, .text-headline-large, .text-headline-small, .text-title-large {
 
 /* Shared status backgrounds (used across GenerateSchedules, GeneratedSchedule, CurriculumCanvas) */
 .bg-error-suttle {
-  background: linear-gradient(135deg, rgba(244, 67, 54, 0.05) 0%, rgba(244, 67, 54, 0.02) 100%) !important;
+  background: linear-gradient(135deg, rgba(var(--v-theme-error), 0.05) 0%, rgba(var(--v-theme-error), 0.02) 100%) !important;
 }
 
 /* Custom Scrollbars */

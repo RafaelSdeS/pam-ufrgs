@@ -5,12 +5,14 @@ import { computed } from 'vue'
 import { useDisplay } from 'vuetify'
 import { dataService } from '../services/dataService'
 import { curriculumService } from '../services/curriculumService'
-import { formatRoom, hasCampusWarning, layoutSchedule, sectionKey, timeToMinutes } from '../utils/schedule'
+import { courseColors, formatRoom, hasCampusWarning, layoutSchedule, sectionKey, timeToMinutes, UNKNOWN_CAMPUS } from '../utils/schedule'
 
 const props = defineProps({
   items: { type: Array, required: true },
   // Mapa { código da disciplina: turma } das turmas fixadas. Sem ele, não há opção de fixar.
   fixedSections: { type: Object, default: null },
+  // courseColors de várias grades juntas, para a disciplina ter a mesma cor em todas.
+  colors: { type: Object, default: null },
   // Só a tabela, sem detalhes nem ações.
   compact: Boolean,
   // Sem o botão de remover eletiva.
@@ -23,11 +25,11 @@ const viewMode = defineModel('viewMode', { type: String })
 const selectedDay = defineModel('day', { type: Number, default: 1 })
 
 const HOUR_HEIGHT = 72
-const CAMPUS_COLORS = { Centro: 'primary', Vale: 'success', Saúde: 'purple' }
 
 const { mobile } = useDisplay()
 const mode = computed(() => props.compact ? 'grid' : viewMode.value || (mobile.value ? 'timeline' : 'grid'))
 
+const cardColors = computed(() => props.colors || courseColors(props.items))
 const layout = computed(() => layoutSchedule(props.items))
 const hours = computed(() => {
   const { startHour, endHour } = layout.value
@@ -42,7 +44,7 @@ const days = computed(() => layout.value.days.map(day => ({
     return {
       item,
       key: `${sectionKey(item)}-${item.start_time}`,
-      color: CAMPUS_COLORS[item.campus] || 'warning',
+      color: cardColors.value[item.course_code],
       room: formatRoom(item.room),
       time: `${item.start_time.slice(0, 5)} às ${item.end_time.slice(0, 5)}`,
       capacity: dataService.getSectionCapacity(item),
@@ -120,7 +122,7 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
           <div class="d-flex justify-space-between align-center flex-wrap ga-2">
             <div class="d-flex align-center ga-2">
               <span v-if="card.campusWarning" title="Campus não informado em aula próxima a outra">⚠️</span>
-              <span class="font-weight-bold text-title-medium text-primary">{{ item.course_code }} - {{ item.course_name }}</span>
+              <span class="font-weight-bold text-title-medium">{{ item.course_code }} - {{ item.course_name }}</span>
             </div>
             <div class="d-flex align-center ga-1">
               <v-chip size="small" :color="card.color" variant="flat" class="font-weight-bold">{{ card.time }}</v-chip>
@@ -176,7 +178,7 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
 
     <!-- Tabela semanal -->
     <div v-else class="calendar-wrapper rounded-xl bg-surface">
-      <div class="calendar-container">
+      <div class="calendar-container" :class="{ 'calendar-compact': compact }">
         <div class="calendar-header">
           <div class="time-axis-header"></div>
           <div v-for="day in days" :key="day.index" class="day-header-col">{{ day.name }}</div>
@@ -201,7 +203,7 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
                   :key="card.key"
                   variant="tonal"
                   :color="card.color"
-                  class="class-card pa-2 rounded-xl text-left"
+                  class="class-card pa-2 rounded-lg text-left"
                   :class="{ 'elective-card-hatched': card.isElective, 'cursor-pointer': fixedSections }"
                   elevation="0"
                   :style="card.style"
@@ -224,14 +226,17 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
                     </span>
                     <v-icon v-if="isPinned(item)" icon="mdi-pin" size="x-small" color="primary" title="Turma Fixada"></v-icon>
                   </div>
-                  <div class="text-body-small opacity-95 card-text-clamp d-flex align-center justify-space-between">
+                  <div class="text-body-small card-text-clamp d-flex align-center justify-space-between">
                     <span><strong>Turma:</strong> {{ item.section_code }}</span>
-                    <span v-if="card.capacity !== null" class="d-inline-flex align-center ml-1 text-body-small opacity-90" :title="`Vagas oferecidas para veteranos: ${card.capacity}`">
+                    <span v-if="card.capacity !== null && !compact" class="d-inline-flex align-center ml-1 text-body-small opacity-90" :title="`Vagas oferecidas para veteranos: ${card.capacity}`">
                       <v-icon icon="mdi-account-group" size="x-small" class="mr-1"></v-icon>{{ card.capacity }}
                     </span>
                   </div>
-                  <div class="text-body-small opacity-90 card-text-clamp">📍 {{ card.room || item.campus }}</div>
-                  <div v-if="item.professor_name" class="text-body-small opacity-85 card-text-clamp">
+                  <div class="text-body-small card-text-clamp">
+                    <v-chip size="x-small" variant="tonal" :color="item.campus === UNKNOWN_CAMPUS ? 'warning' : undefined" class="campus-chip font-weight-bold">{{ item.campus }}</v-chip>
+                    {{ card.room }}
+                  </div>
+                  <div v-if="item.professor_name" class="text-body-small card-text-clamp">
                     <strong>Prof:</strong> {{ item.professor_name }}
                   </div>
 
@@ -313,9 +318,13 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
 }
 
 .calendar-container {
-  min-width: 850px;
+  min-width: 760px;
   display: flex;
   flex-direction: column;
+}
+
+.calendar-compact {
+  min-width: 620px;
 }
 
 /* Cabeçalho */
@@ -425,6 +434,12 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
   transition: transform 0.2s ease, box-shadow 0.2s ease;
   overflow: hidden;
   box-sizing: border-box;
+  border-inline-start: 4px solid currentColor;
+}
+
+.campus-chip {
+  height: 16px;
+  padding: 0 6px;
 }
 
 .class-card:hover {
@@ -476,10 +491,8 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
 }
 
 .card-text-clamp {
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
   overflow: hidden;
+  white-space: nowrap;
   text-overflow: ellipsis;
   margin-top: 2px;
 }

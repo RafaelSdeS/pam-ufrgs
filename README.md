@@ -8,7 +8,7 @@ Essa dor era tamanha que eu fui capaz de convencer dois grupos de pessoas distin
 
 Este repositório é uma continuação independente do [projeto original de vkveiga](https://github.com/vkveiga/pam-ufrgs), autor do texto acima.
 
-Na hora de **gerar a grade**, dá para marcar disciplinas como opcionais (entram só se couberem), indicar o turno e os professores preferidos, bloquear horários e ordenar as opções por dias de aula, janelas ou horário de início.
+Na hora de **gerar a grade**, dá para marcar disciplinas como opcionais (entram só se couberem), indicar o turno e os professores preferidos, bloquear horários e ordenar as opções por dias de aula, janelas ou horário de início. As opções aparecem em miniatura, para comparar de relance.
 
 Além da geração de horários, a PAM também oferece uma **Previsão de Formatura**: a partir das disciplinas já cursadas, ela projeta um plano semestre a semestre até a conclusão do curso, respeitando pré-requisitos, limites de crédito e créditos eletivos pendentes, e permite salvar e ajustar esse plano. Dá também para simular o efeito de uma reprovação na data da formatura.
 
@@ -64,6 +64,8 @@ Para atualizar as disciplinas e vagas com os dados do Portal do Aluno da UFRGS, 
    python3 importar_turmas_data.py
    ```
    O script lerá os arquivos HTML, mostrará na tela o que mudou e atualizará o arquivo `app-frontend/src/data/academic_data.json`. Os HTMLs processados serão movidos para a pasta `imported/`. O app passa a usar o semestre mais recente importado automaticamente.
+
+4. **Informe o período de aulas (opcional):** acrescente o início e o fim do semestre, do [calendário oficial](https://www.ufrgs.br/prograd/datas-academicas/), em `OFFICIAL_SEMESTER_DATES`, no arquivo `app-frontend/src/services/dataService.js`. Com isso, a tela inicial sabe quando não há aula e o .ics já vem com as datas.
 
 ---
 

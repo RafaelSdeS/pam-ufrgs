@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import {
-  dayIndex, formatDuration, formatRoom, formatSectionTimes, hasCampusWarning, hasInterCampusConflict, hasTimeConflict, layoutSchedule,
+  courseColors, dayIndex, formatDuration, formatRoom, formatSectionTimes, hasCampusWarning, hasInterCampusConflict, hasTimeConflict, layoutSchedule,
   normalizeDay, replaceSection, scheduleChanges, scheduleStats, sectionToItems, timeToMinutes, withoutSection
 } from './schedule.js'
+import { theme } from '../theme.js'
 
 const turma = (course_code, section_code, ...schedules) => ({
   course_code, section_code, course_name: course_code, professor_name: 'Ana',
@@ -138,5 +139,22 @@ describe('campus gaps', () => {
     const all = [...vale, ...unknown]
     expect(hasCampusWarning(all, unknown[0])).toBe(true)
     expect(hasCampusWarning(all, vale[0])).toBe(false)
+  })
+})
+
+describe('courseColors', () => {
+  const codes = (...list) => list.map(course_code => ({ course_code }))
+
+  it('gives each course of a schedule its own color, whatever the order of the classes', () => {
+    const colors = courseColors(codes('C', 'A', 'B', 'A', 'H', 'G', 'F', 'E', 'D'))
+    expect(new Set(Object.values(colors)).size).toBe(8)
+    expect(courseColors(codes('H', 'G', 'F', 'E', 'D', 'C', 'B', 'A'))).toEqual(colors)
+  })
+
+  it('only uses colors that exist in the theme', () => {
+    const colors = courseColors(codes(...'ABCDEFGHIJ'))
+    for (const { colors: names } of Object.values(theme.themes)) {
+      for (const color of Object.values(colors)) expect(names).toHaveProperty(color)
+    }
   })
 })

@@ -1,7 +1,7 @@
 <template>
   <v-container>
     <v-card class="mx-auto rounded-xl border-thin shadow-premium" elevation="1">
-      <v-card-title class="text-headline-large font-weight-bold pa-6 d-flex align-center ga-3">
+      <v-card-title tag="h1" class="text-headline-large font-weight-bold pa-6 d-flex align-center ga-3">
         <v-icon icon="mdi-format-list-checks" color="primary" size="x-large"></v-icon>
         Escolha suas disciplinas
       </v-card-title>
@@ -112,7 +112,7 @@
                         :color="isCourseSelected(course) ? 'success' : 'primary'"
                         :variant="isCourseSelected(course) ? 'elevated' : 'outlined'"
                         :prepend-icon="isCourseSelected(course) ? 'mdi-check-circle' : 'mdi-plus-circle-outline'"
-                        class="font-weight-medium px-3 py-4 cursor-pointer"
+                        class="course-chip font-weight-medium px-3 py-1 cursor-pointer"
                         @click="toggleCourseSelection(course)"
                       >
                         {{ course.name }}
@@ -162,7 +162,7 @@
                     :color="isCourseSelected(course) ? 'success' : 'warning'"
                     :variant="isCourseSelected(course) ? 'elevated' : 'outlined'"
                     :prepend-icon="isCourseSelected(course) ? 'mdi-check-circle' : 'mdi-plus-circle-outline'"
-                    class="font-weight-medium px-3 py-4 cursor-pointer"
+                    class="course-chip font-weight-medium px-3 py-1 cursor-pointer"
                     @click="toggleCourseSelection(course)"
                   >
                     {{ course.name }}
@@ -204,7 +204,7 @@
                 color="success"
                 :variant="item.course?.optional ? 'outlined' : 'flat'"
                 closable
-                class="font-weight-medium cursor-pointer"
+                class="course-chip font-weight-medium cursor-pointer"
                 @click="openEditDialog(item)"
                 @click:close="removeFromList(index)"
               >
@@ -1060,6 +1060,15 @@ const updateProfessorPreferenceOrder = async (pref) => {
 </script>
 
 <style scoped>
+/* Nome comprido quebra linha em vez de ser cortado, no celular. */
+.course-chip {
+  height: auto;
+  min-height: 28px;
+  max-width: 100%;
+}
+.course-chip :deep(.v-chip__content) {
+  white-space: normal;
+}
 .time-cell {
   transition: background-color 0.15s ease;
 }

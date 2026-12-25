@@ -110,7 +110,7 @@ const selectPage = (pageName) => {
 
     <template v-slot:append>
       <v-divider></v-divider>
-      <v-list density="compact" nav>
+      <v-list density="compact" nav @click="mobile && emit('update:modelValue', false)">
         <v-list-item
           v-if="mobile"
           prepend-icon="mdi-school-outline"
@@ -149,7 +149,6 @@ const selectPage = (pageName) => {
         ></v-list-item>
 
         <v-list-item
-          v-if="mobile"
           prepend-icon="mdi-delete-sweep-outline"
           title="Limpar Dados"
           @click="emit('clear-browser-data')"

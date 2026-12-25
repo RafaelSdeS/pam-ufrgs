@@ -133,6 +133,13 @@ export function layoutSchedule(items) {
   }
 }
 
+// { código: cor do tema }, uma por disciplina.
+// ponytail: são 8 cores (theme.js); da nona disciplina em diante elas se repetem.
+export function courseColors(items) {
+  const codes = [...new Set(items.map(item => item.course_code))].sort()
+  return Object.fromEntries(codes.map((code, i) => [code, `course${i % 8 + 1}`]))
+}
+
 // Turnos da preferência de horário. Vale a hora em que a aula começa.
 export const SHIFTS = [
   { value: 'manha', title: 'Manhã', start_time: '07:00:00', end_time: '12:30:00' },
