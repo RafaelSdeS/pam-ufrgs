@@ -2,6 +2,7 @@
 import { ref, computed, watch } from 'vue'
 import { dataService } from '../services/dataService'
 import { curriculumService } from '../services/curriculumService'
+import { semesterLabel } from '../services/planService'
 import { matchCourse } from '../utils/searchUtils'
 import { getCourseDifficulty, getDifficultyLabel, getDifficultyColor } from '../data/courseDifficulty'
 
@@ -43,7 +44,7 @@ const semesterOptions = computed(() => {
   dataVersion.value
   const plan = dataService.getGraduationPlan() || []
   const opts = [{ title: 'Não planejada', value: null }]
-  for (let i = 0; i < plan.length + 1; i++) opts.push({ title: `${i + 1}º Semestre`, value: i })
+  for (let i = 0; i < plan.length + 1; i++) opts.push({ title: semesterLabel(dataService.getPlanStart(), i), value: i })
   return opts
 })
 

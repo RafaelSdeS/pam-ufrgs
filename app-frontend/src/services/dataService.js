@@ -30,7 +30,8 @@ const STORAGE_KEYS = {
   PLAN_PREFERENCES: 'ufrgs_pma_plan_preferences',
   FROZEN_COURSES: 'ufrgs_pma_frozen_courses',
   EXTRA_ELECTIVE_CREDITS: 'ufrgs_pma_extra_elective_credits',
-  SEMESTER_DATES: 'ufrgs_pma_semester_dates'
+  SEMESTER_DATES: 'ufrgs_pma_semester_dates',
+  PLAN_START: 'ufrgs_pma_plan_start'
 }
 
 const DEFAULT_PLAN_PREFERENCES = { avoidScheduleConflicts: true, groupByCampus: false, limitHardSubjects: false, maxHardSubjects: 2, avoidRestrictedElectives: false }
@@ -491,6 +492,17 @@ export const dataService = {
 
   saveGraduationPlan(semesters) {
     this._writeJson(STORAGE_KEYS.GRADUATION_PLAN, semesters)
+  },
+
+  // Semestre em que a previsão começa. Nunca antes do atual, que é o padrão.
+  getPlanStart() {
+    const saved = this._getItemScoped(STORAGE_KEYS.PLAN_START)
+    const current = this.getCurrentSemester()
+    return /^\d{4}\/[12]$/.test(saved) && saved > current ? saved : current
+  },
+
+  savePlanStart(semester) {
+    this._setItemScoped(STORAGE_KEYS.PLAN_START, semester)
   },
 
   // Mapa esparso { semIndex: limite } - só guarda os semestres com limite diferente do padrão global.

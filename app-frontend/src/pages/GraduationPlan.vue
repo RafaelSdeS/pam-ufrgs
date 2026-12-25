@@ -4,8 +4,7 @@ import { dataService } from '../services/dataService'
 import { curriculumService } from '../services/curriculumService'
 import { showSnackbar } from '../composables/useSnackbar'
 import { printPlan } from '../utils/planPdf'
-import { predictionService } from '../services/predictionService'
-import { completeElectives, completionMessage, getChosenElectives, getElectiveCandidates, getProgressAt, getSemesterCards, makeScheduleCheck, resolveSubject, sumPlanCredits } from '../services/planService'
+import { completeElectives, completionMessage, getElectiveCandidates, getProgressAt, getSemesterCards, isPlanStale, makeScheduleCheck, regeneratePlan, resolveSubject, semesterLabel, simulateFailure, sumPlanCredits } from '../services/planService'
 import { scheduleGeneratorService } from '../services/scheduleGeneratorService'
 import { pendingRequirements } from '../utils/requirements'
 import { getCourseDifficulty, getDifficultyLabel, getDifficultyColor } from '../data/courseDifficulty'
@@ -25,6 +24,12 @@ const staleNotice = ref(false)
 const postponedBySemester = ref([]) // paralelo a semesters.value - só preenchido pelo próprio recálculo, não persistido
 const frozenCourses = ref({}) // mapa { courseCode: semesterIndex } para cursos congelados a semestres
 
+const planStart = ref(dataService.getPlanStart())
+const planStartOptions = computed(() => {
+  const current = dataService.getCurrentSemester()
+  return [...new Set([current, semesterLabel(current, 1), planStart.value])].sort()
+})
+
 const planPrefs = reactive(dataService.getPlanPreferences())
 
 function loadPlanPrefs() {
@@ -37,18 +42,7 @@ function effectiveLimit(semIndex) {
   return override !== undefined ? override : creditLimit.value
 }
 
-const subjectsMap = computed(() => {
-  const map = {}
-  curriculumService.getCurriculumSubjects(selectedCourse.value).forEach(s => { map[s.code] = s })
-  return map
-})
-
 const graduationRequirements = computed(() => curriculumService.getGraduationRequirements(selectedCourse.value))
-
-const pendingSubjectCodes = computed(() => {
-  const completed = new Set(dataService.getCompletedCourses().map(c => c.toUpperCase()))
-  return Object.keys(subjectsMap.value).filter(code => !completed.has(code.toUpperCase()))
-})
 
 const progress = computed(() => dataService.getProgress(selectedCourse.value))
 
@@ -104,8 +98,7 @@ function persist() {
 }
 
 function checkStale() {
-  const plannedCodes = new Set(semesters.value.flat().map(c => c.toUpperCase()))
-  staleNotice.value = pendingSubjectCodes.value.some(code => !plannedCodes.has(code.toUpperCase()))
+  staleNotice.value = isPlanStale(semesters.value, selectedCourse.value)
 }
 
 // Cruza a previsão com as turmas realmente oferecidas hoje - a previsão em si só sabe de
@@ -210,24 +203,20 @@ function recalculateFrom(semIndex, newLimit) {
   })
 }
 
+const planOptions = computed(() => ({
+  creditLimit: creditLimit.value,
+  preferences: planPrefs,
+  frozenCourses: frozenCourses.value
+}))
+
 function regenerateFrom(semIndex, firstSemesterCreditLimit = null) {
-  const start = getProgressAt(semesters.value, semIndex, selectedCourse.value)
-  const result = predictionService.generateGraduationPlan({
-    subjects: Object.values(subjectsMap.value),
-    completedCodes: [...start.completed],
-    creditLimit: creditLimit.value,
+  const result = regeneratePlan(semesters.value, semIndex, selectedCourse.value, {
+    ...planOptions.value,
     firstSemesterCreditLimit,
-    electiveCreditsRemaining: graduationRequirements.value.elective - start.electiveCredits,
-    electiveCreditsAlreadyPlaced: start.electiveCredits,
-    canAdd: planPrefs.avoidScheduleConflicts ? makeScheduleCheck(selectedCourse.value) : null,
-    groupByCampus: planPrefs.groupByCampus,
-    maxHardPerSemester: planPrefs.limitHardSubjects ? planPrefs.maxHardSubjects : null,
-    fixedElectives: getChosenElectives(semesters.value, semIndex, selectedCourse.value),
-    // Para o gerador, o primeiro semestre é sempre o 0.
-    frozenCourses: Object.fromEntries(Object.entries(frozenCourses.value).map(([code, index]) => [code, index - semIndex]))
+    canAdd: planPrefs.avoidScheduleConflicts ? makeScheduleCheck(selectedCourse.value) : null
   })
-  semesters.value = [...semesters.value.slice(0, semIndex), ...result.semesters.map(sem => sem.subjects.map(s => s.code))]
-  postponedBySemester.value = [...postponedBySemester.value.slice(0, semIndex), ...result.semesters.map(sem => sem.postponed)]
+  semesters.value = result.semesters
+  postponedBySemester.value = [...postponedBySemester.value.slice(0, semIndex), ...result.postponed]
   unscheduled.value = result.unscheduled
   persist()
   checkStale()
@@ -249,6 +238,7 @@ function loadOrGenerate() {
   creditLimit.value = dataService.getCreditLimit()
   semesterCreditLimits.value = dataService.getSemesterCreditLimits()
   frozenCourses.value = dataService.getFrozenCourses()
+  planStart.value = dataService.getPlanStart()
   loadPlanPrefs()
   const saved = dataService.getGraduationPlan()
   if (saved && saved.length) {
@@ -267,6 +257,19 @@ watch(selectedCourse, loadOrGenerate)
 const semesterCards = computed(() => getSemesterCards(semesters.value, selectedCourse.value))
 
 const planCredits = computed(() => sumPlanCredits(semesterCards.value))
+
+// Com disciplina de fora, o plano não vai até a formatura.
+const graduationSemester = computed(() => semesters.value.length && !staleNotice.value && !unscheduled.value.length
+  ? semesterLabel(planStart.value, semesters.value.length - 1)
+  : null)
+
+const failedCode = ref(null)
+const failureOptions = computed(() => semesterCards.value.flatMap(sem => sem.subjects
+  .filter(s => !s.isPlaceholder)
+  .map(s => ({ title: `${s.code} - ${s.name} (${semesterLabel(planStart.value, sem.index)})`, value: s.code }))))
+const failure = computed(() => failureOptions.value.some(o => o.value === failedCode.value)
+  ? simulateFailure(semesters.value, failedCode.value, selectedCourse.value, planOptions.value)
+  : null)
 
 // Percorre o plano em ordem, acumulando o que já teria sido "concluído" até cada semestre,
 // e sinaliza disciplinas que não estariam disponíveis ali - útil depois de mover algo manualmente.
@@ -292,6 +295,7 @@ function saveCurrentPlan() {
 // No formato de Previsões Salvas, que é também o do PDF.
 const currentPlan = computed(() => ({
   courseCode: selectedCourse.value,
+  startSemester: planStart.value,
   semesters: semesters.value,
   creditLimit: creditLimit.value,
   semesterCreditLimits: semesterCreditLimits.value
@@ -386,6 +390,9 @@ function openSchedulePreview(sem) {
         <div class="text-body-1 text-medium-emphasis mb-4">
           Planejamento semestre a semestre das disciplinas pendentes, respeitando pré-requisitos e limite de créditos.
         </div>
+        <v-chip v-if="graduationSemester" color="success" variant="tonal" size="large" prepend-icon="mdi-school-outline" class="font-weight-bold mb-4">
+          Formatura prevista: fim de {{ graduationSemester }}
+        </v-chip>
 
         <v-divider class="mb-4"></v-divider>
 
@@ -403,6 +410,16 @@ function openSchedulePreview(sem) {
             style="max-width: 260px; min-width: 220px"
             hide-details
           ></v-text-field>
+          <v-select
+            v-model="planStart"
+            :items="planStartOptions"
+            label="Começa em"
+            density="compact"
+            variant="outlined"
+            style="max-width: 140px; min-width: 140px"
+            hide-details
+            @update:model-value="dataService.savePlanStart($event)"
+          ></v-select>
           <v-btn color="primary" variant="flat" class="rounded-lg font-weight-bold" prepend-icon="mdi-refresh" @click="recalculate">
             Recalcular Previsão
           </v-btn>
@@ -527,7 +544,7 @@ function openSchedulePreview(sem) {
             {{ sem.index + 1 }}
           </v-avatar>
           <div class="d-flex flex-column align-start">
-            <span class="text-subtitle-1 font-weight-bold">{{ sem.index + 1 }}º Semestre</span>
+            <span class="text-subtitle-1 font-weight-bold">{{ semesterLabel(planStart, sem.index) }}</span>
             <div class="d-flex flex-wrap ga-1 mt-1">
               <v-chip
                 size="x-small"
@@ -690,12 +707,45 @@ function openSchedulePreview(sem) {
       </v-card>
     </div>
 
+    <v-card v-if="failureOptions.length" class="rounded-xl border-thin bg-surface mt-4 pa-4" elevation="1">
+      <div class="d-flex align-center flex-wrap ga-4">
+        <span class="text-subtitle-1 font-weight-bold d-flex align-center ga-2">
+          <v-icon icon="mdi-help-rhombus-outline" color="primary"></v-icon>
+          E se eu reprovar em…
+        </span>
+        <v-autocomplete
+          v-model="failedCode"
+          :items="failureOptions"
+          label="Escolha a disciplina"
+          no-data-text="Nenhuma disciplina do plano com esse nome"
+          density="compact"
+          variant="outlined"
+          clearable
+          hide-details
+          style="max-width: 560px; min-width: 240px"
+        ></v-autocomplete>
+      </div>
+      <v-alert v-if="failure" :type="failure.delay ? 'warning' : 'success'" variant="tonal" class="mt-4 rounded-lg">
+        <div class="font-weight-bold">
+          {{ failure.delay
+            ? `Atrasa a formatura em ${failure.delay} semestre(s), para o fim de ${semesterLabel(planStart, semesters.length - 1 + failure.delay)}.`
+            : 'Não atrasa a formatura.' }}
+        </div>
+        <div v-if="failure.postponed.length" class="mt-1">
+          Ficam para depois: {{ failure.postponed.map(s => s.name).join(', ') }}.
+        </div>
+        <div class="text-caption mt-2">
+          Estimativa: refaz os semestres seguintes sem considerar conflitos de horário nem disciplinas oferecidas só em parte do ano.
+        </div>
+      </v-alert>
+    </v-card>
+
     <ElectivePickerDialog v-model="pickerOpen" :candidates="pickerCandidates" @select="selectElective" />
 
     <v-dialog v-model="limitDialogOpen" max-width="420">
       <v-card class="rounded-xl">
         <v-card-title class="d-flex align-center justify-space-between pa-4">
-          <span class="text-h6 font-weight-bold">Ajustar limite do {{ (limitDialogSemIndex ?? 0) + 1 }}º Semestre</span>
+          <span class="text-h6 font-weight-bold">Ajustar limite de {{ semesterLabel(planStart, limitDialogSemIndex ?? 0) }}</span>
           <v-btn icon="mdi-close" aria-label="Fechar" variant="text" @click="limitDialogOpen = false"></v-btn>
         </v-card-title>
         <v-card-text class="pa-4 pt-0">

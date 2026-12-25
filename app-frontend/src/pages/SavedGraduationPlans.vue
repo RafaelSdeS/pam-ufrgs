@@ -2,7 +2,7 @@
 import { ref, reactive, onMounted, watch } from 'vue'
 import { dataService } from '../services/dataService'
 import { curriculumService } from '../services/curriculumService'
-import { completeElectives, completionMessage, getSemesterCards } from '../services/planService'
+import { completeElectives, completionMessage, getSemesterCards, semesterLabel } from '../services/planService'
 import { showSnackbar } from '../composables/useSnackbar'
 import { printPlan } from '../utils/planPdf'
 import { getCourseDifficulty, getDifficultyLabel, getDifficultyColor } from '../data/courseDifficulty'
@@ -67,6 +67,7 @@ function loadPlan(plan) {
   dataService.saveGraduationPlan(plan.semesters)
   dataService.saveCreditLimit(plan.creditLimit)
   dataService.saveSemesterCreditLimits(plan.semesterCreditLimits || {})
+  if (plan.startSemester) dataService.savePlanStart(plan.startSemester)
   dataService.saveFrozenCourses({}) // as fixadas eram do plano que estava aberto
   emit('change-page', 'graduation_plan')
 }
@@ -179,7 +180,7 @@ function autoCompleteElectives(plan) {
                 <span>•</span>
                 <span class="font-weight-bold text-primary">{{ curriculumService.getCourseName(plan.courseCode) }}</span>
                 <span>•</span>
-                <span class="font-weight-bold text-success">{{ plan.semesters.length }} semestre(s)</span>
+                <span class="font-weight-bold text-success">{{ plan.semesters.length }} semestre(s){{ plan.startSemester ? `, até ${semesterLabel(plan.startSemester, plan.semesters.length - 1)}` : '' }}</span>
               </div>
               <div v-if="activeTags(plan).length" class="d-flex flex-wrap ga-1 mt-2">
                 <v-chip
@@ -257,7 +258,7 @@ function autoCompleteElectives(plan) {
                     {{ sem.index + 1 }}
                   </v-avatar>
                   <div class="d-flex flex-column">
-                    <span class="text-subtitle-2 font-weight-bold">{{ sem.index + 1 }}º Semestre</span>
+                    <span class="text-subtitle-2 font-weight-bold">{{ semesterLabel(plan.startSemester, sem.index) }}</span>
                     <div class="d-flex flex-wrap ga-1 mt-1">
                       <v-chip size="x-small" variant="tonal" color="primary" class="font-weight-bold">{{ sem.totalCredits }} créditos</v-chip>
                       <v-chip

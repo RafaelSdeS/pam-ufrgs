@@ -113,6 +113,13 @@ describe('buildPlanHtml', () => {
     expect(html).toContain('6/16 cr')
     expect(html).toContain('</strong> 12 cr')
     expect(html).toContain('&lt;b&gt;Plano')
+    expect(html).toContain('2º Semestre')
     expect(html).not.toMatch(/undefined|NaN/)
+  })
+
+  it('names the semesters by date when the plan has a start', () => {
+    const html = buildPlanHtml({ courseCode: 'ECP', creditLimit: 24, startSemester: '2026/2', semesters: [['INF01202'], ['MAT01353']] })
+    expect(html).toContain('>2027/1</div>')
+    expect(html).toContain('(até o fim de 2027/1)')
   })
 })
