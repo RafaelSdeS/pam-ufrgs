@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 
 global.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} }
 // O pdfjs não roda no Node; aqui cada página do PDF é a lista dos textos que ele extrairia dela.
@@ -13,6 +13,7 @@ vi.mock('pdfjs-dist', () => ({
   })
 }))
 const { pdfParserService } = await import('./pdfParserService.js')
+const { curriculumService } = await import('./curriculumService.js')
 
 const transcript = (...rows) => new File(
   [`<table>${rows.map(r => `<tr><td>${r}</td></tr>`).join('')}</table>`], 'historico.html', { type: 'text/html' })
@@ -36,7 +37,10 @@ describe('parseTranscript (HTML)', () => {
 })
 
 describe('parseTranscript (files as the portal saves them)', () => {
+  afterEach(() => curriculumService.setSelectedCourse('CIC'))
+
   it('uses the current code of a course that changed it', async () => {
+    curriculumService.setSelectedCourse('ECP')
     const result = await pdfParserService.parseTranscript(transcript('(ENG10031) INTRODUCAO A ENGENHARIA - Aprovado'))
     expect(result.courses.map(c => c.code)).toEqual(['ECP99002'])
     expect(result.unrecognized).toEqual([])

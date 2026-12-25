@@ -381,6 +381,43 @@ describe('getElectiveCatalog', () => {
     const codes = dataService.getElectiveCatalog(course).map(c => c.code)
     expect(codes.filter(c => ['ECP99001', 'TG-I-ECP', 'TG-II-ECP', 'TCC-CIC'].includes(c))).toEqual([])
   })
+
+  // Total de eletivas na matriz oficial de 2027/1 (sem as VAERE, de validação de créditos).
+  it.each([['CIC', 105], ['ECP', 80]])('has the electives of the official curriculum (%s)', (course, total) => {
+    expect(dataService.getElectiveCatalog(course)).toHaveLength(total)
+  })
+
+  it('does not mix the electives of the two courses', () => {
+    const [cic, ecp] = ['CIC', 'ECP'].map(course => dataService.getElectiveCatalog(course).map(c => c.code))
+    expect(cic).toEqual(expect.arrayContaining(['INF01092', 'EDU03071', 'LET02720']))
+    expect(ecp).toEqual(expect.arrayContaining(['ENG10026', 'EDU03071', 'INF05512']))
+    expect(ecp).not.toContain('INF01092')
+    expect(cic).not.toContain('ENG10026')
+  })
+
+  it.each(['CIC', 'ECP'])('only requires courses the app knows, or the requirement would be ignored (%s)', (course) => {
+    const { known } = dataService.getProgress(course)
+    const unknown = dataService.getElectiveCatalog(course).flatMap(c => c.prerequisites.filter(p => !known.has(p)).map(p => `${c.code}: ${p}`))
+    expect(unknown).toEqual([])
+  })
+})
+
+describe('courses that do not count as elective credits', () => {
+  beforeEach(() => store.clear())
+  afterEach(() => curriculumService.setSelectedCourse('CIC'))
+
+  // ECO02254 é "Adicional" na ECP e eletiva no CIC; INF01092 só existe na matriz do CIC.
+  it.each([['CIC', 8], ['ECP', 0]])('are not added up (%s)', (course, elective) => {
+    curriculumService.setSelectedCourse(course)
+    dataService.saveCompletedCourses(['ECO02254', 'INF01092'])
+    expect(dataService.getCompletedCreditsByType(course).elective).toBe(elective)
+  })
+
+  it('say so in their observation', () => {
+    expect(dataService.getCourseObservation('ECO02254') || '').not.toContain('Não conta')
+    curriculumService.setSelectedCourse('ECP')
+    expect(dataService.getCourseObservation('ECO02254')).toContain('Não conta como crédito eletivo')
+  })
 })
 
 describe('getScheduleTotalCredits', () => {

@@ -96,6 +96,14 @@ describe('plan progress (ECP)', () => {
     expect(codes(getElectiveCandidates([mandatory, []], 1, 'ECP'))).toContain(byCredits.code)
   })
 
+  it('offers first the electives with sections today', () => {
+    const offered = new Set(dataService.getOfferedTurmas('ECP').map(t => t.course_code))
+    const mandatory = codes(curriculumService.getCurriculumSubjects('ECP'))
+    const hasSections = codes(getElectiveCandidates([mandatory, []], 1, 'ECP')).map(c => offered.has(c))
+    expect(hasSections).toContain(false)
+    expect(hasSections.lastIndexOf(true)).toBe(hasSections.indexOf(false) - 1)
+  })
+
   it('shows an unknown code instead of dropping it', () => {
     expect(getSemesterCards([['XYZ00000', 'ELETIVA-2']], 'ECP')[0])
       .toMatchObject({ totalCredits: 2, subjects: [{ code: 'XYZ00000' }, { isPlaceholder: true }] })
@@ -134,6 +142,19 @@ describe('isPlanStale', () => {
     expect(isPlanStale(semesters.slice(1), 'ECP')).toBe(true)
     dataService.saveCompletedCourses(['INF01202'])
     expect(isPlanStale(semesters, 'ECP')).toBe(true)
+  })
+
+  // INF01092 já apareceu como eletiva da ECP, mas não é da matriz: há planos salvos com ela.
+  it('notices an elective that left the catalog, which a recalculation replaces', () => {
+    const { semesters } = regeneratePlan([], 0, 'ECP', { creditLimit: 24 })
+    const old = semesters.map(sem => sem.map(code => code))
+    const slot = old.findIndex(sem => sem.includes('ELETIVA-4'))
+    old[slot].splice(old[slot].indexOf('ELETIVA-4'), 1, 'INF01092')
+    expect(isPlanStale(old, 'ECP')).toBe(true)
+    expect(getChosenElectives(old, 0, 'ECP')).toEqual([])
+    const again = regeneratePlan(old, 0, 'ECP', { creditLimit: 24 }).semesters
+    expect(again.flat()).not.toContain('INF01092')
+    expect(isPlanStale(again, 'ECP')).toBe(false)
   })
 })
 

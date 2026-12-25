@@ -491,7 +491,7 @@ function openSchedulePreview(sem) {
     </v-card>
 
     <v-alert v-if="staleNotice" type="info" variant="tonal" class="mb-4" closable>
-      Suas disciplinas cursadas mudaram desde a última previsão. Clique em "Recalcular Previsão" para atualizar.
+      Suas disciplinas cursadas ou as eletivas do curso mudaram desde a última previsão. Clique em "Recalcular Previsão" para atualizar.
     </v-alert>
 
     <v-alert v-if="unscheduled.length" type="warning" variant="tonal" class="mb-4">

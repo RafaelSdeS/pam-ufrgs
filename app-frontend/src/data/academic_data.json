@@ -365,92 +365,6 @@
           "INF99004"
         ]
       },
-      "FIS01181": {
-        "code": "FIS01181",
-        "name": "FÍSICA I-C",
-        "credits": 6,
-        "min_credits_required": 0,
-        "prerequisites": []
-      },
-      "ECP99002": {
-        "code": "ECP99002",
-        "name": "INTRODUÇÃO À ENGENHARIA DE COMPUTAÇÃO",
-        "credits": 2,
-        "min_credits_required": 0,
-        "prerequisites": [],
-        "synonyms": [
-          "ENG10031",
-          "ECP9902"
-        ]
-      },
-      "FIS01182": {
-        "code": "FIS01182",
-        "name": "FÍSICA GERAL",
-        "credits": 6,
-        "min_credits_required": 0,
-        "prerequisites": [
-          "FIS01181",
-          "MAT01353"
-        ]
-      },
-      "MAT01167": {
-        "code": "MAT01167",
-        "name": "EQUAÇÕES DIFERENCIAIS II",
-        "credits": 6,
-        "min_credits_required": 0,
-        "prerequisites": [
-          "MAT01354",
-          "MAT01355"
-        ]
-      },
-      "FIS01183": {
-        "code": "FIS01183",
-        "name": "FÍSICA III-C",
-        "credits": 6,
-        "min_credits_required": 0,
-        "prerequisites": [
-          "FIS01182"
-        ]
-      },
-      "ENG10001": {
-        "code": "ENG10001",
-        "name": "CIRCUITOS ELÉTRICOS I",
-        "credits": 4,
-        "min_credits_required": 0,
-        "prerequisites": [
-          "FIS01182",
-          "MAT01167"
-        ]
-      },
-      "MAT01168": {
-        "code": "MAT01168",
-        "name": "MATEMÁTICA APLICADA II",
-        "credits": 6,
-        "min_credits_required": 0,
-        "prerequisites": [
-          "MAT01167"
-        ]
-      },
-      "INF05035": {
-        "code": "INF05035",
-        "name": "TEORIA DA COMPUTAÇÃO",
-        "credits": 4,
-        "min_credits_required": 0,
-        "prerequisites": [
-          "INF05508",
-          "MAT01375"
-        ]
-      },
-      "ENG10002": {
-        "code": "ENG10002",
-        "name": "CIRCUITOS ELÉTRICOS II",
-        "credits": 4,
-        "min_credits_required": 0,
-        "prerequisites": [
-          "ENG10001",
-          "MAT01168"
-        ]
-      },
       "INF01175": {
         "code": "INF01175",
         "name": "SISTEMAS DIGITAIS PARA COMPUTADORES A",
@@ -460,25 +374,6 @@
           "INF01086"
         ]
       },
-      "ENG04010": {
-        "code": "ENG04010",
-        "name": "TEORIA ELETROMAGNÉTICA E ONDAS",
-        "credits": 4,
-        "min_credits_required": 0,
-        "prerequisites": [
-          "FIS01183",
-          "MAT01168"
-        ]
-      },
-      "ENG04077": {
-        "code": "ENG04077",
-        "name": "CIRCUITOS ELETRÔNICOS I",
-        "credits": 6,
-        "min_credits_required": 0,
-        "prerequisites": [
-          "ENG10002"
-        ]
-      },
       "INF01185": {
         "code": "INF01185",
         "name": "CONCEPÇÃO DE CIRCUITOS INTEGRADOS I",
@@ -486,15 +381,6 @@
         "min_credits_required": 0,
         "prerequisites": [
           "INF01086"
-        ]
-      },
-      "ENG10003": {
-        "code": "ENG10003",
-        "name": "LABORATÓRIO DE CIRCUITOS ELÉTRICOS",
-        "credits": 2,
-        "min_credits_required": 0,
-        "prerequisites": [
-          "ENG10002"
         ]
       },
       "INF01082": {
@@ -514,42 +400,16 @@
         "prerequisites": [
           "INF01175",
           "INF01185"
-        ]
-      },
-      "ECP99001": {
-        "code": "ECP99001",
-        "name": "PROJETO DE FINAL DE CURSO DE ENGENHARIA DE COMPUTAÇÃO",
-        "credits": 2,
-        "min_credits_required": 150,
-        "prerequisites": [
-          "Créditos Eletivos"
-        ]
-      },
-      "TG-I-ECP": {
-        "code": "TG-I-ECP",
-        "name": "TRABALHO DE GRADUAÇÃO I - ECP",
-        "credits": 0,
-        "min_credits_required": 150,
-        "prerequisites": [
-          "Créditos Eletivos"
-        ]
-      },
-      "TG-II-ECP": {
-        "code": "TG-II-ECP",
-        "name": "TRABALHO DE GRADUAÇÃO II - ECP",
-        "credits": 0,
-        "min_credits_required": 0,
-        "prerequisites": [
-          "ECP99001",
-          "TG-I-ECP"
-        ]
+        ],
+        "counts_as_elective": false
       },
       "ADM01134": {
         "code": "ADM01134",
         "name": "ADMINISTRAÇÃO E FINANÇAS",
         "credits": 4,
         "min_credits_required": 100,
-        "prerequisites": []
+        "prerequisites": [],
+        "counts_as_elective": false
       },
       "INF01092": {
         "code": "INF01092",
@@ -784,53 +644,12 @@
           "INF01046"
         ]
       },
-      "MAT01169": {
-        "code": "MAT01169",
-        "name": "CÁLCULO NUMÉRICO",
-        "credits": 4,
-        "min_credits_required": 0,
-        "prerequisites": [
-          "MAT01167",
-          "INF01203"
-        ]
-      },
-      "ENG04078": {
-        "code": "ENG04078",
-        "name": "CIRCUITOS ELETRÔNICOS II",
-        "credits": 4,
-        "min_credits_required": 0,
-        "prerequisites": [
-          "ENG10002",
-          "ENG04077"
-        ]
-      },
-      "ENG10051": {
-        "code": "ENG10051",
-        "name": "DINÂMICA E CONTROLE DE ROBÔS",
-        "credits": 4,
-        "min_credits_required": 0,
-        "prerequisites": [
-          "ENG10026",
-          "ENG10004"
-        ]
-      },
       "ECO02254": {
         "code": "ECO02254",
         "name": "ECONOMIA A",
         "credits": 4,
         "min_credits_required": 120,
         "prerequisites": []
-      },
-      "ENG04434": {
-        "code": "ENG04434",
-        "name": "PRINCÍPIOS DE COMUNICAÇÃO",
-        "credits": 4,
-        "min_credits_required": 0,
-        "prerequisites": [
-          "ENG04077",
-          "ENG10017",
-          "ENG04010"
-        ]
       },
       "MAT02050": {
         "code": "MAT02050",
@@ -841,49 +660,588 @@
           "MAT01353"
         ]
       },
-      "ENG10019": {
-        "code": "ENG10019",
-        "name": "SISTEMAS DE CONTROLE  DIGITAIS",
-        "credits": 4,
-        "min_credits_required": 0,
-        "prerequisites": [
-          "ENG10004"
-        ]
-      },
-      "ENG10004": {
-        "code": "ENG10004",
-        "name": "SISTEMAS DE CONTROLE I",
-        "credits": 4,
-        "min_credits_required": 0,
-        "prerequisites": [
-          "ENG10017"
-        ]
-      },
-      "ENG10055": {
-        "code": "ENG10055",
-        "name": "SISTEMAS DE TEMPO REAL",
-        "credits": 4,
-        "min_credits_required": 0,
-        "prerequisites": [
-          "INF01113"
-        ]
-      },
-      "ENG10017": {
-        "code": "ENG10017",
-        "name": "SISTEMAS E SINAIS",
-        "credits": 4,
-        "min_credits_required": 0,
-        "prerequisites": [
-          "MAT01168"
-        ]
-      },
       "INF01217": {
         "code": "INF01217",
         "name": "TENDÊNCIAS EM ENGENHARIA DE SOFTWARE",
         "credits": 4,
         "prerequisites": [
           "INF01127"
+        ],
+        "min_credits_required": 0
+      },
+      "EDU03071": {
+        "code": "EDU03071",
+        "name": "LÍNGUA BRASILEIRA DE SINAIS (LIBRAS)",
+        "credits": 2,
+        "min_credits_required": 0,
+        "prerequisites": []
+      },
+      "INF01002": {
+        "code": "INF01002",
+        "name": "SERVIÇOS AVANÇADOS EM REDES DE COMPUTADORES",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01084"
         ]
+      },
+      "INF01009": {
+        "code": "INF01009",
+        "name": "COMPUTAÇÃO GRÁFICA II",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01047"
+        ]
+      },
+      "INF01014": {
+        "code": "INF01014",
+        "name": "SISTEMAS DE BANCO DE DADOS DISTRIBUÍDOS",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01145"
+        ]
+      },
+      "INF01016": {
+        "code": "INF01016",
+        "name": "GERÊNCIA E ADMINISTRAÇÃO DE PROJETOS",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01127"
+        ]
+      },
+      "INF01018": {
+        "code": "INF01018",
+        "name": "SISTEMAS OPERACIONAIS DISTRIBUÍDOS E DE REDES",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01085"
+        ]
+      },
+      "INF01021": {
+        "code": "INF01021",
+        "name": "PROJETO DE HIPERDOCUMENTOS",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01145"
+        ]
+      },
+      "INF01023": {
+        "code": "INF01023",
+        "name": "ARQUITETURA E DESEMPENHO DE BANCO DE DADOS",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01145"
+        ]
+      },
+      "INF01034": {
+        "code": "INF01034",
+        "name": "ROBÓTICA MÓVEL INTELIGENTE",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01120",
+          "INF05027",
+          "MAT02219"
+        ]
+      },
+      "INF01037": {
+        "code": "INF01037",
+        "name": "COMPUTAÇÃO EVOLUTIVA",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01048"
+        ]
+      },
+      "INF01038": {
+        "code": "INF01038",
+        "name": "SISTEMAS ESPECIALISTAS N",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01048"
+        ]
+      },
+      "INF01039": {
+        "code": "INF01039",
+        "name": "HISTÓRIA DA COMPUTAÇÃO",
+        "credits": 4,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF01049": {
+        "code": "INF01049",
+        "name": "INTRODUÇÃO À PESQUISA EM INFORMÁTICA",
+        "credits": 2,
+        "min_credits_required": 80,
+        "prerequisites": []
+      },
+      "INF01050": {
+        "code": "INF01050",
+        "name": "TÓPICOS ESPECIAIS EM ENGENHARIA DE COMPUTAÇÃO I",
+        "credits": 4,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF01054": {
+        "code": "INF01054",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO VII",
+        "credits": 4,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF01055": {
+        "code": "INF01055",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO VIII",
+        "credits": 4,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF01056": {
+        "code": "INF01056",
+        "name": "DESAFIOS DE PROGRAMAÇÃO",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01120",
+          "INF05028"
+        ]
+      },
+      "INF01059": {
+        "code": "INF01059",
+        "name": "SISTEMAS EMBARCADOS: FUNDAMENTOS E ARQUITETURAS",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01086",
+          "INF01142"
+        ]
+      },
+      "INF01061": {
+        "code": "INF01061",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO XVII",
+        "credits": 2,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF01062": {
+        "code": "INF01062",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO XVI",
+        "credits": 2,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF01064": {
+        "code": "INF01064",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO XI",
+        "credits": 2,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF01065": {
+        "code": "INF01065",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO X",
+        "credits": 2,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF01066": {
+        "code": "INF01066",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO XXII",
+        "credits": 2,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF01067": {
+        "code": "INF01067",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO XXIII",
+        "credits": 2,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF01068": {
+        "code": "INF01068",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO XXIV",
+        "credits": 4,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF01069": {
+        "code": "INF01069",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO XXIX",
+        "credits": 2,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF01070": {
+        "code": "INF01070",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO XXX",
+        "credits": 2,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF01071": {
+        "code": "INF01071",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO XXXI",
+        "credits": 2,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF01072": {
+        "code": "INF01072",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO XXXII",
+        "credits": 2,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF01090": {
+        "code": "INF01090",
+        "name": "CIÊNCIA DE DADOS N",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01203",
+          "MAT02219"
+        ]
+      },
+      "INF01091": {
+        "code": "INF01091",
+        "name": "COMPUTAÇÃO DE ALTO DESEMPENHO",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01008"
+        ]
+      },
+      "INF01093": {
+        "code": "INF01093",
+        "name": "VISUALIZAÇÃO II",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01047"
+        ]
+      },
+      "INF01094": {
+        "code": "INF01094",
+        "name": "SOFTWARE DE ALTO DESEMPENHO",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01008"
+        ]
+      },
+      "INF01095": {
+        "code": "INF01095",
+        "name": "NOVAS ABORDAGENS DE BANCO DE DADOS",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01145"
+        ]
+      },
+      "INF01098": {
+        "code": "INF01098",
+        "name": "REALIDADE VIRTUAL AUMENTADA E MISTA",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01043",
+          "INF01047"
+        ]
+      },
+      "INF01099": {
+        "code": "INF01099",
+        "name": "DESENVOLVIMENTO DE APLICAÇÕES WEB",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01127",
+          "INF01145",
+          "INF01203"
+        ]
+      },
+      "INF01112": {
+        "code": "INF01112",
+        "name": "ARQUITETURA E ORGANIZAÇÃO DE COMPUTADORES II",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01075"
+        ]
+      },
+      "INF01121": {
+        "code": "INF01121",
+        "name": "MODELOS DE LINGUAGEM DE PROGRAMAÇÃO",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01120"
+        ]
+      },
+      "INF01124": {
+        "code": "INF01124",
+        "name": "CLASSIFICAÇÃO E PESQUISA DE DADOS",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01203"
+        ]
+      },
+      "INF01179": {
+        "code": "INF01179",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO I",
+        "credits": 2,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF01182": {
+        "code": "INF01182",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO II",
+        "credits": 2,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF01188": {
+        "code": "INF01188",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO III",
+        "credits": 2,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF01198": {
+        "code": "INF01198",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO IV",
+        "credits": 2,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF01209": {
+        "code": "INF01209",
+        "name": "FUNDAMENTOS DE TOLERÂNCIA A FALHAS",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01142"
+        ]
+      },
+      "INF01213": {
+        "code": "INF01213",
+        "name": "FOTOGRAFIA COMPUTACIONAL",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01046"
+        ]
+      },
+      "INF01214": {
+        "code": "INF01214",
+        "name": "TESTE DE SOFTWARE",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01127"
+        ]
+      },
+      "INF01215": {
+        "code": "INF01215",
+        "name": "MÉTODOS ÁGEIS",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01127"
+        ]
+      },
+      "INF01218": {
+        "code": "INF01218",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO XXXIII",
+        "credits": 4,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF01219": {
+        "code": "INF01219",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO XXXIV",
+        "credits": 4,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF01220": {
+        "code": "INF01220",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO XXXV",
+        "credits": 4,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF05001": {
+        "code": "INF05001",
+        "name": "LABORATÓRIO DE PROGRAMAÇÃO EM LÓGICA",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01048"
+        ]
+      },
+      "INF05003": {
+        "code": "INF05003",
+        "name": "TEORIA DA COMPUTAÇÃO DISTRIBUÍDA",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF05006"
+        ]
+      },
+      "INF05004": {
+        "code": "INF05004",
+        "name": "INTELIGÊNCIA ARTIFICIAL AVANÇADA",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01048"
+        ]
+      },
+      "INF05006": {
+        "code": "INF05006",
+        "name": "CATEGORIAS COMPUTACIONAIS N",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF05501"
+        ]
+      },
+      "INF05009": {
+        "code": "INF05009",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO IX",
+        "credits": 4,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF05011": {
+        "code": "INF05011",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO XIII",
+        "credits": 2,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF05012": {
+        "code": "INF05012",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO XIV",
+        "credits": 2,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF05013": {
+        "code": "INF05013",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO XV",
+        "credits": 4,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF05014": {
+        "code": "INF05014",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO XIX",
+        "credits": 2,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF05015": {
+        "code": "INF05015",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO XX",
+        "credits": 2,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF05019": {
+        "code": "INF05019",
+        "name": "AGENTES AUTÔNOMOS E SISTEMAS MULTIAGENTES",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01048"
+        ]
+      },
+      "INF05020": {
+        "code": "INF05020",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO XXV",
+        "credits": 2,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF05021": {
+        "code": "INF05021",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO XXVI",
+        "credits": 2,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF05022": {
+        "code": "INF05022",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO XXVII",
+        "credits": 4,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF05023": {
+        "code": "INF05023",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO XXVIII",
+        "credits": 4,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF05024": {
+        "code": "INF05024",
+        "name": "TÓPICOS ESPECIAIS EM ENGENHARIA DE COMPUTAÇÃO V",
+        "credits": 2,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF05025": {
+        "code": "INF05025",
+        "name": "TÓPICOS ESPECIAIS EM ENGENHARIA DE COMPUTAÇÃO VI",
+        "credits": 2,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF05031": {
+        "code": "INF05031",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO XLIII",
+        "credits": 4,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF05034": {
+        "code": "INF05034",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO XLVI",
+        "credits": 4,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF05504": {
+        "code": "INF05504",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO V",
+        "credits": 2,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF05505": {
+        "code": "INF05505",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO VI",
+        "credits": 2,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "LET02720": {
+        "code": "LET02720",
+        "name": "INGLÊS INSTRUMENTAL PARA PROCESSAMENTO DE DADOS I",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": []
       }
     },
     "ecp": {
@@ -901,23 +1259,9 @@
         "min_credits_required": 0,
         "prerequisites": []
       },
-      "INF01087": {
-        "code": "INF01087",
-        "name": "INTRODUÇÃO À CIÊNCIA DA COMPUTAÇÃO",
-        "credits": 4,
-        "min_credits_required": 0,
-        "prerequisites": []
-      },
       "INF05508": {
         "code": "INF05508",
         "name": "LÓGICA PARA COMPUTAÇÃO",
-        "credits": 4,
-        "min_credits_required": 0,
-        "prerequisites": []
-      },
-      "INF05008": {
-        "code": "INF05008",
-        "name": "PENSAMENTO COMPUTACIONAL N",
         "credits": 4,
         "min_credits_required": 0,
         "prerequisites": []
@@ -967,16 +1311,6 @@
           "MAT01353"
         ]
       },
-      "INF01088": {
-        "code": "INF01088",
-        "name": "TESTE E VERIFICAÇÃO DE SOFTWARE",
-        "credits": 2,
-        "min_credits_required": 0,
-        "prerequisites": [
-          "INF01202",
-          "INF05508"
-        ]
-      },
       "INF01145": {
         "code": "INF01145",
         "name": "BANCOS DE DADOS",
@@ -1015,16 +1349,6 @@
           "MAT01375"
         ]
       },
-      "INF05005": {
-        "code": "INF05005",
-        "name": "TEORIA DA COMPUTAÇÃO I",
-        "credits": 4,
-        "min_credits_required": 0,
-        "prerequisites": [
-          "INF05508",
-          "MAT01375"
-        ]
-      },
       "MAT01355": {
         "code": "MAT01355",
         "name": "ÁLGEBRA LINEAR I",
@@ -1037,15 +1361,6 @@
       "INF01127": {
         "code": "INF01127",
         "name": "ENGENHARIA DE SOFTWARE N",
-        "credits": 4,
-        "min_credits_required": 0,
-        "prerequisites": [
-          "INF01120"
-        ]
-      },
-      "INF01043": {
-        "code": "INF01043",
-        "name": "INTERAÇÃO HUMANO-COMPUTADOR E EXPERIÊNCIA DO USUÁRIO",
         "credits": 4,
         "min_credits_required": 0,
         "prerequisites": [
@@ -1070,25 +1385,6 @@
           "INF05027"
         ]
       },
-      "INF05501": {
-        "code": "INF05501",
-        "name": "TEORIA DA COMPUTAÇÃO II",
-        "credits": 4,
-        "min_credits_required": 0,
-        "prerequisites": [
-          "INF05005"
-        ]
-      },
-      "MAT01032": {
-        "code": "MAT01032",
-        "name": "CÁLCULO NUMÉRICO A",
-        "credits": 4,
-        "min_credits_required": 0,
-        "prerequisites": [
-          "INF01202",
-          "MAT01355"
-        ]
-      },
       "INF01047": {
         "code": "INF01047",
         "name": "COMPUTAÇÃO GRÁFICA E VISUALIZAÇÃO I",
@@ -1106,18 +1402,6 @@
         "credits": 4,
         "min_credits_required": 0,
         "prerequisites": [
-          "INF05027",
-          "MAT02219"
-        ]
-      },
-      "INF99003": {
-        "code": "INF99003",
-        "name": "PROJETO EM CIÊNCIA E INOVAÇÃO",
-        "credits": 8,
-        "min_credits_required": 0,
-        "prerequisites": [
-          "INF01087",
-          "INF01120",
           "INF05027",
           "MAT02219"
         ]
@@ -1203,26 +1487,6 @@
           "INF05029"
         ]
       },
-      "INF05010": {
-        "code": "INF05010",
-        "name": "OTIMIZAÇÃO COMBINATÓRIA",
-        "credits": 4,
-        "min_credits_required": 0,
-        "prerequisites": [
-          "INF05027",
-          "INF05501",
-          "MAT01355"
-        ]
-      },
-      "INF01100": {
-        "code": "INF01100",
-        "name": "PROCESSAMENTO DE LINGUAGEM NATURAL",
-        "credits": 4,
-        "min_credits_required": 0,
-        "prerequisites": [
-          "INF01017"
-        ]
-      },
       "INF01085": {
         "code": "INF01085",
         "name": "SISTEMAS DISTRIBUÍDOS E TOLERANTES A FALHAS",
@@ -1230,24 +1494,6 @@
         "min_credits_required": 0,
         "prerequisites": [
           "INF01142"
-        ]
-      },
-      "INF99004": {
-        "code": "INF99004",
-        "name": "PROJETO INTEGRADOR EM COMPUTAÇÃO",
-        "credits": 8,
-        "min_credits_required": 130,
-        "prerequisites": [
-          "INF99003"
-        ]
-      },
-      "TCC-CIC": {
-        "code": "TCC-CIC",
-        "name": "TRABALHO DE CONCLUSÃO DE CURSO - CIÊNCIA DA COMPUTAÇÃO",
-        "credits": 0,
-        "min_credits_required": 166,
-        "prerequisites": [
-          "INF99004"
         ]
       },
       "FIS01181": {
@@ -1434,16 +1680,8 @@
         "name": "ADMINISTRAÇÃO E FINANÇAS",
         "credits": 4,
         "min_credits_required": 100,
-        "prerequisites": []
-      },
-      "INF01092": {
-        "code": "INF01092",
-        "name": "APRENDIZADO PROFUNDO",
-        "credits": 4,
-        "min_credits_required": 0,
-        "prerequisites": [
-          "INF01017"
-        ]
+        "prerequisites": [],
+        "counts_as_elective": false
       },
       "INF01081": {
         "code": "INF01081",
@@ -1475,15 +1713,6 @@
           "MAT02219"
         ]
       },
-      "INF05018": {
-        "code": "INF05018",
-        "name": "BIOLOGIA COMPUTACIONAL",
-        "credits": 4,
-        "min_credits_required": 0,
-        "prerequisites": [
-          "INF01202"
-        ]
-      },
       "INF01205": {
         "code": "INF01205",
         "name": "CAD PARA SISTEMAS DIGITAIS",
@@ -1493,13 +1722,6 @@
           "INF01203",
           "INF01175"
         ]
-      },
-      "INF01140": {
-        "code": "INF01140",
-        "name": "COMPUTADOR E SOCIEDADE",
-        "credits": 4,
-        "min_credits_required": 0,
-        "prerequisites": []
       },
       "INF01005": {
         "code": "INF01005",
@@ -1532,10 +1754,8 @@
         "code": "INT00003",
         "name": "INTRODUÇÃO AO EMPREENDEDORISMO E INOVAÇÃO",
         "credits": 4,
-        "min_credits_required": 0,
-        "prerequisites": [
-          "INF99003"
-        ]
+        "min_credits_required": 100,
+        "prerequisites": []
       },
       "INF01216": {
         "code": "INF01216",
@@ -1546,48 +1766,11 @@
           "INF01127"
         ]
       },
-      "INF01089": {
-        "code": "INF01089",
-        "name": "PROCESSAMENTO DE IMAGENS II",
-        "credits": 4,
-        "min_credits_required": 0,
-        "prerequisites": [
-          "MAT02219",
-          "INF01046"
-        ]
-      },
-      "INF01006": {
-        "code": "INF01006",
-        "name": "PROJETO DE BANCO DE DADOS",
-        "credits": 4,
-        "min_credits_required": 0,
-        "prerequisites": [
-          "INF01145"
-        ]
-      },
-      "INF01096": {
-        "code": "INF01096",
-        "name": "RECUPERAÇÃO DE INFORMAÇÃO",
-        "credits": 4,
-        "min_credits_required": 0,
-        "prerequisites": [
-          "INF01203"
-        ]
-      },
-      "INF01097": {
-        "code": "INF01097",
-        "name": "SEGURANÇA DE REDES DE COMPUTADORES E SISTEMAS DISTRIBUÍDOS",
-        "credits": 4,
-        "min_credits_required": 0,
-        "prerequisites": [
-          "INF01045"
-        ]
-      },
       "INF01063": {
         "code": "INF01063",
         "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO XII",
         "credits": 4,
-        "min_credits_required": 94,
+        "min_credits_required": 100,
         "prerequisites": []
       },
       "INF01079": {
@@ -1625,13 +1808,6 @@
         "min_credits_required": 94,
         "prerequisites": []
       },
-      "INF01060": {
-        "code": "INF01060",
-        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO XVIII",
-        "credits": 4,
-        "min_credits_required": 94,
-        "prerequisites": []
-      },
       "INF01078": {
         "code": "INF01078",
         "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO XXXIX",
@@ -1657,7 +1833,7 @@
         "code": "INF01053",
         "name": "TÓPICOS ESPECIAIS EM ENGENHARIA DE COMPUTAÇÃO IV",
         "credits": 2,
-        "min_credits_required": 94,
+        "min_credits_required": 100,
         "prerequisites": []
       },
       "INF01030": {
@@ -1703,8 +1879,9 @@
         "code": "ECO02254",
         "name": "ECONOMIA A",
         "credits": 4,
-        "min_credits_required": 120,
-        "prerequisites": []
+        "min_credits_required": 100,
+        "prerequisites": [],
+        "counts_as_elective": false
       },
       "ENG04434": {
         "code": "ENG04434",
@@ -1728,7 +1905,7 @@
       },
       "ENG10019": {
         "code": "ENG10019",
-        "name": "SISTEMAS DE CONTROLE  DIGITAIS",
+        "name": "SISTEMAS DE CONTROLE DIGITAIS",
         "credits": 4,
         "min_credits_required": 0,
         "prerequisites": [
@@ -1762,12 +1939,391 @@
           "MAT01168"
         ]
       },
-      "INF01217": {
-        "code": "INF01217",
-        "name": "TENDÊNCIAS EM ENGENHARIA DE SOFTWARE",
+      "EDU03071": {
+        "code": "EDU03071",
+        "name": "LÍNGUA BRASILEIRA DE SINAIS (LIBRAS)",
+        "credits": 2,
+        "min_credits_required": 0,
+        "prerequisites": []
+      },
+      "ENG04034": {
+        "code": "ENG04034",
+        "name": "TÓPICOS ESPECIAIS EM ENGENHARIA DE COMPUTAÇÃO II",
         "credits": 4,
+        "min_credits_required": 100,
+        "prerequisites": []
+      },
+      "ENG04038": {
+        "code": "ENG04038",
+        "name": "ELETRÔNICA III",
+        "credits": 6,
+        "min_credits_required": 0,
         "prerequisites": [
-          "INF01127"
+          "ENG04078",
+          "ENG10017"
+        ]
+      },
+      "ENG04041": {
+        "code": "ENG04041",
+        "name": "TÓPICOS ESPECIAIS EM ENGENHARIA DE COMPUTAÇÃO III",
+        "credits": 2,
+        "min_credits_required": 100,
+        "prerequisites": []
+      },
+      "ENG04055": {
+        "code": "ENG04055",
+        "name": "CIRCUITOS INTEGRADOS ANALÓGICOS",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01185"
+        ]
+      },
+      "ENG04057": {
+        "code": "ENG04057",
+        "name": "TESTE DE SISTEMAS ELETRÔNICOS",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01113",
+          "INF01185"
+        ]
+      },
+      "ENG04061": {
+        "code": "ENG04061",
+        "name": "CIRCUITOS ELETRÔNICOS INTEGRADOS",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "ENG04010",
+          "ENG04078"
+        ]
+      },
+      "ENG04063": {
+        "code": "ENG04063",
+        "name": "DISPOSITIVOS SEMICONDUTORES",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "ENG04010",
+          "INF01185"
+        ]
+      },
+      "ENG04064": {
+        "code": "ENG04064",
+        "name": "PROJETO DE SISTEMAS DE RF INTEGRADOS",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "ENG04010",
+          "ENG04078",
+          "INF01185"
+        ]
+      },
+      "ENG04065": {
+        "code": "ENG04065",
+        "name": "PROJETO DE SISTEMAS ANALÓGICOS E MISTOS INTEGRADOS",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "ENG04078",
+          "INF01185"
+        ]
+      },
+      "ENG04457": {
+        "code": "ENG04457",
+        "name": "INSTRUMENTAÇÃO A",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "ENG04077",
+          "MAT02219"
+        ]
+      },
+      "ENG04476": {
+        "code": "ENG04476",
+        "name": "MICROPROCESSADORES II",
+        "credits": 5,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "ENG10032"
+        ]
+      },
+      "ENG04477": {
+        "code": "ENG04477",
+        "name": "PROCESSAMENTO DIGITAL DE SINAIS",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "ENG10017",
+          "ENG10032"
+        ]
+      },
+      "ENG10005": {
+        "code": "ENG10005",
+        "name": "LABORATÓRIO DE CONTROLE",
+        "credits": 2,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "ENG10004"
+        ]
+      },
+      "ENG10018": {
+        "code": "ENG10018",
+        "name": "SISTEMAS DE CONTROLE II",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "ENG10004"
+        ]
+      },
+      "ENG10026": {
+        "code": "ENG10026",
+        "name": "ROBÓTICA A",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "ENG10017",
+          "ENG10032"
+        ]
+      },
+      "ENG10032": {
+        "code": "ENG10032",
+        "name": "MICROCONTROLADORES",
+        "credits": 2,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "ENG04077",
+          "INF01075"
+        ]
+      },
+      "ENG10052": {
+        "code": "ENG10052",
+        "name": "LABORATÓRIO DE ROBÓTICA",
+        "credits": 2,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "ENG10026"
+        ]
+      },
+      "ENG10054": {
+        "code": "ENG10054",
+        "name": "ROBÓTICA MÓVEL",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "ENG10017",
+          "INF01120",
+          "MAT02219"
+        ]
+      },
+      "ENG10056": {
+        "code": "ENG10056",
+        "name": "TÓPICOS ESPECIAIS EM ENGENHARIA DE COMPUTAÇÃO VIII",
+        "credits": 2,
+        "min_credits_required": 0,
+        "prerequisites": []
+      },
+      "ENG10057": {
+        "code": "ENG10057",
+        "name": "TÓPICOS ESPECIAIS EM ENGENHARIA DE COMPUTAÇÃO IX",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": []
+      },
+      "ENG10058": {
+        "code": "ENG10058",
+        "name": "TÓPICOS ESPECIAIS EM ENGENHARIA DE COMPUTAÇÃO X",
+        "credits": 6,
+        "min_credits_required": 0,
+        "prerequisites": []
+      },
+      "HUM04020": {
+        "code": "HUM04020",
+        "name": "SOCIEDADE DA INFORMAÇÃO",
+        "credits": 4,
+        "min_credits_required": 100,
+        "prerequisites": [],
+        "counts_as_elective": false
+      },
+      "INF01002": {
+        "code": "INF01002",
+        "name": "SERVIÇOS AVANÇADOS EM REDES DE COMPUTADORES",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01084"
+        ]
+      },
+      "INF01018": {
+        "code": "INF01018",
+        "name": "SISTEMAS OPERACIONAIS DISTRIBUÍDOS E DE REDES",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01085"
+        ]
+      },
+      "INF01034": {
+        "code": "INF01034",
+        "name": "ROBÓTICA MÓVEL INTELIGENTE",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01120",
+          "INF05027",
+          "MAT02219"
+        ]
+      },
+      "INF01049": {
+        "code": "INF01049",
+        "name": "INTRODUÇÃO À PESQUISA EM INFORMÁTICA",
+        "credits": 2,
+        "min_credits_required": 80,
+        "prerequisites": []
+      },
+      "INF01050": {
+        "code": "INF01050",
+        "name": "TÓPICOS ESPECIAIS EM ENGENHARIA DE COMPUTAÇÃO I",
+        "credits": 4,
+        "min_credits_required": 100,
+        "prerequisites": []
+      },
+      "INF01054": {
+        "code": "INF01054",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO VII",
+        "credits": 4,
+        "min_credits_required": 100,
+        "prerequisites": []
+      },
+      "INF01055": {
+        "code": "INF01055",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO VIII",
+        "credits": 4,
+        "min_credits_required": 100,
+        "prerequisites": []
+      },
+      "INF01059": {
+        "code": "INF01059",
+        "name": "SISTEMAS EMBARCADOS: FUNDAMENTOS E ARQUITETURAS",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01086",
+          "INF01142"
+        ]
+      },
+      "INF01107": {
+        "code": "INF01107",
+        "name": "INTRODUÇÃO À ARQUITETURA DE COMPUTADORES",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": []
+      },
+      "INF01112": {
+        "code": "INF01112",
+        "name": "ARQUITETURA E ORGANIZAÇÃO DE COMPUTADORES II",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01075"
+        ]
+      },
+      "INF01121": {
+        "code": "INF01121",
+        "name": "MODELOS DE LINGUAGEM DE PROGRAMAÇÃO",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF05027"
+        ]
+      },
+      "INF01209": {
+        "code": "INF01209",
+        "name": "FUNDAMENTOS DE TOLERÂNCIA A FALHAS",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01142"
+        ]
+      },
+      "INF01213": {
+        "code": "INF01213",
+        "name": "FOTOGRAFIA COMPUTACIONAL",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF01046"
+        ],
+        "counts_as_elective": false
+      },
+      "INF05009": {
+        "code": "INF05009",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO IX",
+        "credits": 4,
+        "min_credits_required": 100,
+        "prerequisites": []
+      },
+      "INF05013": {
+        "code": "INF05013",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO XV",
+        "credits": 4,
+        "min_credits_required": 100,
+        "prerequisites": []
+      },
+      "INF05024": {
+        "code": "INF05024",
+        "name": "TÓPICOS ESPECIAIS EM ENGENHARIA DE COMPUTAÇÃO V",
+        "credits": 2,
+        "min_credits_required": 100,
+        "prerequisites": []
+      },
+      "INF05025": {
+        "code": "INF05025",
+        "name": "TÓPICOS ESPECIAIS EM ENGENHARIA DE COMPUTAÇÃO VI",
+        "credits": 2,
+        "min_credits_required": 100,
+        "prerequisites": []
+      },
+      "INF05026": {
+        "code": "INF05026",
+        "name": "TÓPICOS ESPECIAIS EM ENGENHARIA DE COMPUTAÇÃO VII",
+        "credits": 4,
+        "min_credits_required": 100,
+        "prerequisites": [],
+        "counts_as_elective": false
+      },
+      "INF05031": {
+        "code": "INF05031",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO XLIII",
+        "credits": 4,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF05034": {
+        "code": "INF05034",
+        "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO XLVI",
+        "credits": 4,
+        "min_credits_required": 94,
+        "prerequisites": []
+      },
+      "INF05512": {
+        "code": "INF05512",
+        "name": "TEORIA DOS GRAFOS E ANÁLISE COMBINATÓRIA",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "MAT01375"
+        ]
+      },
+      "INF05515": {
+        "code": "INF05515",
+        "name": "COMPLEXIDADE DE ALGORITMOS",
+        "credits": 4,
+        "min_credits_required": 0,
+        "prerequisites": [
+          "INF05027",
+          "INF05035"
         ]
       }
     }

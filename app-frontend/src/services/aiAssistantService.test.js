@@ -5,6 +5,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 global.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} }
 vi.stubEnv('VITE_AI_WORKER_URL', 'https://worker.test') // também lido ao carregar o módulo
 const { aiAssistantService, findMentionedCourseCodes } = await import('./aiAssistantService.js')
+const { dataService } = await import('./dataService.js')
 
 const courses = [
   { codigo: 'ENG10001', nome: 'CIRCUITOS ELÉTRICOS I - C' },
@@ -98,6 +99,25 @@ describe('askAssistant', () => {
     const none = stubReply('{}')
     await aiAssistantService.askAssistant('e agora?')
     expect(sentContext(none).turmas).toBe(undefined)
+  })
+
+  it('sends only the electives with sections or in the question, to fit the limit of the model', async () => {
+    const offered = new Set(dataService.getOfferedTurmas('CIC').map(t => t.course_code))
+    const sentElectives = async question => {
+      const fetch = stubReply('{}')
+      await aiAssistantService.askAssistant(question)
+      return sentContext(fetch).disciplinas_eletivas.map(c => c.codigo)
+    }
+    const electives = await sentElectives('e agora?')
+    expect(electives.length).toBeGreaterThan(0)
+    expect(electives.filter(code => !offered.has(code))).toEqual([])
+    expect(await sentElectives('Libras vale a pena?')).toEqual(expect.arrayContaining(['EDU03071']))
+  })
+
+  it('knows the sections of a course that does not count as elective', async () => {
+    const fetch = stubReply('{}')
+    await aiAssistantService.askAssistant('Quem dá Concepção de Circuitos Integrados II?')
+    expect(sentContext(fetch).turmas.map(t => t.codigo)).toContain('INF01194')
   })
 
   it('tells a rate limit, with the time to wait, from any other failure', async () => {

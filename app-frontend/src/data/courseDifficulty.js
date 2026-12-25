@@ -98,8 +98,67 @@ export const COURSE_DIFFICULTY = {
   'TG-I-ECP': 'medio',
   'TG-II-ECP': 'medio',
 
+  // Eletivas da matriz oficial sem turma em 2026/2 e sem plano de ensino aqui: estimadas pelo assunto e
+  // pelos pré-requisitos.
+  EDU03071: 'facil', // Libras
+  HUM04020: 'facil',
+  LET02720: 'facil',
+  INF01016: 'facil',
+  INF01021: 'facil',
+  INF01039: 'facil',
+  INF01049: 'facil',
+  INF01215: 'facil',
+  INF01002: 'medio',
+  INF01014: 'medio',
+  INF01023: 'medio',
+  INF01034: 'medio',
+  INF01037: 'medio',
+  INF01038: 'medio',
+  INF01059: 'medio',
+  INF01090: 'medio',
+  INF01093: 'medio',
+  INF01095: 'medio',
+  INF01098: 'medio',
+  INF01099: 'medio',
+  INF01107: 'medio',
+  INF01121: 'medio',
+  INF01124: 'medio',
+  INF01209: 'medio',
+  INF01213: 'medio',
+  INF01214: 'medio',
+  INF05001: 'medio',
+  INF05004: 'medio',
+  INF05019: 'medio',
+  ENG04057: 'medio',
+  ENG04457: 'medio',
+  ENG04476: 'medio',
+  ENG10005: 'medio',
+  ENG10032: 'medio',
+  ENG10052: 'medio',
+  ENG10054: 'medio',
+  INF01009: 'dificil', // Computação Gráfica II
+  INF01018: 'dificil', // continua Sistemas Distribuídos (INF01085)
+  INF01056: 'dificil', // Desafios de Programação: algoritmos de competição
+  INF01091: 'dificil', // continua Programação Paralela (INF01008), como a INF01094
+  INF01094: 'dificil',
+  INF01112: 'dificil', // continua Arquitetura de Computadores: pipeline e hierarquia de memória
+  INF05003: 'dificil', // teoria e provas formais, como as três abaixo
+  INF05006: 'dificil',
+  INF05512: 'dificil',
+  INF05515: 'dificil',
+  ENG04038: 'dificil', // eletrônica analógica e microeletrônica, como as cinco abaixo
+  ENG04055: 'dificil',
+  ENG04061: 'dificil',
+  ENG04063: 'dificil',
+  ENG04064: 'dificil',
+  ENG04065: 'dificil',
+  ENG04477: 'dificil', // continua Sistemas e Sinais (ENG10017), como as duas abaixo
+  ENG10018: 'dificil',
+  ENG10026: 'dificil',
+
   // Tópicos Especiais: o assunto muda a cada semestre. Classificados pelo que foi oferecido em 2026/2
-  // (observação da turma e plano de ensino); revisar quando importar as turmas de outro semestre.
+  // (observação da turma e plano de ensino); revisar quando importar as turmas de outro semestre. Os
+  // sem turma não têm assunto e ficam no fallback.
   INF01053: 'facil', // Produção de Software com IA: 2 créditos, só trabalhos e relatórios
   INF01060: 'medio', // equivalente a INF99004 (Projeto Integrador em Computação)
   INF01063: 'medio', // Software de Baixa Energia: uma prova e dois trabalhos práticos

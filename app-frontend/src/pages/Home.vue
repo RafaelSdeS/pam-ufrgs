@@ -49,7 +49,7 @@ function getNextStep({ semester, plan, isStale, mySchedule }) {
     return { text: 'Marque a grade em que você se matriculou, para ver aqui as aulas do dia e contar suas faltas.', button: 'Ver grades salvas', page: 'saved_schedules' }
   }
   if (!plan.length) return { text: 'Veja em que semestre você deve se formar.', button: 'Ver previsão', page: 'graduation_plan' }
-  if (isStale) return { text: 'Suas disciplinas cursadas mudaram desde a última previsão de formatura.', button: 'Atualizar previsão', page: 'graduation_plan' }
+  if (isStale) return { text: 'Suas disciplinas cursadas ou as eletivas do curso mudaram desde a última previsão de formatura.', button: 'Atualizar previsão', page: 'graduation_plan' }
   return null
 }
 </script>

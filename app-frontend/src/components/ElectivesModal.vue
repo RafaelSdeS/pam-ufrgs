@@ -22,6 +22,8 @@ const creditsFilter = ref('all')
 const dataVersion = ref(0)
 
 const catalog = computed(() => dataService.getElectiveCatalog(selectedCourse.value))
+const offeredCodes = computed(() => new Set(dataService.getOfferedTurmas(selectedCourse.value).map(t => t.course_code)))
+const semester = computed(() => dataService.getCurrentSemester(selectedCourse.value))
 
 const completedSet = computed(() => {
   dataVersion.value
@@ -168,6 +170,7 @@ function assignSemester(course, semIndex) {
                   <v-chip size="x-small" :color="getDifficultyColor(getCourseDifficulty(c.code))" variant="tonal" class="font-weight-bold">
                     {{ getDifficultyLabel(getCourseDifficulty(c.code)) }}
                   </v-chip>
+                  <v-chip v-if="!offeredCodes.has(c.code)" size="x-small" variant="outlined">Sem turma em {{ semester }}</v-chip>
                   <v-chip v-if="isCompleted(c.code)" size="x-small" color="success" variant="flat" class="font-weight-bold">Concluída</v-chip>
                 </div>
               </div>

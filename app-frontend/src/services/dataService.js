@@ -240,6 +240,7 @@ export const dataService = {
   getCourseObservation(courseCode) {
     if (!courseCode) return null
     const equivalentNote = this._getEquivalentCourseNote(courseCode)
+    const creditsNote = this.getCourseByCode(courseCode)?.counts_as_elective === false ? 'Não conta como crédito eletivo no seu curso.' : null
     const turmas = this.getTurmas().filter(t => t.course_code === courseCode || t.course_id === courseCode)
     const obsMap = new Map()
     turmas.forEach(t => {
@@ -255,8 +256,7 @@ export const dataService = {
       obsMap.forEach((obs, section) => lines.push(`Turma ${section}: ${obs}`))
       turmaObs = lines.join('\n')
     }
-    if (equivalentNote && turmaObs) return `${equivalentNote}\n\n${turmaObs}`
-    return equivalentNote || turmaObs
+    return [equivalentNote, creditsNote, turmaObs].filter(Boolean).join('\n\n') || null
   },
 
   // Nota fixa (independente das turmas importadas) para disciplinas com equivalência de
@@ -371,8 +371,12 @@ export const dataService = {
     return new Set(curriculumService.getCurriculumSubjects(courseCode || curriculumService.getSelectedCourse()).map(s => s.code))
   },
 
+  // Fora da matriz do curso não conta. `counts_as_elective: false` marca as que o app precisa conhecer
+  // mesmo assim: as de caráter "Adicional" e as que só têm turma aberta para o curso.
   countsAsElective(code, courseCode = null, mandatoryCodes = this._getMandatoryCodes(courseCode)) {
-    return ![code, ...(EQUIVALENT_COURSE_CODES[code] || [])].some(c => mandatoryCodes.has(c))
+    const course = this.getCourseByCode(code, courseCode)
+    return Boolean(course) && course.counts_as_elective !== false &&
+      ![code, ...(EQUIVALENT_COURSE_CODES[code] || [])].some(c => mandatoryCodes.has(c))
   },
 
   // Situação do aluno para pendingRequirements (utils/requirements.js).
@@ -528,8 +532,8 @@ export const dataService = {
 
   getElectiveCatalog(courseCode = null) {
     const mandatoryCodes = this._getMandatoryCodes(courseCode)
-    // Trabalho de conclusão, mesmo o do outro curso, nunca é eletiva: são os sem crédito e o ECP99001.
-    return this.getAllCourses(courseCode).filter(c => c.credits > 0 && c.code !== 'ECP99001' && !mandatoryCodes.has(c.code))
+    // Sem crédito é o trabalho de conclusão, nunca eletiva.
+    return this.getAllCourses(courseCode).filter(c => c.credits > 0 && this.countsAsElective(c.code, courseCode, mandatoryCodes))
   },
 
   setElectiveSemester(code, credits, semIndex = null) {

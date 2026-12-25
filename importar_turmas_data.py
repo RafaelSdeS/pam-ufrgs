@@ -146,7 +146,11 @@ def atualizar_curso(base, curriculo, semestre, curso):
     """Troca as turmas do semestre e acrescenta disciplinas, preservando os pré-requisitos já cadastrados."""
     disciplinas = base['courses'].setdefault(curriculo, {})
     for codigo, nova in curso['disciplinas'].items():
-        disciplinas.setdefault(codigo, {**nova, 'min_credits_required': 0, 'prerequisites': []}).update(nova)
+        if codigo not in disciplinas:
+            print(f"[AVISO] {codigo} ({nova['name']}) não está na matriz de {curriculo.upper()} do app e não conta como eletiva. "
+                  'Se a matriz oficial mudou, tire o counts_as_elective e preencha os pré-requisitos no JSON.')
+        disciplinas.setdefault(codigo, {
+            **nova, 'min_credits_required': 0, 'prerequisites': [], 'counts_as_elective': False}).update(nova)
 
     outros_semestres = [t for t in base['turmas'].get(curriculo, []) if t['semester'] != semestre]
     base['turmas'][curriculo] = sorted(

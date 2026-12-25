@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { dataService } from '../services/dataService'
 import { matchCourse } from '../utils/searchUtils'
 import { getCourseDifficulty, getDifficultyLabel, getDifficultyColor } from '../data/courseDifficulty'
 
@@ -13,6 +14,9 @@ watch(isOpen, () => {
   search.value = ''
   creditsFilter.value = 'all'
 })
+
+const offeredCodes = computed(() => new Set(dataService.getOfferedTurmas().map(t => t.course_code)))
+const semester = computed(() => dataService.getCurrentSemester())
 
 const filtered = computed(() => props.candidates.filter(c =>
   (creditsFilter.value === 'all' || c.credits === Number(creditsFilter.value)) &&
@@ -54,15 +58,14 @@ const filtered = computed(() => props.candidates.filter(c =>
             class="rounded-lg mb-1 border-thin"
             @click="emit('select', c)"
           >
-            <v-list-item-title class="font-weight-bold">{{ c.code }} - {{ c.name }}</v-list-item-title>
-            <template v-slot:append>
-              <div class="d-flex ga-1">
-                <v-chip size="small" :color="getDifficultyColor(getCourseDifficulty(c.code))" variant="tonal" class="font-weight-bold">
-                  {{ getDifficultyLabel(getCourseDifficulty(c.code)) }}
-                </v-chip>
-                <v-chip size="small" color="secondary" variant="tonal" class="font-weight-bold">{{ c.credits }}cr</v-chip>
-              </div>
-            </template>
+            <div class="font-weight-bold text-body-medium pt-1">{{ c.code }} - {{ c.name }}</div>
+            <div class="d-flex flex-wrap ga-1 my-1">
+              <v-chip size="small" color="secondary" variant="tonal" class="font-weight-bold">{{ c.credits }}cr</v-chip>
+              <v-chip size="small" :color="getDifficultyColor(getCourseDifficulty(c.code))" variant="tonal" class="font-weight-bold">
+                {{ getDifficultyLabel(getCourseDifficulty(c.code)) }}
+              </v-chip>
+              <v-chip v-if="!offeredCodes.has(c.code)" size="small" variant="outlined">Sem turma em {{ semester }}</v-chip>
+            </div>
           </v-list-item>
         </v-list>
       </v-card-text>

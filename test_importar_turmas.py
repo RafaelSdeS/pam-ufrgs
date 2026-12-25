@@ -63,6 +63,15 @@ class ImportacaoTest(unittest.TestCase):
         self.assertEqual(base['last_updated_by_curriculum'], {'ECP': '10/02/27 - 06:52'})
         self.assertEqual(base['last_updated'], '10/02/27 - 06:52')
 
+    def test_disciplina_fora_da_matriz_entra_avisando_e_sem_contar_como_eletiva(self):
+        self.base['courses']['ecp'] = {}
+        with open(self.json, 'w', encoding='utf-8') as f:
+            json.dump(self.base, f)
+        self.salvar('ecp.html', PAGINA)
+        base, saida = self.importar()
+        self.assertIn('[AVISO] INF01203 (ESTRUTURAS DE DADOS) não está na matriz de ECP', saida)
+        self.assertIs(base['courses']['ecp']['INF01203']['counts_as_elective'], False)
+
     def test_move_o_html_lido_e_so_o_rele_quando_pedido(self):
         self.salvar('ecp.html', PAGINA)
         depois, _ = self.importar()

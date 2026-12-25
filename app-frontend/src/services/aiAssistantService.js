@@ -8,6 +8,7 @@ const WORKER_URL = import.meta.env.VITE_AI_WORKER_URL
 // regras: "Computação Gráfica" também vale por "CG".
 const NICKNAMES = {
   ECP99002: ['Introdução à Engenharia'],
+  EDU03071: ['Libras'],
   ENG10003: ['Laboratório de Circuitos'],
   FIS01182: ['Eletromagnetismo'],
   INF01043: ['Interação Humano-Computador'],
@@ -36,8 +37,8 @@ const NICKNAMES = {
 }
 
 const STOPWORDS = new Set('a ao as com da das de do dos e em na nas no nos o os ou para por pra pro qual quais que quem um uma vi'.split(' '))
-// Siglas que também são palavras comuns ("só", "ia", "és", "vc", "pc"): em minúsculas, só valem com o número ("so 1").
-const AMBIGUOUS_ACRONYMS = new Set(['so', 'ia', 'es', 'vc', 'pc'])
+// Siglas que também são palavras comuns ("só", "ia", "és", "vc", "pc", "se", "má"): em minúsculas, só valem com o número ("so 1").
+const AMBIGUOUS_ACRONYMS = new Set(['so', 'ia', 'es', 'vc', 'pc', 'se', 'ma'])
 const ROMAN = /^[ivxl]+$/
 const TO_ROMAN = { 1: 'i', 2: 'ii', 3: 'iii', 4: 'iv' }
 
@@ -109,21 +110,28 @@ export const aiAssistantService = {
         ...(s.min_credits_required ? { min_creditos_obrigatorios_requeridos: s.min_credits_required } : {}),
         ...(s.min_elective_credits_required ? { min_creditos_eletivos_requeridos: s.min_elective_credits_required } : {})
       }))
-    const disciplinasEletivas = dataService.getElectiveCatalog(courseCode)
+    const catalogoEletivas = dataService.getElectiveCatalog(courseCode)
       .map(c => ({ codigo: c.code, nome: c.name, creditos: c.credits, pre_requisitos: c.prerequisites }))
+    // Em todas as disciplinas: há turma aberta também das que não contam como eletiva.
+    const mentionedCodes = findMentionedCourseCodes(question, dataService.getAllCourses(courseCode).map(c => ({ codigo: c.code, nome: c.name })))
+
+    // Só as eletivas com turma neste semestre, as que a pergunta cita e as já concluídas, e só as
+    // turmas das disciplinas citadas: tudo junto estouraria o limite de tokens/min da Groq (ver
+    // ai-worker/index.js).
+    const completed = dataService.getCompletedCourses()
+    const relevantCodes = new Set([...dataService.getOfferedTurmas(courseCode).map(t => t.course_code), ...mentionedCodes, ...completed])
+    const disciplinasEletivas = catalogoEletivas.filter(c => relevantCodes.has(c.codigo))
+    const listedCodes = new Set([...disciplinasCurriculo, ...disciplinasEletivas].map(c => c.codigo))
 
     const context = {
       curso: courseCode,
       disciplinas_curriculo: disciplinasCurriculo,
       disciplinas_eletivas: disciplinasEletivas,
-      disciplinas_concluidas: dataService.getCompletedCourses(),
+      disciplinas_concluidas: completed,
       disciplinas_desejadas: dataService.getDesiredCourses(),
-      disciplinas_elegiveis: dataService.getEligibleCourses(courseCode).map(c => c.code)
+      disciplinas_elegiveis: dataService.getEligibleCourses(courseCode).map(c => c.code).filter(code => listedCodes.has(code))
     }
 
-    // Só inclui turmas das disciplinas que a pergunta parece mencionar - mandar todas as
-    // turmas do curso estouraria o limite de tokens/min da Groq (ver ai-worker/index.js).
-    const mentionedCodes = findMentionedCourseCodes(question, [...disciplinasCurriculo, ...disciplinasEletivas])
     if (mentionedCodes.size > 0) {
       context.turmas = dataService.getTurmas(courseCode)
         .filter(t => mentionedCodes.has(t.course_code || t.course_id))

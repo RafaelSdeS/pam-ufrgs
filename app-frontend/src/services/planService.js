@@ -58,23 +58,28 @@ export function getProgressAt(semesters, semIndex, courseCode) {
   return progress
 }
 
+const getCatalogCodes = courseCode => new Set(dataService.getElectiveCatalog(courseCode).map(c => c.code))
+
 // Eletivas que o aluno escolheu do semestre semIndex em diante, para fixedElectives do
-// predictionService: recalcular não pode apagar uma escolha.
+// predictionService: recalcular não pode apagar uma escolha, a não ser que ela não conte para o curso.
 export function getChosenElectives(semesters, semIndex, courseCode) {
   const completed = new Set(dataService.getCompletedCourses())
+  const catalog = getCatalogCodes(courseCode)
   return semesters.slice(semIndex).flatMap((codes, semester) => codes
     .map(code => resolveSubject(code, courseCode))
-    .filter(s => s.isElective && !s.isPlaceholder && !completed.has(s.code))
+    .filter(s => catalog.has(s.code) && !completed.has(s.code))
     .map(s => ({ ...s, semester })))
 }
 
-// As disciplinas concluídas mudaram desde que o plano foi feito: falta uma pendente nele ou sobra uma
-// que já foi concluída.
+// O plano não vale mais: falta uma obrigatória pendente, ou sobra uma disciplina que já foi concluída
+// ou que não é da matriz do curso (a matriz muda, e o plano fica salvo).
 export function isPlanStale(semesters, courseCode) {
   const completed = new Set(dataService.getCompletedCourses())
   const planned = new Set(semesters.flat())
-  return [...planned].some(code => completed.has(code)) ||
-    curriculumService.getCurriculumSubjects(courseCode).some(s => !completed.has(s.code) && !planned.has(s.code))
+  const mandatory = curriculumService.getCurriculumSubjects(courseCode).map(s => s.code)
+  const known = new Set([...mandatory, ...getCatalogCodes(courseCode)])
+  return [...planned].some(code => completed.has(code) || !(known.has(code) || placeholderCredits(code))) ||
+    mandatory.some(code => !completed.has(code) && !planned.has(code))
 }
 
 // Refaz o plano do semestre semIndex em diante; os anteriores ficam como estão. Sem `canAdd` (ver
@@ -121,16 +126,17 @@ export function simulateFailure(semesters, code, courseCode, options) {
   }
 }
 
-// Eletivas que cabem no semestre semIndex: fora do plano, ainda não concluídas, com os requisitos
-// cumpridos antes dele e que contam como crédito eletivo.
+// Eletivas que cabem no semestre semIndex: fora do plano, ainda não concluídas e com os requisitos
+// cumpridos antes dele. Primeiro as que têm turma hoje: boa parte da matriz não tem.
 export function getElectiveCandidates(semesters, semIndex, courseCode) {
   const progress = getProgressAt(semesters, semIndex, courseCode)
   const planned = new Set(semesters.flat())
+  const offered = new Set(dataService.getOfferedTurmas(courseCode).map(t => t.course_code))
   return dataService.getElectiveCatalog(courseCode).filter(course =>
     !planned.has(course.code) &&
     !progress.completed.has(course.code) &&
-    dataService.countsAsElective(course.code, courseCode) &&
     pendingRequirements(course, progress).length === 0)
+    .sort((a, b) => offered.has(b.code) - offered.has(a.code))
 }
 
 // Cria a função (escolhidas, candidata) => motivo | null, que diz se a candidata colide com as já
