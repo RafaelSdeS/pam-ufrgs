@@ -266,6 +266,7 @@ const importBrowserData = async (event) => {
 
         <GenerateSchedules
           v-else-if="currentPage === 'generate_schedules'"
+          :key="turmasUpdateTrigger"
           @go-generate-schedule="currentPage = 'generated_schedule'"
         />
 

@@ -183,7 +183,7 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
 
     <!-- Tabela semanal -->
     <div v-else class="calendar-wrapper rounded-xl bg-surface">
-      <div class="calendar-container">
+      <div class="calendar-container" :class="{ 'calendar-compact': compact }">
         <div class="calendar-header">
           <div class="time-axis-header"></div>
           <div v-for="day in days" :key="day.index" class="day-header-col">
@@ -332,6 +332,10 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
   min-width: 620px;
   display: flex;
   flex-direction: column;
+}
+
+.calendar-compact {
+  min-width: 540px;
 }
 
 /* Cabeçalho */

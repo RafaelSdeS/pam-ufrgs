@@ -7,7 +7,8 @@ const props = defineProps({
   items: { type: Array, required: true },
   colors: { type: Object, required: true }, // courseColors
   // layoutSchedule de todas as opções juntas, para as miniaturas terem os mesmos dias e horários.
-  scale: { type: Object, required: true }
+  scale: { type: Object, required: true },
+  dayNames: Boolean
 })
 
 const days = computed(() => {
@@ -30,6 +31,9 @@ const days = computed(() => {
 </script>
 
 <template>
+  <div v-if="dayNames" class="thumb-names text-body-small text-medium-emphasis" aria-hidden="true">
+    <span v-for="day in scale.days" :key="day.index">{{ day.name.slice(0, 3) }}</span>
+  </div>
   <div class="thumb" aria-hidden="true">
     <div v-for="(blocks, i) in days" :key="i" class="thumb-day">
       <span v-for="block in blocks" :key="block.key" class="thumb-block" :style="block.style"></span>
@@ -42,6 +46,14 @@ const days = computed(() => {
   display: flex;
   gap: 3px;
   height: 84px;
+}
+.thumb-names {
+  display: flex;
+  gap: 3px;
+  text-align: center;
+}
+.thumb-names span {
+  flex: 1;
 }
 .thumb-day {
   flex: 1;

@@ -240,11 +240,16 @@ describe('restrictions', () => {
 
   it('keeps a well-formed time restriction and a well-formed professor preference', () => {
     const list = [
-      { dia: 'Segunda', horario_inicio: '08:00', horario_fim: '10:00' },
+      { restriction_type: 'hard_block', day_of_week: 'Segunda', start_time: '08:00', end_time: '10:00' },
       { restriction_type: 'professor_preference', course_id: 'INF01202', preferred_professor: 'João' }
     ]
     dataService.saveRestrictions(list)
     expect(dataService.getRestrictions()).toEqual(list)
+  })
+
+  it('reads an old block, saved without a type and with the names in Portuguese', () => {
+    dataService.saveRestrictions([{ dia: 'Segunda', horario_inicio: '08:00', horario_fim: '10:00' }])
+    expect(dataService.getRestrictions()).toEqual([{ restriction_type: 'hard_block', day_of_week: 'Segunda', start_time: '08:00', end_time: '10:00' }])
   })
 
   it('keeps a preferred shift, which has no day', () => {

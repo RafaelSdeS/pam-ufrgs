@@ -104,6 +104,28 @@ describe('Landing', () => {
   })
 })
 
+describe('GenerateSchedules', () => {
+  const renderWith = async (...codes) => {
+    dataService.saveDesiredCourses(codes.map(code => dataService.getCourseByCode(code)))
+    return (await render(await pages['./GenerateSchedules.vue']())).replace(/<!--.*?-->/g, '')
+  }
+
+  it('counts the schedules of the chosen courses, and says where the classes are', async () => {
+    const html = await renderWith('INF01202', 'ENG10001')
+    expect(html).toMatch(/Ver (as melhores grades|\d+ grades)/)
+    expect(html).toMatch(/Vale: [a-z]{3}/)
+    expect(html).toMatch(/Centro: [a-z]{3}/)
+  })
+
+  it('says what is in the way before the student leaves the page', async () => {
+    dataService.saveRestrictions(['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'].map(dia =>
+      ({ dia, horario_inicio: '07:00', horario_fim: '23:00' }))) // bloqueio antigo, sem tipo e com os nomes em português
+    const html = await renderWith('INF01202')
+    expect(html).toContain('6 horários bloqueados')
+    expect(html).toContain('Não dá para montar a grade')
+  })
+})
+
 describe('Home', () => {
   const renderHome = async () => render(await pages['./Home.vue']())
   const saveMine = extra => dataService.saveSavedSchedules([{ id: 1, items: sampleItems(), semester: dataService.getCurrentSemester(), ...extra }])

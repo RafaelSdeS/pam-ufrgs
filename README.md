@@ -12,7 +12,7 @@ Essa dor era tamanha que eu fui capaz de convencer dois grupos de pessoas distin
 
 Este repositório é uma continuação independente do [projeto original de vkveiga](https://github.com/vkveiga/pam-ufrgs), autor do texto acima.
 
-Na hora de **gerar a grade**, dá para marcar disciplinas como opcionais (entram só se couberem), indicar o turno e os professores preferidos, bloquear horários e ordenar as opções por dias de aula, janelas ou horário de início. As opções aparecem em miniatura, para comparar de relance.
+Na hora de **gerar a grade**, dá para marcar disciplinas como opcionais (entram só se couberem), indicar o turno e os professores preferidos, bloquear horários e ordenar as opções por dias de aula, janelas ou horário de início. A cada disciplina marcada, a tela já mostra quantas grades são possíveis ou o que impede. As opções aparecem em miniatura, para comparar de relance, e o **câmpus** de cada aula (Vale, Centro, Saúde) fica em destaque, com um filtro para ter pelo menos 1h quando é preciso trocar de câmpus no mesmo dia.
 
 Além da geração de horários, a PAM também oferece uma **Previsão de Formatura**: a partir das disciplinas já cursadas, ela projeta um plano semestre a semestre até a conclusão do curso, respeitando pré-requisitos, limites de crédito e créditos eletivos pendentes, e permite salvar e ajustar esse plano. Dá também para simular o efeito de uma reprovação na data da formatura.
 

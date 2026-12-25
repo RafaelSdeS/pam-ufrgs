@@ -1,1078 +1,493 @@
-<template>
-  <v-container>
-    <v-card class="mx-auto rounded-xl border-thin shadow-premium" elevation="1">
-      <v-card-title tag="h1" class="text-headline-large font-weight-bold pa-6 d-flex align-center ga-3">
-        <v-icon icon="mdi-format-list-checks" color="primary" size="x-large"></v-icon>
-        Escolha suas disciplinas
-      </v-card-title>
-
-      <v-card-text>
-        <v-alert
-          v-if="showPreviewBanner"
-          type="info"
-          variant="tonal"
-          closable
-          class="mb-4"
-          @click:close="restoreDesiredCourses"
-        >
-          Você está vendo um preview de horário de um semestre futuro da Previsão de Formatura - sua lista de disciplinas desejadas foi trocada temporariamente.
-          <v-btn size="small" variant="text" color="primary" class="text-none ml-2" @click="restoreDesiredCourses">Restaurar minha lista</v-btn>
-        </v-alert>
-
-        <!-- Semester selector on top -->
-        <v-row class="mb-4">
-          <v-col cols="12" md="6">
-            <v-select
-              v-model="selectedSemester"
-              :items="semestersList"
-              label="Selecione o Semestre Letivo"
-              variant="outlined"
-              placeholder="Selecione o semestre..."
-              hide-details
-            ></v-select>
-          </v-col>
-        </v-row>
-
-        <v-divider class="mb-6"></v-divider>
-
-        <div v-if="selectedSemester" class="d-flex flex-column ga-4">
-          <!-- Abas para Escolha de Disciplinas -->
-          <v-tabs
-            v-model="courseSelectionTab"
-            color="primary"
-            density="compact"
-            class="mb-3 border-b"
-          >
-            <v-tab value="eligible" class="text-none font-weight-bold px-2 px-sm-4">
-              <v-icon start>mdi-check-decagram-outline</v-icon>
-              <span v-if="!mobile">Disponíveis para Cursar (Vide Histórico)</span>
-              <span v-else>Disponíveis</span>
-              <v-chip size="x-small" color="primary" class="ml-2 font-weight-bold">
-                {{ courseSelectionTab === 'eligible' ? filteredCourses.length : eligibleCoursesList.length }}
-              </v-chip>
-            </v-tab>
-            <v-tab value="all" class="text-none font-weight-bold px-2 px-sm-4">
-              <v-icon start>mdi-view-list</v-icon>
-              <span v-if="!mobile">Todas as Disciplinas Oferecidas</span>
-              <span v-else>Todas</span>
-            </v-tab>
-          </v-tabs>
-
-          <!-- Barra de Busca Rápida -->
-          <v-row>
-            <v-col cols="12" md="7">
-              <v-autocomplete
-                :items="filteredCourses"
-                item-title="name"
-                return-object
-                :custom-filter="customCourseFilter"
-                :label="courseSelectionTab === 'eligible' ? 'Busque e clique para adicionar/remover elegível...' : 'Busque e clique para adicionar/remover disciplina...'"
-                variant="outlined"
-                placeholder="Digite para buscar..."
-                hide-details
-                @update:model-value="val => { if (val) { toggleCourseSelection(val); } }"
-              ></v-autocomplete>
-            </v-col>
-          </v-row>
-
-          <!-- Seções Recolhíveis de Disciplinas Obrigatórias e Eletivas -->
-          <v-expansion-panels variant="accordion" multiple v-model="expandedPanels" class="mt-5">
-            <!-- 1. Disciplinas Obrigatórias da Matriz -->
-            <v-expansion-panel value="0" class="border rounded-lg mb-3 overflow-hidden">
-              <v-expansion-panel-title class="py-3">
-                <div class="d-flex align-center ga-2">
-                  <v-icon color="primary" icon="mdi-book-open-page-variant"></v-icon>
-                  <span class="text-title-medium font-weight-bold">Disciplinas Obrigatórias da Matriz Curricular</span>
-                  <v-chip size="small" color="primary" variant="tonal">{{ filteredCurriculumCourses.length }}</v-chip>
-                </div>
-              </v-expansion-panel-title>
-              <v-expansion-panel-text class="pt-2 pb-4">
-                <div class="text-body-small text-medium-emphasis mb-4">
-                  Clique para selecionar ou remover disciplinas obrigatórias do seu curso. As disciplinas estão organizadas e agrupadas por semestre da matriz curricular:
-                </div>
-
-                <div v-if="groupedCurriculumCourses.length > 0" class="d-flex flex-column ga-4">
-                  <div
-                    v-for="group in groupedCurriculumCourses"
-                    :key="group.semester"
-                    class="mb-2"
-                  >
-                    <!-- Headerzinho do Semestre -->
-                    <div class="d-flex align-center ga-2 mb-3">
-                      <v-icon icon="mdi-bookmark-outline" size="small" color="primary"></v-icon>
-                      <span class="font-weight-bold text-title-small text-primary text-no-wrap flex-shrink-0" style="white-space: nowrap !important;">{{ group.title }}</span>
-                      <v-divider class="ml-2 flex-grow-1 border-thin"></v-divider>
-                    </div>
-
-                    <!-- Chips das disciplinas daquele semestre -->
-                    <div class="d-flex flex-wrap ga-2 pl-1">
-                      <v-chip
-                        v-for="course in group.courses"
-                        :key="course.id || course.code"
-                        :color="isCourseSelected(course) ? 'success' : 'primary'"
-                        :variant="isCourseSelected(course) ? 'elevated' : 'outlined'"
-                        :prepend-icon="isCourseSelected(course) ? 'mdi-check-circle' : 'mdi-plus-circle-outline'"
-                        class="course-chip font-weight-medium px-3 py-1 cursor-pointer"
-                        @click="toggleCourseSelection(course)"
-                      >
-                        {{ course.name }}
-                        <v-icon
-                          v-if="dataService.getCourseObservation(course.code || course.id)"
-                          size="small"
-                          color="warning"
-                          class="ml-1"
-                          @click.stop
-                        >
-                          mdi-information-outline
-                          <v-tooltip activator="parent" location="top" max-width="450">
-                            <div class="text-body-small font-weight-regular" style="white-space: pre-line;">{{ dataService.getCourseObservation(course.code || course.id) }}</div>
-                          </v-tooltip>
-                        </v-icon>
-                        <v-tooltip v-if="dataService.getCourseObservation(course.code || course.id)" activator="parent" location="top" max-width="450">
-                          <div class="text-body-small font-weight-regular" style="white-space: pre-line;">{{ dataService.getCourseObservation(course.code || course.id) }}</div>
-                        </v-tooltip>
-                      </v-chip>
-                    </div>
-                  </div>
-                </div>
-
-                <span v-if="filteredCurriculumCourses.length === 0" class="text-body-small text-medium-emphasis">
-                  Nenhuma disciplina obrigatória encontrada para este filtro.
-                </span>
-              </v-expansion-panel-text>
-            </v-expansion-panel>
-
-            <!-- 2. Disciplinas Eletivas e Complementares -->
-            <v-expansion-panel v-if="filteredElectiveCourses.length > 0" value="1" class="border rounded-lg overflow-hidden">
-              <v-expansion-panel-title class="py-3">
-                <div class="d-flex align-center ga-2">
-                  <v-icon color="warning" icon="mdi-star-outline"></v-icon>
-                  <span class="text-title-medium font-weight-bold">Disciplinas Eletivas e Complementares Oferecidas</span>
-                  <v-chip size="small" color="warning" variant="tonal">{{ filteredElectiveCourses.length }}</v-chip>
-                </div>
-              </v-expansion-panel-title>
-              <v-expansion-panel-text class="pt-2 pb-4">
-                <div class="text-body-small text-medium-emphasis mb-3">
-                  Disciplinas extras ou eletivas oferecidas no semestre {{ selectedSemester }} que estão fora da matriz obrigatória:
-                </div>
-                <div class="d-flex flex-wrap ga-2">
-                  <v-chip
-                    v-for="course in filteredElectiveCourses"
-                    :key="course.id || course.code"
-                    :color="isCourseSelected(course) ? 'success' : 'warning'"
-                    :variant="isCourseSelected(course) ? 'elevated' : 'outlined'"
-                    :prepend-icon="isCourseSelected(course) ? 'mdi-check-circle' : 'mdi-plus-circle-outline'"
-                    class="course-chip font-weight-medium px-3 py-1 cursor-pointer"
-                    @click="toggleCourseSelection(course)"
-                  >
-                    {{ course.name }}
-                    <v-icon
-                      v-if="dataService.getCourseObservation(course.code || course.id)"
-                      size="small"
-                      color="warning"
-                      class="ml-1"
-                      @click.stop
-                    >
-                      mdi-information-outline
-                      <v-tooltip activator="parent" location="top" max-width="450">
-                        <div class="text-body-small font-weight-regular" style="white-space: pre-line;">{{ dataService.getCourseObservation(course.code || course.id) }}</div>
-                      </v-tooltip>
-                    </v-icon>
-                    <v-tooltip v-if="dataService.getCourseObservation(course.code || course.id)" activator="parent" location="top" max-width="450">
-                      <div class="text-body-small font-weight-regular" style="white-space: pre-line;">{{ dataService.getCourseObservation(course.code || course.id) }}</div>
-                    </v-tooltip>
-                  </v-chip>
-                </div>
-              </v-expansion-panel-text>
-            </v-expansion-panel>
-          </v-expansion-panels>
-        </div>
-
-        <v-divider class="my-6"></v-divider>
-
-        <div v-if="interestList.length > 0" class="mt-4">
-          <v-card variant="tonal" color="success" class="pa-4 rounded-xl d-flex align-center justify-space-between flex-wrap ga-3">
-            <div class="d-flex align-center ga-2 flex-wrap">
-              <span class="font-weight-bold text-title-small d-flex align-center">
-                <v-icon icon="mdi-check-circle" class="mr-1"></v-icon>
-                {{ interestList.length }} disciplina(s) selecionada(s) ({{ dataService.getScheduleTotalCredits(interestList.map(item => item.course?.code)) }} créditos):
-              </span>
-              <v-chip
-                v-for="(item, index) in interestList"
-                :key="index"
-                size="small"
-                color="success"
-                :variant="item.course?.optional ? 'outlined' : 'flat'"
-                closable
-                class="course-chip font-weight-medium cursor-pointer"
-                @click="openEditDialog(item)"
-                @click:close="removeFromList(index)"
-              >
-                {{ item.course?.code }} - {{ item.course?.name }}{{ item.course?.optional ? ' (se couber)' : '' }}
-                <v-icon
-                  v-if="dataService.getCourseObservation(item.course?.code || item.course?.id)"
-                  size="small"
-                  color="warning"
-                  class="ml-1"
-                  @click.stop
-                >
-                  mdi-information-outline
-                  <v-tooltip activator="parent" location="top" max-width="450">
-                    <div class="text-body-small font-weight-regular" style="white-space: pre-line;">{{ dataService.getCourseObservation(item.course?.code || item.course?.id) }}</div>
-                  </v-tooltip>
-                </v-icon>
-                <v-tooltip activator="parent" location="top" max-width="450">
-                  <div class="text-body-small font-weight-regular" style="white-space: pre-line;">
-                    Clique para escolher professores preferidos ou marcar como opcional
-                    <template v-if="dataService.getCourseObservation(item.course?.code || item.course?.id)">
-                      <br><br><strong>Observações:</strong><br>{{ dataService.getCourseObservation(item.course?.code || item.course?.id) }}
-                    </template>
-                  </div>
-                </v-tooltip>
-              </v-chip>
-            </div>
-            <div class="text-body-small text-medium-emphasis">
-              Clique em uma disciplina para escolher professores ou marcá-la como opcional (entra na grade só se couber).
-            </div>
-          </v-card>
-        </div>
-        
-        <v-alert
-          v-else
-          type="info"
-          variant="tonal"
-          class="mt-4 rounded-xl text-body-medium"
-        >
-          Sua lista está vazia. Adicione disciplinas ou clique nas opções acima para montar sua grade.
-        </v-alert>
-      </v-card-text>
-    </v-card>
-
-    <v-card class="mt-6 pa-4 rounded-xl border-thin d-flex align-center flex-wrap ga-3" elevation="0">
-      <div style="flex: 1 1 280px;">
-        <div class="text-title-medium font-weight-bold d-flex align-center ga-2">
-          <v-icon icon="mdi-theme-light-dark" color="primary"></v-icon>
-          Turno preferido
-        </div>
-        <div class="text-body-small text-medium-emphasis">
-          As grades com mais aulas nesses turnos aparecem primeiro. Nenhuma turma é descartada.
-        </div>
-      </div>
-      <v-chip-group v-model="preferredShifts" multiple>
-        <v-chip v-for="shift in SHIFTS" :key="shift.value" :value="shift.value" color="primary" variant="outlined" filter class="font-weight-bold">
-          {{ shift.title }}
-        </v-chip>
-      </v-chip-group>
-    </v-card>
-
-    <v-expansion-panels class="mt-6 border rounded-xl overflow-hidden">
-      <v-expansion-panel value="time_blocks">
-        <v-expansion-panel-title class="py-4">
-          <div class="d-flex align-center justify-space-between w-100 pr-3 flex-wrap ga-2">
-            <div class="d-flex align-center ga-2">
-              <v-icon icon="mdi-calendar-remove" color="error" size="large"></v-icon>
-              <span class="text-title-large font-weight-bold">Bloqueios de Horário (Calendário Semanal)</span>
-            </div>
-            <v-chip v-if="timeRestrictionsOnly.length > 0" size="small" color="error" variant="tonal" class="font-weight-bold">
-              {{ timeRestrictionsOnly.length }} bloqueio(s) ativo(s)
-            </v-chip>
-          </div>
-        </v-expansion-panel-title>
-
-        <v-expansion-panel-text class="px-3 pb-6 pt-2">
-          <div class="text-body-medium text-medium-emphasis mb-4">
-            Clique diretamente nas faixas de horário da grade abaixo para indicar quando você <strong>NÃO pode ter aulas</strong> (ex: trabalho, estágio ou outros compromissos). O gerador de grades evitará selecionar turmas que colidam com estes horários.
-          </div>
-
-          <!-- Seletor e Grade Semanal para Mobile -->
-          <div v-if="mobile" class="mb-6">
-            <div class="text-body-small font-weight-bold text-primary mb-2">Selecione o dia para alternar os bloqueios:</div>
-            <v-chip-group v-model="mobileBlockDay" color="error" mandatory class="mb-4">
-              <v-chip v-for="day in weeklyCalendarDays" :key="day" :value="day" variant="outlined" filter class="font-weight-bold">
-                {{ day.split('-')[0] }}
-              </v-chip>
-            </v-chip-group>
-
-            <div class="d-flex flex-column ga-2">
-              <v-card
-                v-for="slot in weeklyTimeSlots"
-                :key="slot.start"
-                variant="outlined"
-                :color="isSlotBlocked(mobileBlockDay, slot) ? 'error' : 'default'"
-                class="pa-3 rounded-lg d-flex align-center justify-space-between cursor-pointer"
-                :class="{ 'bg-error-suttle': isSlotBlocked(mobileBlockDay, slot) }"
-                @click="toggleSlotBlock(mobileBlockDay, slot)"
-              >
-                <div>
-                  <div class="font-weight-bold text-body-medium">{{ slot.start.slice(0,5) }} - {{ slot.end.slice(0,5) }}</div>
-                  <div class="text-body-small text-medium-emphasis">{{ slot.label.split('(')[1]?.replace(')', '') || slot.label }}</div>
-                </div>
-                <v-chip size="small" :color="isSlotBlocked(mobileBlockDay, slot) ? 'error' : 'success'" variant="flat" class="font-weight-bold">
-                  <v-icon :icon="isSlotBlocked(mobileBlockDay, slot) ? 'mdi-cancel' : 'mdi-check'" start></v-icon>
-                  {{ isSlotBlocked(mobileBlockDay, slot) ? 'Bloqueado' : 'Livre' }}
-                </v-chip>
-              </v-card>
-            </div>
-          </div>
-
-          <!-- Grade Semanal de Bloqueios (Desktop) -->
-          <div v-else class="overflow-x-auto mb-6">
-            <v-table class="border rounded-xl text-center" density="comfortable">
-              <thead>
-                <tr class="bg-surface-light">
-                  <th class="text-center font-weight-bold" style="min-width: 140px;">Horário / Dia</th>
-                  <th
-                    v-for="day in weeklyCalendarDays"
-                    :key="day"
-                    class="text-center font-weight-bold"
-                    style="min-width: 125px;"
-                  >
-                    {{ day }}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="slot in weeklyTimeSlots" :key="slot.start">
-                  <td class="font-weight-bold text-body-small bg-surface-light border-right">{{ slot.start.slice(0,5) }} - {{ slot.end.slice(0,5) }}</td>
-                  <td
-                    v-for="day in weeklyCalendarDays"
-                    :key="day + slot.start"
-                    class="time-cell cursor-pointer"
-                    :class="{ 'blocked-cell': isSlotBlocked(day, slot) }"
-                    @click="toggleSlotBlock(day, slot)"
-                  >
-                    <v-icon
-                      v-if="isSlotBlocked(day, slot)"
-                      icon="mdi-cancel"
-                      color="error"
-                      size="small"
-                    ></v-icon>
-                  </td>
-                </tr>
-              </tbody>
-            </v-table>
-          </div>
-
-          <!-- Ações rápidas da grade -->
-          <div class="d-flex justify-space-between align-center flex-wrap ga-2 mb-6">
-            <div class="text-body-small text-medium-emphasis">
-              Dica: Você também pode adicionar faixas de horário exatas ou regras personalizadas abaixo.
-            </div>
-            <v-btn
-              v-if="timeRestrictionsOnly.length > 0"
-              color="error"
-              variant="tonal"
-              size="small"
-              prepend-icon="mdi-trash-can-outline"
-              class="font-weight-bold"
-              @click="clearAllTimeRestrictions"
-            >
-              Limpar Todos os Bloqueios
-            </v-btn>
-          </div>
-
-          <!-- Bloqueios Personalizados e Específicos -->
-          <v-expansion-panels variant="accordion" class="border rounded-xl">
-            <v-expansion-panel>
-              <v-expansion-panel-title class="font-weight-bold text-body-medium">
-                <v-icon icon="mdi-clock-plus-outline" class="mr-2" color="primary"></v-icon>
-                Adicionar Bloqueio Personalizado (Horários fracionados ou específicos)
-              </v-expansion-panel-title>
-              <v-expansion-panel-text class="pt-4">
-                <v-form @submit.prevent="addCustomRestriction">
-                  <v-row density="compact">
-                    <v-col cols="12" sm="4">
-                      <v-select
-                        v-model="customRestrictionForm.days"
-                        :items="weeklyCalendarDays"
-                        label="Dias da Semana"
-                        multiple
-                        variant="outlined"
-                        density="compact"
-                        hide-details="auto"
-                      ></v-select>
-                    </v-col>
-                    <v-col cols="6" sm="4">
-                      <v-text-field
-                        v-model="customRestrictionForm.startTime"
-                        label="Início"
-                        type="time"
-                        variant="outlined"
-                        density="compact"
-                        hide-details="auto"
-                      ></v-text-field>
-                    </v-col>
-                    <v-col cols="6" sm="4">
-                      <v-text-field
-                        v-model="customRestrictionForm.endTime"
-                        label="Fim"
-                        type="time"
-                        variant="outlined"
-                        density="compact"
-                        hide-details="auto"
-                      ></v-text-field>
-                    </v-col>
-                  </v-row>
-                  <v-btn
-                    type="submit"
-                    color="primary"
-                    variant="elevated"
-                    class="align-self-end mt-2 font-weight-bold px-6"
-                    :disabled="!isCustomFormValid"
-                  >
-                    Adicionar Bloqueio Personalizado
-                  </v-btn>
-                </v-form>
-              </v-expansion-panel-text>
-            </v-expansion-panel>
-          </v-expansion-panels>
-
-          <!-- Lista e Gestão de todos os bloqueios ativos -->
-          <div v-if="timeRestrictionsOnly.length > 0" class="mt-4">
-            <div class="d-flex align-center justify-space-between mb-3 flex-wrap ga-2">
-              <span class="font-weight-bold text-title-small d-flex align-center">
-                <v-icon icon="mdi-shield-lock-outline" class="mr-2" color="error"></v-icon>
-                {{ timeRestrictionsOnly.length }} bloqueio(s) de horário ativo(s):
-              </span>
-              <v-btn
-                color="error"
-                variant="text"
-                size="small"
-                class="font-weight-bold text-none"
-                @click="clearAllTimeRestrictions"
-              >
-                Limpar todos os bloqueios
-              </v-btn>
-            </div>
-
-            <div class="d-flex flex-wrap ga-2">
-              <v-chip
-                v-for="r in timeRestrictionsOnly"
-                :key="r.id"
-                color="error"
-                variant="elevated"
-                closable
-                class="font-weight-medium px-3 py-4"
-                @click:close="removeRestrictionById(r.id)"
-              >
-                <v-icon icon="mdi-cancel" start size="small"></v-icon>
-                {{ r.day_of_week || r.dia }}: {{ (r.start_time || r.horario_inicio)?.slice(0,5) }} às {{ (r.end_time || r.horario_fim)?.slice(0,5) }}
-              </v-chip>
-            </div>
-          </div>
-        </v-expansion-panel-text>
-      </v-expansion-panel>
-    </v-expansion-panels>
-
-    <!-- Botão Principal de Gerar Grades abaixo de ambos -->
-    <v-card class="mt-6 pa-6 rounded-xl border-thin shadow-premium bg-surface d-flex justify-space-between align-center flex-wrap ga-4">
-      <div>
-        <div class="text-title-large font-weight-bold d-flex align-center ga-2">
-          <v-icon icon="mdi-auto-fix" color="primary"></v-icon>
-          Pronto para montar sua grade de horários?
-        </div>
-        <div class="text-body-medium text-medium-emphasis mt-1">
-          O sistema analisará todas as {{ interestList.length }} disciplina(s) selecionada(s) (total de {{ dataService.getScheduleTotalCredits(interestList.map(item => item.course?.code)) }} créditos) e os bloqueios de horário informados para sugerir as melhores combinações sem conflito.
-        </div>
-      </div>
-
-      <v-btn
-        color="primary"
-        variant="elevated"
-        size="x-large"
-        rounded="lg"
-        prepend-icon="mdi-calendar-clock"
-        class="font-weight-bold px-8 shadow-premium"
-        :disabled="interestList.length === 0"
-        @click="emit('go-generate-schedule', selectedSemester)"
-      >
-        Gerar Grade de Horários
-      </v-btn>
-    </v-card>
-
-    <!-- Preference editing dialog -->
-    <v-dialog v-model="editDialog.show" max-width="600px" persistent>
-      <v-card class="rounded-xl pa-4">
-        <v-card-title class="text-title-large font-weight-bold d-flex justify-space-between align-center border-bottom pb-2">
-          <span>Editar Preferências - {{ editDialog.course?.name }}</span>
-          <v-btn icon="mdi-close" aria-label="Fechar" variant="text" @click="closeEditDialog"></v-btn>
-        </v-card-title>
-        
-        <v-card-text class="pt-4">
-          <v-alert
-            v-if="dataService.getCourseObservation(editDialog.course?.code || editDialog.course?.id)"
-            type="warning"
-            variant="tonal"
-            density="compact"
-            icon="mdi-information-outline"
-            class="mb-4 text-body-small font-weight-medium"
-            style="white-space: pre-line;"
-          >
-            <strong>Observações da Disciplina:</strong><br>
-            {{ dataService.getCourseObservation(editDialog.course?.code || editDialog.course?.id) }}
-          </v-alert>
-
-          <v-switch
-            :model-value="Boolean(editDialog.course?.optional)"
-            color="primary"
-            label="Opcional: entra na grade só se couber"
-            density="compact"
-            hide-details
-            class="mb-4"
-            @update:model-value="setOptional(editDialog.course, $event)"
-          ></v-switch>
-
-          <!-- Manage Professors -->
-          <h4 class="text-title-medium font-weight-bold mb-2">Professores Preferidos</h4>
-          
-          <!-- List of existing professor preferences -->
-          <v-table class="border rounded-lg mb-4" density="comfortable" v-if="editDialogProfessors.length > 0">
-            <thead>
-              <tr>
-                <th>Professor</th>
-                <th>Preferência</th>
-                <th class="text-center" style="width: 80px;">Ação</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="pref in editDialogProfessors" :key="pref.id">
-                <td>{{ pref.preferred_professor }}</td>
-                <td style="width: 140px;">
-                  <v-select
-                    v-model="pref.preference_order"
-                    :items="[1, 2, 3]"
-                    density="compact"
-                    variant="outlined"
-                    hide-details
-                    @update:model-value="updateProfessorPreferenceOrder(pref)"
-                  ></v-select>
-                </td>
-                <td class="text-center">
-                  <v-btn icon="mdi-delete" aria-label="Remover preferência de professor" color="error" variant="text" size="small" @click="deleteProfessorPreference(pref.id)"></v-btn>
-                </td>
-              </tr>
-            </tbody>
-          </v-table>
-          <v-alert type="info" variant="tonal" class="rounded-lg mb-4" v-else>
-            Nenhum professor preferido configurado para esta disciplina.
-          </v-alert>
-
-          <!-- Form to add new professor preference -->
-          <v-card variant="outlined" class="pa-3 rounded-lg border-thin">
-            <h5 class="text-title-small font-weight-bold mb-2">Adicionar Preferência de Professor</h5>
-            <v-row no-gutters class="ga-2">
-              <v-col cols="12" sm="7" class="pr-sm-2 mb-2 mb-sm-0">
-                <v-combobox
-                  v-model="editDialog.newProf"
-                  :items="editDialogAvailableProfs"
-                  :custom-filter="customProfFilter"
-                  label="Selecione o Professor"
-                  variant="outlined"
-                  density="compact"
-                  hide-details
-                ></v-combobox>
-              </v-col>
-              <v-col cols="12" sm="3" class="pr-sm-2 mb-2 mb-sm-0">
-                <v-select
-                  v-model="editDialog.newOrder"
-                  :items="[1, 2, 3]"
-                  label="Pref. #"
-                  variant="outlined"
-                  density="compact"
-                  hide-details
-                ></v-select>
-              </v-col>
-              <v-col cols="12" sm="2" class="d-flex align-center justify-center">
-                <v-btn color="success" icon="mdi-plus" aria-label="Adicionar preferência de professor" size="small" :disabled="!editDialog.newProf" @click="addProfessorPreferenceInDialog"></v-btn>
-              </v-col>
-            </v-row>
-          </v-card>
-        </v-card-text>
-        
-        <v-card-actions class="pa-4 pt-2 border-top-thin">
-          <v-spacer></v-spacer>
-          <v-btn color="primary" variant="tonal" class="rounded-lg" @click="closeEditDialog">
-            Fechar
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
-  </v-container>
-</template>
-
 <script setup>
-import { onMounted, reactive, ref, computed, watch } from 'vue'
+// Escolha das disciplinas, com o resultado ao lado: a cada mudança, a tela conta as grades possíveis
+// ou diz o que impede (services/scheduleOptionsService.js).
+import { computed, onUnmounted, ref, shallowRef } from 'vue'
 import { useDisplay } from 'vuetify'
 import { dataService } from '../services/dataService'
 import { curriculumService } from '../services/curriculumService'
-import { showSnackbar } from '../composables/useSnackbar'
-import { matchCourse, fuzzyMatchName, normalizeText } from '../utils/searchUtils'
-import { SHIFTS } from '../utils/schedule'
+import { MAX_OPTIONS, pageFilters, scheduleOptionsService } from '../services/scheduleOptionsService'
+import { campusDays, courseColors, formatDuration, layoutSchedule, scheduleStats, sectionToItems, SHIFTS } from '../utils/schedule'
+import { matchCourse } from '../utils/searchUtils'
+import CampusChip from '../components/CampusChip.vue'
+import CoursePreferencesDialog from '../components/CoursePreferencesDialog.vue'
+import ScheduleThumb from '../components/ScheduleThumb.vue'
+import TimeBlocksDialog from '../components/TimeBlocksDialog.vue'
 
 const emit = defineEmits(['go-generate-schedule'])
 
-const { mobile } = useDisplay()
-const mobileBlockDay = ref('Segunda-feira')
+const { mdAndUp } = useDisplay()
+const semester = dataService.getCurrentSemester()
 
-const allCoursesList = ref([])
-const eligibleCoursesList = ref([])
-const courseSelectionTab = ref('eligible')
-const expandedPanels = ref(['0'])
-const sectionsList = ref([])
+// --- Disciplinas oferecidas ---
 
-const semestersList = ref([])
-const selectedSemester = ref('')
+const groupBy = (list, keyOf) => list.reduce((map, item) => map.set(keyOf(item), [...(map.get(keyOf(item)) || []), item]), new Map())
+const sectionsByCode = groupBy(dataService.getOfferedTurmas(), section => section.course_code)
+const semesterByCode = new Map(curriculumService.getCurriculumSubjects(curriculumService.getSelectedCourse()).map(s => [s.code, s.semester]))
+const eligibleCodes = new Set(dataService.getEligibleCourses().map(course => course.code))
+const hasHistory = dataService.getCompletedCourses().length > 0
 
-onMounted(() =>{
-  loadCourses();
-  loadDesiredCourses();
-  loadRestrictions();
-  loadDaysOfWeek();
-  loadSemesters();
+const offered = dataService.getAllCourses().filter(course => sectionsByCode.has(course.code)).map(course => {
+  const sections = sectionsByCode.get(course.code)
+  return {
+    course,
+    isEligible: eligibleCodes.has(course.code),
+    semester: semesterByCode.get(course.code),
+    details: `${course.code} · ${course.credits} créditos · ${sections.length} turma${sections.length === 1 ? '' : 's'}`,
+    campuses: campusDays(sections.flatMap(section => sectionToItems(section, {}))).map(({ campus }) => campus),
+    observation: dataService.getCourseObservation(course.code)
+  }
 })
 
-const loadCourses = async () => {
-  allCoursesList.value = dataService.getAllCourses()
-  eligibleCoursesList.value = dataService.getEligibleCourses(curriculumService.selectedCourseRef.value)
+const search = ref('')
+const show = ref('eligible')
+const eligibleCount = offered.filter(row => row.isEligible).length
+
+const groups = computed(() => {
+  const rows = offered.filter(row => (show.value === 'all' || row.isEligible) && matchCourse(row.course, search.value))
+  return [...groupBy(rows, row => row.semester ?? Infinity)].sort(([a], [b]) => a - b).map(([semester, rows]) => ({
+    title: semester === Infinity ? 'Eletivas' : `${semester}º semestre`,
+    rows
+  }))
+})
+
+// --- Escolhas do aluno, gravadas a cada mudança ---
+
+const courses = ref(dataService.getDesiredCourses())
+const selectedCodes = computed(() => new Set(courses.value.map(course => course.code)))
+const credits = computed(() => dataService.getScheduleTotalCredits([...selectedCodes.value]))
+
+const restrictions = ref(dataService.getRestrictions())
+
+function saveCourses(list) {
+  courses.value = list
+  dataService.saveDesiredCourses(list)
+  scheduleUpdate()
 }
 
-const loadSemesters = async () => {
-  const current = dataService.getCurrentSemester()
-  semestersList.value = [current]
-  selectedSemester.value = current
+function saveRestrictions(list) {
+  restrictions.value = list
+  dataService.saveRestrictions(list)
+  scheduleUpdate()
 }
 
-const loadDesiredCourses = async () => {
-  const desired = dataService.getDesiredCourses()
-  interestList.value = desired.map(curso => ({ course: curso }))
+const toggleCourse = course => saveCourses(selectedCodes.value.has(course.code)
+  ? courses.value.filter(c => c.code !== course.code)
+  : [...courses.value, course])
+
+// Troca só as restrições de um tipo (e, se for o caso, de uma disciplina).
+const replaceRestrictions = (isReplaced, added) => saveRestrictions([...restrictions.value.filter(r => !isReplaced(r)), ...added])
+
+const isBlock = r => r.restriction_type === 'hard_block'
+const blocks = computed({
+  get: () => restrictions.value.filter(isBlock),
+  set: list => replaceRestrictions(isBlock, list)
+})
+
+const isShift = r => r.restriction_type === 'preferred_window'
+const preferredShifts = computed({
+  get: () => SHIFTS.filter(shift => restrictions.value.some(r => isShift(r) && r.start_time === shift.start_time)).map(shift => shift.value),
+  set: values => replaceRestrictions(isShift, SHIFTS.filter(shift => values.includes(shift.value))
+    .map(({ value, start_time, end_time }) => ({ id: `turno-${value}`, restriction_type: 'preferred_window', start_time, end_time })))
+})
+
+const professorsOf = code => restrictions.value
+  .filter(r => r.restriction_type === 'professor_preference' && r.course_id === code)
+  .sort((a, b) => (a.preference_order || 1) - (b.preference_order || 1))
+  .map(r => r.preferred_professor)
+
+const blocksOpen = ref(false)
+const preferencesOpen = ref(false)
+const editingCode = ref(null)
+const editingCourse = computed(() => courses.value.find(course => course.code === editingCode.value) || null)
+
+function openPreferences(course) {
+  editingCode.value = course.code
+  preferencesOpen.value = true
 }
 
+const editingOptional = computed({
+  get: () => Boolean(editingCourse.value?.optional),
+  set: optional => saveCourses(courses.value.map(course => course.code === editingCode.value ? { ...course, optional } : course))
+})
+const editingProfessors = computed({
+  get: () => professorsOf(editingCode.value),
+  set: names => replaceRestrictions(
+    r => r.restriction_type === 'professor_preference' && r.course_id === editingCode.value,
+    names.map((name, i) => ({
+      id: `professor-${editingCode.value}-${i + 1}`,
+      restriction_type: 'professor_preference',
+      course_id: editingCode.value,
+      preferred_professor: name,
+      preference_order: i + 1
+    }))
+  )
+})
+
+// A lista foi trocada pelas disciplinas de um semestre da previsão; o aluno pode voltar à dele.
 const showPreviewBanner = ref(dataService.hasDesiredCoursesBackup())
-
-const restoreDesiredCourses = () => {
+function restoreDesiredCourses() {
   dataService.restoreDesiredCoursesBackup()
   showPreviewBanner.value = false
-  loadDesiredCourses()
+  saveCourses(dataService.getDesiredCourses())
 }
 
-const daysOfWeekList = ref([])
+// --- Resultado ao vivo ---
 
-const loadDaysOfWeek = async () => {
-  daysOfWeekList.value = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado']
+const result = shallowRef(scheduleOptionsService.generate())
+let timer
+// Um instante depois do clique: explicar um conflito pode levar alguns décimos de segundo.
+function scheduleUpdate() {
+  clearTimeout(timer)
+  timer = setTimeout(() => { result.value = scheduleOptionsService.generate(courses.value, restrictions.value) }, 120)
 }
+onUnmounted(() => clearTimeout(timer))
 
-const weeklyCalendarDays = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado']
-
-const weeklyTimeSlots = [
-  { label: '08:30 - 10:10 (Manhã A/B)', start: '08:30:00', end: '10:10:00' },
-  { label: '10:30 - 12:10 (Manhã C/D)', start: '10:30:00', end: '12:10:00' },
-  { label: '13:30 - 15:10 (Tarde E/F)', start: '13:30:00', end: '15:10:00' },
-  { label: '15:30 - 17:10 (Tarde G/H)', start: '15:30:00', end: '17:10:00' },
-  { label: '18:30 - 20:10 (Noite I/J)', start: '18:30:00', end: '20:10:00' },
-  { label: '20:30 - 22:10 (Noite K/L)', start: '20:30:00', end: '22:10:00' }
-]
-
-const customRestrictionForm = reactive({
-  days: [],
-  startTime: '',
-  endTime: ''
-})
-
-const interestList = ref([])
-const restrictionsList = ref([])
-
-const isHardBlock = (r) => r.restriction_type === 'hard_block'
-
-const preferredShifts = computed({
-  get: () => SHIFTS.filter(shift => restrictionsList.value.some(r =>
-    r.restriction_type === 'preferred_window' && r.start_time === shift.start_time)).map(shift => shift.value),
-  set: (values) => {
-    restrictionsList.value = [
-      ...restrictionsList.value.filter(r => r.restriction_type !== 'preferred_window'),
-      ...SHIFTS.filter(shift => values.includes(shift.value)).map(({ value, start_time, end_time }) =>
-        ({ id: `turno-${value}`, restriction_type: 'preferred_window', start_time, end_time }))
-    ]
-    dataService.saveRestrictions(restrictionsList.value)
-  }
-})
-
-const timeRestrictionsOnly = computed(() => {
-  return restrictionsList.value.filter(r => {
-    if (!isHardBlock(r)) return false
-    const day = r.dia || r.day_of_week
-    const start = r.horario_inicio || r.start_time
-    const end = r.horario_fim || r.end_time
-    return Boolean(day && start && end && start !== ':' && end !== ':' && start !== 'das :' && end !== 'as :')
-  })
-})
-
-
-const offeredCourseCodes = computed(() => {
-  if (sectionsList.value.length === 0) return new Set()
-  const selectedCourse = curriculumService.selectedCourseRef.value
-  return new Set(
-    sectionsList.value
-      .filter(s => {
-        const matchesSemester = !selectedSemester.value || s.semester === selectedSemester.value
-        const matchesCurriculum = curriculumService.matchesSelectedCurriculum(s.curriculums, selectedCourse)
-        return matchesSemester && matchesCurriculum
-      })
-      .map(s => (s.course_code || s.course_id))
-  )
-})
-
-const filteredCurriculumCourses = computed(() => {
-  if (sectionsList.value.length === 0) return []
-  const currentCurriculumSubjects = curriculumService.getCurriculumSubjects(curriculumService.selectedCourseRef.value)
-  const currSubjectsMap = new Map(currentCurriculumSubjects.map(s => [s.code, s]))
-
-  const sourceList = courseSelectionTab.value === 'eligible'
-    ? eligibleCoursesList.value
-    : allCoursesList.value
-
-  const filtered = sourceList.filter(c => {
-    const code = c.code || c.id
-    return offeredCourseCodes.value.has(code) && currSubjectsMap.has(code)
-  })
-
-  return filtered.map(c => {
-    const code = c.code || c.id
-    const currSub = currSubjectsMap.get(code) || {}
+const outcome = computed(() => {
+  const { options, conflictReasons, unavailableReasons, restrictedReasons } = result.value
+  if (options.length === 0) {
+    const reasons = [...conflictReasons, ...unavailableReasons, ...restrictedReasons]
     return {
-      ...c,
-      semester: currSub.semester || c.semester || 99
+      count: 0,
+      // A primeira linha diz o problema; as outras, os horários.
+      reasons: reasons.slice(0, 3).map(reason => ({ text: reason.split('\n')[0], times: reason.split('\n').slice(1).join('\n') })),
+      moreReasons: Math.max(0, reasons.length - 3)
     }
-  }).sort((a, b) => (a.semester - b.semester) || (a.name || '').localeCompare(b.name || ''))
-})
-
-const groupedCurriculumCourses = computed(() => {
-  const groups = {}
-  filteredCurriculumCourses.value.forEach(course => {
-    const sem = course.semester || 99
-    if (!groups[sem]) {
-      groups[sem] = {
-        semester: sem,
-        title: sem === 99 ? 'Optativas / Semestre Não Específico' : `${sem}º Semestre da Matriz`,
-        courses: []
-      }
-    }
-    groups[sem].courses.push(course)
-  })
-  return Object.values(groups).sort((a, b) => a.semester - b.semester)
-})
-
-const filteredElectiveCourses = computed(() => {
-  if (sectionsList.value.length === 0) return []
-  const currentCurriculumSubjects = curriculumService.getCurriculumSubjects(curriculumService.selectedCourseRef.value)
-  const curriculumCodes = new Set(currentCurriculumSubjects.map(s => s.code))
-
-  const sourceList = courseSelectionTab.value === 'eligible'
-    ? eligibleCoursesList.value
-    : allCoursesList.value
-
-  return sourceList.filter(c => {
-    const code = c.code || c.id
-    return offeredCourseCodes.value.has(code) && !curriculumCodes.has(code)
-  })
-})
-
-const filteredCourses = computed(() => {
-  return [...filteredCurriculumCourses.value, ...filteredElectiveCourses.value]
-})
-
-const loadSectionsForSemester = async () => {
-  sectionsList.value = dataService.getTurmas()
-}
-
-watch(selectedSemester, () => {
-  loadSectionsForSemester()
-})
-
-watch(() => curriculumService.selectedCourseRef.value, () => {
-  loadCourses()
-  loadDesiredCourses()
-  loadRestrictions()
-  loadSectionsForSemester()
-  customRestrictionForm.days = []
-  customRestrictionForm.startTime = ''
-  customRestrictionForm.endTime = ''
-})
-
-const isCustomFormValid = computed(() => {
-  const { days, startTime, endTime } = customRestrictionForm
-  return days.length > 0 && startTime !== '' && startTime < endTime
-})
-
-const isSlotBlocked = (day, slot) => {
-  return restrictionsList.value.some(r => {
-    const sameDay = (r.day_of_week === day || r.dia === day)
-    if (!isHardBlock(r) || !sameDay) return false
-    const rStart = r.start_time || r.horario_inicio || ''
-    const rEnd = r.end_time || r.horario_fim || ''
-    return rStart.startsWith(slot.start.slice(0,5)) && rEnd.startsWith(slot.end.slice(0,5))
-  })
-}
-
-const toggleSlotBlock = async (day, slot) => {
-  if (isSlotBlocked(day, slot)) {
-    restrictionsList.value = restrictionsList.value.filter(r => {
-      const sameDay = (r.day_of_week === day || r.dia === day)
-      if (!isHardBlock(r) || !sameDay) return true
-      const rStart = r.start_time || r.horario_inicio || ''
-      const rEnd = r.end_time || r.horario_fim || ''
-      return !(rStart.startsWith(slot.start.slice(0,5)) && rEnd.startsWith(slot.end.slice(0,5)))
-    })
-    dataService.saveRestrictions(restrictionsList.value)
-    showSnackbar(`Horário desbloqueado em ${day}.`, 'info')
-  } else {
-    restrictionsList.value.push({
-      id: Date.now() + Math.random(),
-      restriction_type: 'hard_block',
-      dia: day,
-      day_of_week: day,
-      horario_inicio: slot.start,
-      horario_fim: slot.end,
-      start_time: slot.start,
-      end_time: slot.end
-    })
-    dataService.saveRestrictions(restrictionsList.value)
-    showSnackbar(`Horário bloqueado: ${day} (${slot.start.slice(0,5)} às ${slot.end.slice(0,5)})`, 'warning')
   }
-}
-
-
-const removeFromList = async (index) => {
-  const item = interestList.value[index]
-  const courseId = item.course?.code || item.course?.id
-
-  interestList.value.splice(index, 1)
-  await saveDesiredCourses()
-
-  if (courseId) {
-    restrictionsList.value = restrictionsList.value.filter(r => r.course_id !== courseId)
-    dataService.saveRestrictions(restrictionsList.value)
-    await loadRestrictions()
+  const filtered = scheduleOptionsService.filter(options, pageFilters)
+  const best = filtered[0] || options[0]
+  const { activeDays, gapMinutes } = scheduleStats(best.items)
+  return {
+    count: options.length,
+    button: filtered.length === 0
+      ? 'Ajustar filtros'
+      : `Ver ${filtered.length >= MAX_OPTIONS ? 'as melhores grades' : filtered.length === 1 ? '1 grade' : `${filtered.length} grades`}`,
+    blockedByFilters: filtered.length > 0 ? null
+      : Object.keys(scheduleOptionsService.activePins(options, pageFilters)).length > 0 ? 'As turmas que você fixou não cabem juntas em nenhuma grade.'
+        : 'Todas as grades têm menos de 1h para trocar de câmpus.',
+    best: best.items,
+    stats: `${activeDays} dia${activeDays === 1 ? '' : 's'} de aula, ${gapMinutes ? `${formatDuration(gapMinutes)} de janelas` : 'sem janelas'}`,
+    campuses: campusDays(best.items),
+    skipped: best.skipped
   }
-}
-
-const isCourseSelected = (course) => {
-  if (!course) return false
-  const targetCode = course.code || course.id
-  return interestList.value.some(item => {
-    const itemCode = item.course?.code || item.course?.id
-    return itemCode === targetCode
-  })
-}
-
-const toggleCourseSelection = async (course) => {
-  if (!course) return
-  const targetCode = course.code || course.id
-  const existingIdx = interestList.value.findIndex(item => (item.course?.code || item.course?.id) === targetCode)
-  if (existingIdx !== -1) {
-    await removeFromList(existingIdx)
-  } else {
-    interestList.value.push({ course })
-    await saveDesiredCourses()
-  }
-}
-
-
-const formatTimeToHHMMSS = (timeStr) => {
-  if (!timeStr) return null
-  if (timeStr.split(':').length === 2) {
-    return timeStr + ':00'
-  }
-  return timeStr
-}
-
-const addCustomRestriction = async () => {
-  if (!isCustomFormValid.value) return
-  const startStr = formatTimeToHHMMSS(customRestrictionForm.startTime)
-  const endStr = formatTimeToHHMMSS(customRestrictionForm.endTime)
-
-  customRestrictionForm.days.forEach((day, idx) => {
-    restrictionsList.value.push({
-      id: Date.now() + idx + Math.random(),
-      restriction_type: 'hard_block',
-      dia: day,
-      day_of_week: day,
-      horario_inicio: startStr,
-      horario_fim: endStr,
-      start_time: startStr,
-      end_time: endStr
-    })
-  })
-
-  dataService.saveRestrictions(restrictionsList.value)
-  customRestrictionForm.days = []
-  customRestrictionForm.startTime = ''
-  customRestrictionForm.endTime = ''
-  showSnackbar('Bloqueio personalizado adicionado com sucesso.', 'success')
-}
-
-const clearAllTimeRestrictions = () => {
-  const update = (list) => {
-    restrictionsList.value = list
-    dataService.saveRestrictions(list)
-  }
-  const previous = restrictionsList.value
-  update(previous.filter(r => !isHardBlock(r)))
-  showSnackbar('Todos os bloqueios de horário foram removidos.', 'info', () => update(previous))
-}
-
-const removeRestrictionById = async (id) => {
-  restrictionsList.value = restrictionsList.value.filter(r => r.id !== id)
-  dataService.saveRestrictions(restrictionsList.value)
-  await loadRestrictions()
-}
-
-// Cópia: o objeto da disciplina é o mesmo do catálogo inteiro.
-const setOptional = (course, optional) => {
-  const item = interestList.value.find(i => i.course?.code === course.code)
-  item.course = { ...item.course, optional }
-  editDialog.course = item.course
-  saveDesiredCourses()
-}
-
-const saveDesiredCourses = async () => {
-  const courses = interestList.value.map(item => item.course).filter(Boolean)
-  dataService.saveDesiredCourses(courses)
-}
-
-const loadRestrictions = async () => {
-  const raw = dataService.getRestrictions()
-  restrictionsList.value = raw.map(restricao => ({
-    id: restricao.id,
-    restriction_type: restricao.restriction_type || 'hard_block',
-    dia: restricao.dia || restricao.day_of_week || '',
-    day_of_week: restricao.day_of_week || restricao.dia || '',
-    horario_inicio: restricao.horario_inicio || restricao.start_time || '',
-    horario_fim: restricao.horario_fim || restricao.end_time || '',
-    start_time: restricao.start_time || restricao.horario_inicio || '',
-    end_time: restricao.end_time || restricao.horario_fim || '',
-    course_id: restricao.course_id,
-    preferred_professor: restricao.preferred_professor,
-    preference_order: restricao.preference_order,
-  }))
-}
-
-const editDialog = reactive({
-  show: false,
-  course: null,
-  newProf: '',
-  newOrder: 1
 })
+// As mesmas cores da página do resultado.
+const colors = computed(() => courseColors(result.value.options.flatMap(option => option.items)))
 
-const editDialogProfessors = computed(() => {
-  if (!editDialog.course) return []
-  const targetCode = editDialog.course.code || editDialog.course.id
-  return restrictionsList.value.filter(
-    r => r.course_id === targetCode && r.restriction_type === 'professor_preference'
-  )
-})
-
-const editDialogAvailableProfs = computed(() => {
-  if (!editDialog.course) return []
-  const targetCode = editDialog.course.code || editDialog.course.id
-  const courseSections = sectionsList.value.filter(s => {
-    const sCode = s.course_code || s.course_id
-    const semMatch = !selectedSemester.value || s.semester === selectedSemester.value
-    const currMatch = curriculumService.matchesSelectedCurriculum(s.curriculums, curriculumService.selectedCourseRef.value)
-    return sCode === targetCode && semMatch && currMatch
-  })
-  const profs = courseSections
-    .map(s => s.professor_name)
-    .filter(Boolean)
-    .map(name => name.trim())
-  return [...new Set(profs)].sort()
-})
-
-const customCourseFilter = (value, query, item) => {
-  if (!query) return true
-  const course = item?.raw || item || {}
-  return matchCourse(course, query)
-}
-
-const customProfFilter = (value, query, item) => {
-  if (!query) return true
-  const profName = typeof item?.raw === 'string' ? item.raw : (item?.raw?.title || item?.title || typeof value === 'string' ? value : '')
-  return fuzzyMatchName(profName, query)
-}
-
-const openEditDialog = (item) => {
-  editDialog.course = item.course
-  editDialog.newProf = ''
-  editDialog.newOrder = 1
-  editDialog.show = true
-}
-
-const closeEditDialog = () => {
-  editDialog.show = false
-  editDialog.course = null
-}
-
-const deleteProfessorPreference = async (id) => {
-  restrictionsList.value = restrictionsList.value.filter(r => r.id !== id)
-  dataService.saveRestrictions(restrictionsList.value)
-  await loadRestrictions()
-}
-
-const addProfessorPreferenceInDialog = async () => {
-  if (!editDialog.course || !editDialog.newProf) return
-  const courseId = editDialog.course.code || editDialog.course.id
-  const profName = editDialog.newProf.trim()
-
-  const alreadyExists = editDialogProfessors.value.some(
-    p => normalizeText(p.preferred_professor) === normalizeText(profName)
-  )
-
-  if (alreadyExists) {
-    showSnackbar('Este professor já foi adicionado para esta disciplina!', 'warning')
-    return
-  }
-
-  restrictionsList.value.push({
-    id: Date.now(),
-    restriction_type: 'professor_preference',
-    course_id: courseId,
-    preferred_professor: profName,
-    preference_order: editDialog.newOrder,
-    dia: '',
-    horario_inicio: '',
-    horario_fim: ''
-  })
-
-  dataService.saveRestrictions(restrictionsList.value)
-  editDialog.newProf = ''
-  editDialog.newOrder = 1
-  await loadRestrictions()
-}
-
-const updateProfessorPreferenceOrder = async (pref) => {
-  if (!editDialog.course) return
-  const target = restrictionsList.value.find(r => r.id === pref.id)
-  if (target) {
-    target.preference_order = pref.preference_order
-  }
-  dataService.saveRestrictions(restrictionsList.value)
-  await loadRestrictions()
-}
+const summaryText = computed(() => `${courses.value.length} disciplina${courses.value.length === 1 ? '' : 's'}, ${credits.value} créditos`)
+const panelRef = ref(null)
+const scrollToPanel = () => panelRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 </script>
 
+<template>
+  <div class="page">
+    <v-alert v-if="showPreviewBanner" type="info" variant="tonal" class="mb-4 rounded-lg">
+      <div class="d-flex align-center justify-space-between flex-wrap ga-2">
+        <span>Estas são as disciplinas de um semestre da sua previsão. A sua lista está guardada.</span>
+        <v-btn size="small" variant="flat" color="primary" class="font-weight-bold" @click="restoreDesiredCourses">Voltar à minha lista</v-btn>
+      </div>
+    </v-alert>
+
+    <div class="d-flex align-center flex-wrap ga-3 mb-4">
+      <h1 class="text-headline-large font-weight-bold">Monte sua grade</h1>
+      <v-chip color="primary" variant="tonal" class="font-weight-bold">{{ semester }}</v-chip>
+    </div>
+
+    <div class="columns" :class="{ 'columns-wide': mdAndUp }">
+      <!-- Disciplinas -->
+      <section class="courses" aria-label="Disciplinas oferecidas">
+        <div class="d-flex flex-wrap align-center ga-3 mb-2">
+          <v-text-field
+            v-model="search"
+            label="Buscar por nome ou código"
+            prepend-inner-icon="mdi-magnify"
+            variant="outlined"
+            density="compact"
+            clearable
+            hide-details
+            bg-color="surface"
+            class="search"
+          ></v-text-field>
+          <v-btn-toggle v-model="show" mandatory color="primary" variant="outlined" density="comfortable" class="show-toggle">
+            <v-btn value="eligible" class="text-none font-weight-bold">Posso cursar ({{ eligibleCount }})</v-btn>
+            <v-btn value="all" class="text-none font-weight-bold">Todas ({{ offered.length }})</v-btn>
+          </v-btn-toggle>
+        </div>
+        <p v-if="show === 'eligible' && !hasHistory" class="text-body-small text-medium-emphasis mb-2">
+          Você ainda não marcou o que já concluiu, então aqui só aparecem as disciplinas sem pré-requisito.
+        </p>
+
+        <div v-for="group in groups" :key="group.title" class="mb-4">
+          <h2 class="text-title-medium font-weight-bold mb-2 mt-4">{{ group.title }}</h2>
+          <div class="course-grid">
+            <label
+              v-for="{ course, details, campuses, observation } in group.rows"
+              :key="course.code"
+              class="course rounded-lg"
+              :class="{ 'course-on': selectedCodes.has(course.code) }"
+            >
+              <v-checkbox-btn
+                :model-value="selectedCodes.has(course.code)"
+                color="primary"
+                density="compact"
+                class="course-check"
+                @update:model-value="toggleCourse(course)"
+              ></v-checkbox-btn>
+              <span class="course-text">
+                <span class="font-weight-bold text-body-medium">{{ course.name }}</span>
+                <span class="d-block text-body-small text-medium-emphasis">{{ details }}</span>
+                <span class="d-flex flex-wrap align-center ga-1 mt-1">
+                  <CampusChip v-for="campus in campuses" :key="campus" :campus="campus" size="x-small" />
+                  <v-chip v-if="observation" size="x-small" color="warning" variant="tonal" prepend-icon="mdi-information-outline" @click.prevent>
+                    Observação
+                    <v-tooltip activator="parent" location="top" max-width="450" open-on-click>
+                      <span class="observation">{{ observation }}</span>
+                    </v-tooltip>
+                  </v-chip>
+                </span>
+              </span>
+            </label>
+          </div>
+        </div>
+        <p v-if="groups.length === 0" class="text-body-medium text-medium-emphasis py-6">
+          Nenhuma disciplina encontrada{{ show === 'eligible' ? ' entre as que você pode cursar. Procure em "Todas".' : '.' }}
+        </p>
+      </section>
+
+      <!-- Sua grade -->
+      <aside ref="panelRef" class="panel rounded-xl" aria-label="Sua grade">
+        <div class="panel-body">
+          <h2 class="text-title-large font-weight-bold my-0">Sua grade</h2>
+          <p v-if="courses.length === 0" class="text-body-medium text-medium-emphasis mt-1 mb-4">
+            Marque as disciplinas que você quer cursar. As grades possíveis aparecem aqui na hora.
+          </p>
+          <template v-else>
+            <p class="text-body-medium text-medium-emphasis mt-0 mb-2">{{ summaryText }}</p>
+            <ul class="chosen">
+              <li v-for="course in courses" :key="course.code">
+                <span class="chosen-color" :style="{ backgroundColor: colors[course.code] ? `rgb(var(--v-theme-${colors[course.code]}))` : undefined }"></span>
+                <span class="chosen-text">
+                  <span class="text-body-medium font-weight-medium">{{ course.name }}</span>
+                  <span v-if="course.optional || professorsOf(course.code).length" class="d-block text-body-small text-medium-emphasis">
+                    {{ [course.optional && 'Opcional', professorsOf(course.code)[0]].filter(Boolean).join(' · ') }}
+                  </span>
+                </span>
+                <v-btn icon="mdi-tune-variant" variant="text" size="small" density="comfortable" color="primary" :aria-label="`Professores e opções de ${course.name}`" title="Professores, turmas e opcional" @click="openPreferences(course)"></v-btn>
+                <v-btn icon="mdi-close" variant="text" size="small" density="comfortable" :aria-label="`Tirar ${course.name}`" title="Tirar da lista" @click="toggleCourse(course)"></v-btn>
+              </li>
+            </ul>
+          </template>
+
+          <div class="preferences">
+            <span class="text-body-medium font-weight-bold" title="As grades com mais aulas nesses turnos aparecem primeiro. Nenhuma turma é descartada.">Prefiro aulas de</span>
+            <v-chip-group v-model="preferredShifts" multiple class="pa-0">
+              <v-chip v-for="shift in SHIFTS" :key="shift.value" :value="shift.value" size="small" color="primary" variant="outlined" filter class="font-weight-bold my-0">{{ shift.title.toLowerCase() }}</v-chip>
+            </v-chip-group>
+          </div>
+          <v-btn block variant="tonal" :color="blocks.length ? 'error' : 'primary'" prepend-icon="mdi-calendar-remove" class="text-none font-weight-bold" @click="blocksOpen = true">
+            {{ blocks.length ? `${blocks.length} horário${blocks.length === 1 ? '' : 's'} bloqueado${blocks.length === 1 ? '' : 's'}` : 'Bloquear horários em que não posso' }}
+          </v-btn>
+
+          <div v-if="courses.length" class="mt-4" aria-live="polite">
+            <template v-if="outcome.count">
+              <v-alert v-if="outcome.blockedByFilters" type="warning" variant="tonal" density="compact" class="mb-3 text-body-medium">
+                {{ outcome.blockedByFilters }}
+              </v-alert>
+              <div class="text-body-medium font-weight-bold mb-2">Melhor opção</div>
+              <ScheduleThumb :items="outcome.best" :colors="colors" :scale="layoutSchedule(outcome.best)" day-names />
+              <div class="text-body-small text-medium-emphasis mt-2">{{ outcome.stats }}</div>
+              <div class="d-flex flex-wrap ga-1 mt-2">
+                <CampusChip
+                  v-for="{ campus, days } in outcome.campuses"
+                  :key="campus"
+                  :campus="campus"
+                  :days="outcome.campuses.length > 1 ? days.map(day => day.slice(0, 3).toLowerCase()).join(', ') : 'todas as aulas'"
+                />
+              </div>
+              <div v-if="outcome.skipped.length" class="text-body-small text-warning font-weight-medium mt-2">
+                Não coube: {{ outcome.skipped.map(course => course.name).join(', ') }}
+              </div>
+            </template>
+            <v-alert v-else type="warning" :icon="false" variant="tonal" density="compact" class="text-body-medium">
+              <div class="font-weight-bold mb-1">Não dá para montar a grade</div>
+              <div v-for="{ text, times } in outcome.reasons" :key="text" class="reason">
+                {{ text }}
+                <details v-if="times">
+                  <summary>Ver horários</summary>
+                  <span class="observation">{{ times }}</span>
+                </details>
+              </div>
+              <p v-if="outcome.moreReasons" class="my-0">E mais {{ outcome.moreReasons }} motivo(s).</p>
+            </v-alert>
+          </div>
+        </div>
+
+        <div v-if="mdAndUp" class="panel-footer">
+          <v-btn block size="large" color="primary" variant="flat" append-icon="mdi-arrow-right" class="text-none font-weight-bold" :disabled="!outcome.count" @click="emit('go-generate-schedule')">
+            {{ outcome.button || 'Ver grades' }}
+          </v-btn>
+        </div>
+      </aside>
+    </div>
+
+    <!-- No celular, o resumo e o botão ficam sempre à mão -->
+    <div v-if="!mdAndUp" class="bottom-bar">
+      <button type="button" class="plain-button bottom-summary" @click="scrollToPanel">
+        <strong class="d-block text-body-medium font-weight-bold">{{ summaryText }}</strong>
+        <span class="text-body-small" :class="courses.length && !outcome.count ? 'text-warning font-weight-bold' : 'text-medium-emphasis'">
+          {{ courses.length && !outcome.count ? 'Não dá para montar: ver por quê' : 'Ver escolhas e preferências' }}
+        </span>
+      </button>
+      <v-btn color="primary" variant="flat" size="large" class="text-none font-weight-bold" :disabled="!outcome.count" @click="emit('go-generate-schedule')">
+        {{ outcome.button || 'Ver grades' }}
+      </v-btn>
+    </div>
+
+    <TimeBlocksDialog v-model="blocksOpen" v-model:blocks="blocks" />
+    <CoursePreferencesDialog
+      v-model="preferencesOpen"
+      v-model:optional="editingOptional"
+      v-model:professors="editingProfessors"
+      :course="editingCourse"
+      :sections="sectionsByCode.get(editingCode) || []"
+    />
+  </div>
+</template>
+
 <style scoped>
-/* Nome comprido quebra linha em vez de ser cortado, no celular. */
-.course-chip {
-  height: auto;
-  min-height: 28px;
-  max-width: 100%;
+.page {
+  max-width: 1400px;
+  margin: 0 auto;
 }
-.course-chip :deep(.v-chip__content) {
-  white-space: normal;
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
 }
-.time-cell {
-  transition: background-color 0.15s ease;
+.columns-wide {
+  grid-template-columns: minmax(0, 1fr) 340px;
 }
-.time-cell:hover {
-  background-color: rgba(var(--v-theme-on-surface), 0.05);
+.search {
+  flex: 1 1 220px;
+}
+.show-toggle {
+  background-color: rgb(var(--v-theme-surface));
+}
+
+.course-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr));
+  gap: 8px;
+}
+.course {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  cursor: pointer;
+  background-color: rgb(var(--v-theme-surface));
+  border: 1px solid rgba(var(--v-border-color), 0.16);
+}
+.course:hover {
+  border-color: rgb(var(--v-theme-primary));
+}
+.course-on {
+  border-color: rgb(var(--v-theme-primary));
+  box-shadow: 0 0 0 1px rgb(var(--v-theme-primary));
+}
+.course:has(:focus-visible) {
+  outline: 3px solid rgb(var(--v-theme-primary));
+  outline-offset: 1px;
+}
+.course-check {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  margin: -2px 0 0 -6px;
+}
+.course-text {
+  min-width: 0;
+}
+.observation {
+  white-space: pre-line;
+}
+.reason {
+  margin-bottom: 8px;
+}
+.reason summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.panel {
+  scroll-margin-top: 80px;
+  background-color: rgb(var(--v-theme-surface));
+  border: 1px solid rgba(var(--v-border-color), 0.16);
+}
+.panel-body {
+  padding: 16px;
+}
+/* No computador, o painel acompanha a rolagem e o botão nunca sai da tela. */
+.columns-wide .panel {
+  position: sticky;
+  top: 84px;
+  max-height: calc(100vh - 170px);
+  display: flex;
+  flex-direction: column;
+}
+.columns-wide .panel-body {
+  overflow-y: auto;
+}
+.panel-footer {
+  padding: 12px 16px 16px;
+  border-top: 1px solid rgba(var(--v-border-color), 0.12);
+}
+.chosen {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chosen li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(var(--v-border-color), 0.1);
+}
+.chosen-color {
+  flex: 0 0 4px;
+  align-self: stretch;
+  border-radius: 2px;
+  background-color: rgba(var(--v-theme-on-surface), 0.2);
+}
+.chosen-text {
+  flex: 1;
+  min-width: 0;
+  padding-left: 6px;
+  line-height: 1.3;
+}
+.preferences {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 16px 0 12px;
+}
+
+.bottom-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 16px -16px -16px;
+  padding: 10px 16px;
+  background-color: rgb(var(--v-theme-surface));
+  border-top: 1px solid rgba(var(--v-border-color), 0.2);
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+}
+.bottom-summary {
+  min-width: 0;
+  text-align: start;
 }
 </style>

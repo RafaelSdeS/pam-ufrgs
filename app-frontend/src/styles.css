@@ -27,6 +27,18 @@ h1 {
   margin: 0;
 }
 
+/* Botão desenhado pela própria tela: sem a borda e o fundo do navegador. */
+.plain-button {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
 /* O menor tamanho de etiqueta do Vuetify tem 10px, pequeno demais para ler. */
 .v-chip.v-chip--size-x-small {
   font-size: 0.6875rem;

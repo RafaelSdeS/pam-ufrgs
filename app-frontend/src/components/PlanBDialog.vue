@@ -29,11 +29,13 @@ function open(gradeObj) {
 }
 defineExpose({ open })
 
+const campusesOf = section => campusDays(sectionToItems(section, {})).map(({ campus }) => campus)
+
 const describe = (section, items) => ({
   section,
   items,
   times: formatSectionTimes(section),
-  campuses: campusDays(sectionToItems(section, {})),
+  campuses: campusesOf(section),
   capacity: dataService.getSectionCapacity(section),
   tightCampus: hasInterCampusConflict(items)
 })
@@ -44,7 +46,7 @@ function describeRearranged(items, schedule) {
     .filter(({ section, old }) => section.section_code !== old.section_code)
   return {
     items: changed.reduce((list, { section, old }) => replaceSection(list, old, section), items),
-    changes: changed.map(({ section, old }) => `${old.course_name}: turma ${old.section_code} → ${section.section_code} (${formatSectionTimes(section)})`)
+    changes: changed.map(({ section, old }) => `${old.course_name}: turma ${old.section_code} → ${section.section_code} (${formatSectionTimes(section)}, câmpus ${campusesOf(section).join(' e ')})`)
   }
 }
 
@@ -87,7 +89,7 @@ function replace(items) {
                   </div>
                   <div class="d-flex align-center flex-wrap ga-2 text-medium-emphasis">
                     {{ swap.times }}
-                    <CampusChip v-for="{ campus } in swap.campuses" :key="campus" :campus="campus" />
+                    <CampusChip v-for="campus in swap.campuses" :key="campus" :campus="campus" />
                   </div>
                   <div v-if="swap.tightCampus" class="text-warning">Menos de 1h para trocar de câmpus.</div>
                 </div>

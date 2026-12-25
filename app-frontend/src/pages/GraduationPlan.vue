@@ -758,8 +758,8 @@ function openSchedulePreview(sem) {
     </div>
 
     <v-dialog v-model="schedulePreviewOpen" max-width="1600">
-      <div v-if="schedulePreviewOpen" class="schedule-preview-scroll rounded-xl bg-background">
-        <GeneratedSchedule @back="schedulePreviewOpen = false" />
+      <div v-if="schedulePreviewOpen" class="schedule-preview-scroll rounded-xl bg-background pa-4">
+        <GeneratedSchedule preview @back="schedulePreviewOpen = false" />
       </div>
     </v-dialog>
   </v-container>

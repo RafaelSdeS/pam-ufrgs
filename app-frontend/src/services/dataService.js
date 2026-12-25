@@ -430,8 +430,16 @@ export const dataService = {
     return true
   },
 
+  // Bloqueios antigos foram gravados sem tipo e com os campos em português.
   getRestrictions() {
     return this._readJson(STORAGE_KEYS.RESTRICTIONS, []).filter(isCompleteRestriction)
+      .map(({ dia, horario_inicio, horario_fim, ...r }) => ({
+        ...r,
+        restriction_type: r.restriction_type || 'hard_block',
+        day_of_week: r.day_of_week || dia,
+        start_time: r.start_time || horario_inicio,
+        end_time: r.end_time || horario_fim
+      }))
   },
 
   saveRestrictions(list) {
