@@ -2,7 +2,7 @@
 // Calendário semanal de uma grade, em tabela ou dia a dia. Usado nas grades geradas, nas salvas
 // e na comparação lado a lado.
 import { computed } from 'vue'
-import { useDisplay, useTheme } from 'vuetify'
+import { useDisplay } from 'vuetify'
 import { dataService } from '../services/dataService'
 import { curriculumService } from '../services/curriculumService'
 import { formatRoom, hasCampusWarning, layoutSchedule, sectionKey, timeToMinutes } from '../utils/schedule'
@@ -23,7 +23,6 @@ const selectedDay = defineModel('day', { type: Number, default: 1 })
 const HOUR_HEIGHT = 72
 const CAMPUS_COLORS = { Centro: 'primary', Vale: 'success', Saúde: 'purple' }
 
-const theme = useTheme()
 const { mobile } = useDisplay()
 const mode = computed(() => props.compact ? 'grid' : viewMode.value || (mobile.value ? 'timeline' : 'grid'))
 
@@ -215,14 +214,12 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
                     title="Remover eletiva desta grade"
                     @click.stop="emit('remove-elective', item)"
                   ></v-btn>
-                  <div class="text-caption font-weight-bold card-title-clamp d-flex align-center justify-space-between ga-1">
-                    <div class="d-flex align-center ga-1">
+                  <div class="text-caption font-weight-bold d-flex align-center justify-space-between ga-1">
+                    <span class="card-title-clamp">
                       <span v-if="card.campusWarning" title="Campus não informado em aula próxima a outra">⚠️</span>
-                      <span>
-                        {{ item.course_name }}
-                        <v-icon v-if="card.observation" size="12" color="warning" class="ml-1">mdi-information-outline</v-icon>
-                      </span>
-                    </div>
+                      <v-icon v-if="card.observation" size="12" color="warning">mdi-information-outline</v-icon>
+                      {{ item.course_name }}
+                    </span>
                     <v-icon v-if="isPinned(item)" icon="mdi-pin" size="x-small" color="primary" title="Turma Fixada"></v-icon>
                   </div>
                   <div class="text-caption opacity-95 card-text-clamp d-flex align-center justify-space-between">
@@ -243,8 +240,6 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
                     location="top"
                     open-delay="200"
                     max-width="360"
-                    :content-class="`custom-node-tooltip tooltip-theme-${theme.global.name.value}`"
-                    :theme="theme.global.name.value"
                   >
                     <div class="pa-2">
                       <div class="text-subtitle-2 font-weight-bold border-b pb-1 mb-1">{{ item.course_name }}</div>
@@ -469,6 +464,7 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
 }
 
 .card-title-clamp {
+  min-width: 0;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;

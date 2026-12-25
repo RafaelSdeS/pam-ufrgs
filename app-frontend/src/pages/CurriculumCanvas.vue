@@ -1052,7 +1052,6 @@ const miniViewportRect = computed(() => {
                   location="top"
                   open-delay="200"
                   max-width="320"
-                  :content-class="theme.global.name.value === 'dark' ? 'custom-node-tooltip tooltip-theme-dark' : 'custom-node-tooltip tooltip-theme-light'"
                   :theme="theme.global.name.value"
                 >
                   <div class="pa-2">
