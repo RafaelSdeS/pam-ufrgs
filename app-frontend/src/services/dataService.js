@@ -30,7 +30,7 @@ const STORAGE_KEYS = {
   FROZEN_COURSES: 'ufrgs_pma_frozen_courses'
 }
 
-const DEFAULT_PLAN_PREFERENCES = { avoidScheduleConflicts: true, groupByCampus: false, limitHardSubjects: false, avoidRestrictedElectives: false }
+const DEFAULT_PLAN_PREFERENCES = { avoidScheduleConflicts: true, groupByCampus: false, limitHardSubjects: false, maxHardSubjects: 2, avoidRestrictedElectives: false }
 
 // Semestre mais recente importado, por curso (CIC e ECP podem ser importados em dias diferentes).
 // 'YYYY/S' ordena certo como string.

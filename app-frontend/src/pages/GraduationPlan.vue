@@ -26,7 +26,6 @@ const postponedBySemester = ref([]) // paralelo a semesters.value - só preenchi
 const frozenCourses = ref({}) // mapa { courseCode: semesterIndex } para cursos congelados a semestres
 
 const planPrefs = reactive(dataService.getPlanPreferences())
-const MAX_HARD_PER_SEMESTER = 2 // ponytail: teto fixo, virar configurável se pedirem ajuste fino
 
 function loadPlanPrefs() {
   Object.assign(planPrefs, dataService.getPlanPreferences())
@@ -203,7 +202,7 @@ function regenerateFrom(semIndex, firstSemesterCreditLimit = null) {
     electiveCreditsAlreadyPlaced: start.electiveCredits,
     canAdd: planPrefs.avoidScheduleConflicts ? makeScheduleCheck(selectedCourse.value) : null,
     groupByCampus: planPrefs.groupByCampus,
-    maxHardPerSemester: planPrefs.limitHardSubjects ? MAX_HARD_PER_SEMESTER : null,
+    maxHardPerSemester: planPrefs.limitHardSubjects ? planPrefs.maxHardSubjects : null,
     // Para o gerador, o primeiro semestre é sempre o 0.
     frozenCourses: Object.fromEntries(Object.entries(frozenCourses.value).map(([code, index]) => [code, index - semIndex]))
   })
@@ -409,6 +408,16 @@ function openSchedulePreview(sem) {
             hide-details
             class="flex-grow-0"
           ></v-checkbox>
+          <v-select
+            v-if="planPrefs.limitHardSubjects"
+            v-model="planPrefs.maxHardSubjects"
+            :items="[1, 2, 3, 4, 5]"
+            label="Máx. de difíceis por semestre"
+            density="compact"
+            variant="outlined"
+            style="max-width: 240px; min-width: 240px"
+            hide-details
+          ></v-select>
         </div>
 
         <div class="text-caption text-medium-emphasis font-weight-bold text-uppercase mb-1">
