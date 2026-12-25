@@ -12,7 +12,9 @@ const props = defineProps({
   // Mapa { código da disciplina: turma } das turmas fixadas. Sem ele, não há opção de fixar.
   fixedSections: { type: Object, default: null },
   // Só a tabela, sem detalhes nem ações.
-  compact: Boolean
+  compact: Boolean,
+  // Sem o botão de remover eletiva.
+  readonly: Boolean
 })
 const emit = defineEmits(['remove-elective', 'toggle-pin'])
 
@@ -123,7 +125,7 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
             <div class="d-flex align-center ga-1">
               <v-chip size="small" :color="card.color" variant="flat" class="font-weight-bold">{{ card.time }}</v-chip>
               <v-btn
-                v-if="card.isElective"
+                v-if="card.isElective && !readonly"
                 icon="mdi-close"
                 size="x-small"
                 variant="text"
@@ -205,7 +207,7 @@ const pinLabel = (item) => isPinned(item) ? `Desafixar Turma ${item.section_code
                   :style="card.style"
                 >
                   <v-btn
-                    v-if="card.isElective && !compact"
+                    v-if="card.isElective && !compact && !readonly"
                     icon="mdi-close"
                     size="x-small"
                     variant="flat"

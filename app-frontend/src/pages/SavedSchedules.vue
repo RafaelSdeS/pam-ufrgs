@@ -5,6 +5,7 @@ import { curriculumService } from '../services/curriculumService'
 import { showSnackbar } from '../composables/useSnackbar'
 import { countCourses, hasTimeConflict, replaceSection, scheduleChanges, sectionToItems, withoutSection } from '../utils/schedule'
 import { printSchedule } from '../utils/schedulePdf'
+import { buildShareHash } from '../utils/shareLink'
 import AbsenceTracker from '../components/AbsenceTracker.vue'
 import ElectiveSuggestionsModal from '../components/ElectiveSuggestionsModal.vue'
 import IcsDialog from '../components/IcsDialog.vue'
@@ -70,6 +71,17 @@ const applyChanges = (grade) => replaceItems(
   statusById.value[grade.id].changes.filter(c => c.section).reduce((items, { item, section }) => replaceSection(items, item, section), grade.items),
   'Grade atualizada com as turmas de hoje.'
 )
+
+const shareSchedule = async (grade) => {
+  const link = window.location.href.split('#')[0] +
+    buildShareHash(curriculumService.getSelectedCourse(), dataService.getCurrentSemester(), grade.items)
+  try {
+    await navigator.clipboard.writeText(link)
+    showSnackbar('Link copiado! Quem abrir vê só as turmas e os horários desta grade.')
+  } catch {
+    window.prompt('Copie o link da grade:', link)
+  }
+}
 
 const renamingSchedule = ref(null)
 const newScheduleName = ref('')
@@ -237,6 +249,17 @@ const removeElectiveFromSchedule = (gradeObj, item) => {
                 @click="planBDialogRef.open(grade)"
               >
                 Plano B
+              </v-btn>
+              <v-btn
+                color="primary"
+                variant="tonal"
+                size="small"
+                prepend-icon="mdi-share-variant-outline"
+                class="rounded-lg font-weight-bold"
+                title="Copiar um link para esta grade"
+                @click="shareSchedule(grade)"
+              >
+                Compartilhar
               </v-btn>
             </template>
             <v-btn

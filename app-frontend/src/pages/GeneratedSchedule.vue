@@ -303,6 +303,13 @@ onMounted(() => {
           </v-alert>
         </div>
 
+        <v-alert v-else-if="!loading && allScheduleOptions.length === 0 && !error" type="info" variant="tonal" class="rounded-xl pa-5 border-thin">
+          <div class="text-body-1 mb-3">Nenhuma grade para mostrar: escolha primeiro as disciplinas que você quer cursar.</div>
+          <v-btn color="primary" variant="flat" prepend-icon="mdi-arrow-left" class="text-none font-weight-bold rounded-lg" @click="emit('back')">
+            Escolher disciplinas
+          </v-btn>
+        </v-alert>
+
         <div v-else-if="allScheduleOptions.length > 0">
           <!-- PAINEL FIXAR TURMAS (PÓS-FILTRO) -->
           <v-card variant="outlined" class="mb-6 rounded-xl border-thin bg-surface-light">

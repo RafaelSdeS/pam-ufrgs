@@ -8,7 +8,15 @@ Essa dor era tamanha que eu fui capaz de convencer dois grupos de pessoas distin
 
 Este repositório é uma continuação independente do [projeto original de vkveiga](https://github.com/vkveiga/pam-ufrgs), autor do texto acima.
 
-Além da geração de horários, a PAM também oferece uma **Previsão de Formatura**: a partir das disciplinas já cursadas, ela projeta um plano semestre a semestre até a conclusão do curso, respeitando pré-requisitos, limites de crédito e créditos eletivos pendentes, e permite salvar e ajustar esse plano.
+Além da geração de horários, a PAM também oferece uma **Previsão de Formatura**: a partir das disciplinas já cursadas, ela projeta um plano semestre a semestre até a conclusão do curso, respeitando pré-requisitos, limites de crédito e créditos eletivos pendentes, e permite salvar e ajustar esse plano. Dá também para simular o efeito de uma reprovação na data da formatura.
+
+Durante a matrícula e o semestre, as **Grades Salvas** ajudam com:
+
+- **Plano B**: o que cabe no lugar de uma turma que lotou.
+- **Aviso de mudança**: horário, sala ou professor diferentes desde que a grade foi salva.
+- **Minha grade**: a grade em que você se matriculou, com as aulas do dia na tela inicial e controle de faltas (25% da carga horária; confirme com o professor).
+- **Compartilhar**: um link que leva só o curso, o semestre e as turmas da grade.
+- **Exportar** para PDF ou para a agenda (.ics).
 
 Os dados ficam salvos só no navegador. Para trocar de computador ou guardar uma cópia, use **Exportar Dados** e **Importar Dados** no menu lateral.
 

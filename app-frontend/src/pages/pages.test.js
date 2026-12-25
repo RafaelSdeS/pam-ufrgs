@@ -21,6 +21,7 @@ const { curriculumService } = await import('../services/curriculumService.js')
 const { sectionToItems } = await import('../utils/schedule.js')
 const { buildScheduleHtml } = await import('../utils/schedulePdf.js')
 const { buildPlanHtml } = await import('../utils/planPdf.js')
+const { buildShareHash } = await import('../utils/shareLink.js')
 const { default: ScheduleCalendar } = await import('../components/ScheduleCalendar.vue')
 const pages = import.meta.glob('./*.vue', { import: 'default' })
 const sources = import.meta.glob('../**/*.vue', { query: '?raw', import: 'default' })
@@ -70,6 +71,52 @@ describe('pages', () => {
     const html = await render(await pages['./SavedSchedules.vue']())
     expect(html).toContain('Minha grade')
     expect(html).toContain('Sábado')
+  })
+})
+
+describe('SharedSchedule', () => {
+  const renderLink = async (link) => render(await pages['./SharedSchedule.vue'](), { link })
+
+  it('rebuilds the schedule from the link, and says what is missing', async () => {
+    const hash = buildShareHash('ECP', dataService.getCurrentSemester(), [...sampleItems(), { course_code: 'INF01203', section_code: 'ZZ' }])
+    const html = await renderLink(hash)
+    expect(html).toContain('INF01202 - ALGORÍTMOS E PROGRAMAÇÃO') // no servidor aparece só a segunda-feira
+    expect(html).toContain('ESTRUTURAS DE DADOS (turma ZZ)')
+    expect(html).toContain('Salvar nas minhas grades')
+  })
+
+  it('explains an invalid link and one from a past semester', async () => {
+    expect(await renderLink('#/grade/lixo')).toContain('não é válido')
+    expect(await renderLink('#/grade/ECP/2020-1/INF01202.A')).toContain('de 2020/1, não estão no app')
+  })
+})
+
+describe('Home', () => {
+  const renderHome = async () => render(await pages['./Home.vue']())
+  const saveMine = extra => dataService.saveSavedSchedules([{ id: 1, items: sampleItems(), semester: dataService.getCurrentSemester(), ...extra }])
+  afterEach(() => vi.useRealTimers())
+
+  it('suggests the next step, one at a time', async () => {
+    expect(await renderHome()).toContain('Carregar histórico')
+    dataService.saveCompletedCourses(['INF01202'])
+    expect(await renderHome()).toContain('Gerar grade')
+    saveMine()
+    expect(await renderHome()).toContain('Ver grades salvas')
+    saveMine({ isMine: true })
+    expect(await renderHome()).toContain('Ver previsão')
+    dataService.saveGraduationPlan([['MAT01353']])
+    expect(await renderHome()).toContain('Atualizar previsão')
+  })
+
+  it('shows the classes of the day only during the semester', async () => {
+    vi.useFakeTimers({ now: new Date('2026-09-05T12:00:00'), toFake: ['Date'] }) // sábado
+    saveMine({ isMine: true })
+    expect(await renderHome()).toMatch(/Aulas de hoje, sábado[\s\S]*PROBABILIDADE E ESTATÍSTICA/)
+    dataService.saveSemesterDates({ start: '2026-08-03', end: '2026-09-04' })
+    expect(await renderHome()).toContain('Fora do período de aulas')
+    vi.setSystemTime(new Date('2026-09-06T12:00:00')) // domingo
+    dataService.saveSemesterDates({})
+    expect(await renderHome()).toContain('Nenhuma aula hoje')
   })
 })
 

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, watch, reactive } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch, reactive } from 'vue'
 import { dataService } from '../services/dataService'
 import { curriculumService } from '../services/curriculumService'
 import { showSnackbar } from '../composables/useSnackbar'
@@ -365,6 +365,8 @@ const schedulePreviewOpen = ref(false)
 watch(schedulePreviewOpen, (newVal) => {
   if (!newVal) dataService.restoreDesiredCoursesBackup()
 })
+// O botão Voltar do navegador troca de página com o modal aberto.
+onUnmounted(() => dataService.restoreDesiredCoursesBackup())
 
 function openSchedulePreview(sem) {
   // getDesiredCourses/saveDesiredCourses guardam objetos de disciplina completos (ver

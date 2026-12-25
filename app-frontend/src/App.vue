@@ -1,9 +1,10 @@
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 import { dataService } from './services/dataService'
 import { curriculumService } from './services/curriculumService'
 import { snackbar, undoLastAction } from './composables/useSnackbar'
+import { parseShareHash } from './utils/shareLink'
 
 import SideBar from './components/SideBar.vue'
 import Home from './pages/Home.vue'
@@ -16,6 +17,7 @@ import AiAssistantModal from './components/AiAssistantModal.vue'
 import SavedSchedules from './pages/SavedSchedules.vue'
 import GraduationPlan from './pages/GraduationPlan.vue'
 import SavedGraduationPlans from './pages/SavedGraduationPlans.vue'
+import SharedSchedule from './pages/SharedSchedule.vue'
 
 const SNACKBAR_ICONS = { success: 'mdi-check-circle', warning: 'mdi-alert', error: 'mdi-alert-circle' }
 
@@ -28,7 +30,26 @@ watch(() => mobile.value, (isMobile) => {
   drawer.value = !isMobile
 })
 
-const currentPage = ref('home')
+// A página fica no endereço ("#/previsao"), para Voltar e recarregar funcionarem.
+const ROUTES = {
+  home: '',
+  curriculum: 'matriz',
+  generate_schedules: 'gerar-grade',
+  generated_schedule: 'grades-geradas',
+  saved_schedules: 'grades-salvas',
+  graduation_plan: 'previsao',
+  saved_graduation_plans: 'previsoes-salvas',
+  shared_schedule: 'grade' // seguido dos dados da grade (utils/shareLink.js)
+}
+const hash = ref(window.location.hash)
+window.addEventListener('hashchange', () => { hash.value = window.location.hash })
+const currentPage = computed({
+  get: () => Object.keys(ROUTES).find(page => ROUTES[page] === hash.value.split('/')[1]) || 'home',
+  set: (page) => {
+    window.location.hash = `#/${ROUTES[page]}`
+    hash.value = window.location.hash
+  }
+})
 const showTurmasModal = ref(false)
 const showElectivesModal = ref(false)
 const showAiModal = ref(false)
@@ -50,14 +71,15 @@ const currentCourseName = computed(() => {
   return found ? found.name : 'Ciência da Computação (CIC)'
 })
 
-onMounted(() => {
-  const chosen = localStorage.getItem('ufrgs_course_chosen')
-  if (!chosen) {
-    isChangingCourse.value = false
-    modalSelectedCourse.value = selectedCourse.value || 'CIC'
-    showCourseModal.value = true
-  }
-})
+// Pergunta o curso no primeiro acesso, mas não na frente de uma grade recebida por link: nesse caso
+// só ao sair dela, já com o curso do link marcado.
+watch(currentPage, (page, previous) => {
+  if (page === 'shared_schedule') modalSelectedCourse.value = parseShareHash(hash.value)?.courseCode || modalSelectedCourse.value
+  if (page === 'shared_schedule' || localStorage.getItem('ufrgs_course_chosen')) return
+  isChangingCourse.value = false
+  if (previous !== 'shared_schedule') modalSelectedCourse.value = selectedCourse.value || 'CIC'
+  showCourseModal.value = true
+}, { immediate: true })
 
 watch(() => curriculumService.selectedCourseRef.value, () => {
   turmasUpdateTrigger.value++
@@ -251,6 +273,7 @@ const importBrowserData = async (event) => {
 
         <Home
           v-if="currentPage === 'home'"
+          :key="graduationPlanKey"
           @change-page="navigateTo"
         />
 
@@ -282,6 +305,12 @@ const importBrowserData = async (event) => {
 
         <SavedGraduationPlans
           v-else-if="currentPage === 'saved_graduation_plans'"
+          @change-page="navigateTo"
+        />
+
+        <SharedSchedule
+          v-else-if="currentPage === 'shared_schedule'"
+          :link="hash"
           @change-page="navigateTo"
         />
       </v-container>

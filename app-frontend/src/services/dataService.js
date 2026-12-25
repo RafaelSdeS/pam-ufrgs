@@ -112,8 +112,8 @@ export const dataService = {
     }
   },
 
-  _writeJson(baseKey, value) {
-    this._setItemScoped(baseKey, JSON.stringify(value))
+  _writeJson(baseKey, value, courseCode = null) {
+    this._setItemScoped(baseKey, JSON.stringify(value), courseCode)
   },
 
   // Chave do curso em academic_data.json.
@@ -430,12 +430,12 @@ export const dataService = {
     this._writeJson(STORAGE_KEYS.RESTRICTIONS, list.filter(isCompleteRestriction))
   },
 
-  getSavedSchedules() {
-    return this._readJson(STORAGE_KEYS.SAVED_SCHEDULES, [])
+  getSavedSchedules(courseCode = null) {
+    return this._readJson(STORAGE_KEYS.SAVED_SCHEDULES, [], courseCode)
   },
 
-  saveSavedSchedules(list) {
-    this._writeJson(STORAGE_KEYS.SAVED_SCHEDULES, list)
+  saveSavedSchedules(list, courseCode = null) {
+    this._writeJson(STORAGE_KEYS.SAVED_SCHEDULES, list, courseCode)
   },
 
   // "Minha grade": a que o aluno marcou como a deste semestre.
