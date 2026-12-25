@@ -93,6 +93,20 @@ describe('generateGraduationPlan', () => {
     expect(plan.unscheduled).toEqual([])
   })
 
+  it('keeps chosen electives in their semester and takes them out of the credits to distribute', () => {
+    const subjects = [subj('A', 6), subj('B', 6, ['A']), subj('C', 6, ['B'])]
+    const fixedElectives = [{ code: 'E1', credits: 4, semester: 1, isElective: true }]
+    const { semesters } = predictionService.generateGraduationPlan({ subjects, creditLimit: 10, electiveCreditsRemaining: 8, fixedElectives })
+    expect(semesters.map(sem => sem.subjects.map(s => s.code))).toEqual([['A', 'ELETIVA-4'], ['E1', 'B'], ['C']])
+    expect(semesters[1].totalCredits).toBe(10)
+  })
+
+  it('brings a chosen elective forward when nothing else is left to fill the gap', () => {
+    const fixedElectives = [{ code: 'E1', credits: 4, semester: 5, isElective: true }]
+    const { semesters } = predictionService.generateGraduationPlan({ subjects: [subj('A', 6)], electiveCreditsRemaining: 4, fixedElectives })
+    expect(semesters.map(sem => sem.subjects.map(s => s.code))).toEqual([['A'], ['E1']])
+  })
+
   it('caps hard subjects per semester when maxHardPerSemester is set', () => {
     const subjects = [subj('MAT01353', 4, [], 1), subj('MAT01354', 4, [], 1), subj('INF01087', 4, [], 1)]
     const plan = predictionService.generateGraduationPlan({ subjects, completedCodes: [], creditLimit: 24, maxHardPerSemester: 1 })

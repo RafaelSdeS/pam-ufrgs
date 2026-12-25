@@ -27,7 +27,8 @@ const STORAGE_KEYS = {
   SEMESTER_CREDIT_LIMITS: 'ufrgs_pma_semester_credit_limits',
   SAVED_GRADUATION_PLANS: 'ufrgs_pma_saved_graduation_plans',
   PLAN_PREFERENCES: 'ufrgs_pma_plan_preferences',
-  FROZEN_COURSES: 'ufrgs_pma_frozen_courses'
+  FROZEN_COURSES: 'ufrgs_pma_frozen_courses',
+  EXTRA_ELECTIVE_CREDITS: 'ufrgs_pma_extra_elective_credits'
 }
 
 const DEFAULT_PLAN_PREFERENCES = { avoidScheduleConflicts: true, groupByCampus: false, limitHardSubjects: false, maxHardSubjects: 2, avoidRestrictedElectives: false }
@@ -338,13 +339,22 @@ export const dataService = {
   getCompletedCreditsByType(courseCode = null, completedCodes = this.getCompletedCourses()) {
     const mandatoryCodes = this._getMandatoryCodes(courseCode)
     let mandatory = 0
-    let elective = 0
+    let elective = this.getExtraElectiveCredits(courseCode)
     new Set(completedCodes.map(code => String(code).toUpperCase())).forEach(code => {
       const credits = this.getCourseCredits(code, courseCode)
       if (mandatoryCodes.has(code)) mandatory += credits
       else if (this.countsAsElective(code, courseCode, mandatoryCodes)) elective += credits
     })
     return { mandatory, elective }
+  },
+
+  // Créditos eletivos de disciplinas que não estão no catálogo do app, informados pelo aluno.
+  getExtraElectiveCredits(courseCode = null) {
+    return Math.max(0, parseInt(this._getItemScoped(STORAGE_KEYS.EXTRA_ELECTIVE_CREDITS, courseCode), 10) || 0)
+  },
+
+  saveExtraElectiveCredits(credits) {
+    this._setItemScoped(STORAGE_KEYS.EXTRA_ELECTIVE_CREDITS, String(Math.max(0, parseInt(credits, 10) || 0)))
   },
 
   _getMandatoryCodes(courseCode = null) {

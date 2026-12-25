@@ -5,7 +5,7 @@ import { curriculumService } from '../services/curriculumService'
 import { showSnackbar } from '../composables/useSnackbar'
 import { printPlan } from '../utils/planPdf'
 import { predictionService } from '../services/predictionService'
-import { completeElectives, completionMessage, getElectiveCandidates, getProgressAt, getSemesterCards, makeScheduleCheck, sumPlanCredits } from '../services/planService'
+import { completeElectives, completionMessage, getChosenElectives, getElectiveCandidates, getProgressAt, getSemesterCards, makeScheduleCheck, resolveSubject, sumPlanCredits } from '../services/planService'
 import { scheduleGeneratorService } from '../services/scheduleGeneratorService'
 import { pendingRequirements } from '../utils/requirements'
 import { getCourseDifficulty, getDifficultyLabel, getDifficultyColor } from '../data/courseDifficulty'
@@ -81,6 +81,7 @@ function selectElective(course) {
   pickerOpen.value = false
 }
 
+// Só marca: a fixação vale no próximo recálculo, sem mexer no plano que está na tela.
 function toggleFrozen(courseCode, semesterIndex) {
   const codeUpper = courseCode.toUpperCase()
   if (frozenCourses.value[codeUpper] === semesterIndex) {
@@ -89,7 +90,6 @@ function toggleFrozen(courseCode, semesterIndex) {
     frozenCourses.value[codeUpper] = semesterIndex
   }
   persist()
-  recalculate()
 }
 
 function isFrozen(courseCode, semesterIndex) {
@@ -178,17 +178,36 @@ function recalculate() {
     showSnackbar('Informe um limite de créditos válido (mínimo 1) antes de recalcular.', 'error')
     return
   }
+  recalculateWithUndo(regenerateAll)
+}
+
+function regenerateAll() {
   semesterCreditLimits.value = {}
   regenerateFrom(0)
   staleNotice.value = false
 }
 
+// Recalcular descarta os ajustes manuais do plano, então o aviso permite voltar atrás.
+function recalculateWithUndo(regenerate) {
+  const refs = [semesters, semesterCreditLimits, postponedBySemester, unscheduled]
+  const previous = refs.map(r => r.value)
+  regenerate()
+  showSnackbar('Previsão recalculada.', 'success', () => {
+    refs.forEach((r, i) => { r.value = previous[i] })
+    persist()
+    checkStale()
+    clearScheduleChecks()
+  })
+}
+
 // Recalcula só a partir de semIndex (inclusive) com um novo limite de créditos para esse
 // semestre; os semestres anteriores ficam como estão, os seguintes usam o limite padrão.
 function recalculateFrom(semIndex, newLimit) {
-  const previousLimits = Object.entries(semesterCreditLimits.value).filter(([index]) => Number(index) < semIndex)
-  semesterCreditLimits.value = { ...Object.fromEntries(previousLimits), [semIndex]: newLimit }
-  regenerateFrom(semIndex, newLimit)
+  recalculateWithUndo(() => {
+    const previousLimits = Object.entries(semesterCreditLimits.value).filter(([index]) => Number(index) < semIndex)
+    semesterCreditLimits.value = { ...Object.fromEntries(previousLimits), [semIndex]: newLimit }
+    regenerateFrom(semIndex, newLimit)
+  })
 }
 
 function regenerateFrom(semIndex, firstSemesterCreditLimit = null) {
@@ -203,6 +222,7 @@ function regenerateFrom(semIndex, firstSemesterCreditLimit = null) {
     canAdd: planPrefs.avoidScheduleConflicts ? makeScheduleCheck(selectedCourse.value) : null,
     groupByCampus: planPrefs.groupByCampus,
     maxHardPerSemester: planPrefs.limitHardSubjects ? planPrefs.maxHardSubjects : null,
+    fixedElectives: getChosenElectives(semesters.value, semIndex, selectedCourse.value),
     // Para o gerador, o primeiro semestre é sempre o 0.
     frozenCourses: Object.fromEntries(Object.entries(frozenCourses.value).map(([code, index]) => [code, index - semIndex]))
   })
@@ -237,7 +257,7 @@ function loadOrGenerate() {
     postponedBySemester.value = []
     checkStale()
   } else {
-    recalculate()
+    regenerateAll()
   }
 }
 
@@ -253,7 +273,7 @@ const planCredits = computed(() => sumPlanCredits(semesterCards.value))
 const violationSet = computed(() => new Set(semesters.value.flatMap((codes, semIndex) => {
   const start = getProgressAt(semesters.value, semIndex, selectedCourse.value)
   return codes
-    .filter(code => subjectsMap.value[code] && (start.completed.has(code) || pendingRequirements(subjectsMap.value[code], start).length > 0))
+    .filter(code => start.completed.has(code) || pendingRequirements(resolveSubject(code, selectedCourse.value), start).length > 0)
     .map(code => `${semIndex}:${code}`)
 })))
 
@@ -621,8 +641,9 @@ function openSchedulePreview(sem) {
                 Alterar
               </v-btn>
               <v-btn
-                v-if="!subj.isPlaceholder"
+                v-if="!subj.isElective"
                 size="x-small"
+                title="Mantém a disciplina neste semestre ao recalcular. Eletivas escolhidas já são mantidas."
                 :variant="isFrozen(subj.code, sem.index) ? 'tonal' : 'text'"
                 :color="isFrozen(subj.code, sem.index) ? 'warning' : 'secondary'"
                 :prepend-icon="isFrozen(subj.code, sem.index) ? 'mdi-lock' : 'mdi-lock-open-outline'"

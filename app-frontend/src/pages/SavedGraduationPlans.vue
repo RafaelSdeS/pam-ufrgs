@@ -30,17 +30,19 @@ function activeTags(plan) {
   return Object.entries(plan.preferenceTags || {}).filter(([, v]) => v).map(([k]) => PREFERENCE_TAG_LABELS[k]).filter(Boolean)
 }
 
-const deleteSavedPlan = (id) => {
-  savedPlans.value = savedPlans.value.filter(p => p.id !== id)
-  dataService.saveSavedGraduationPlans(savedPlans.value)
-  showSnackbar('Previsão excluída das Previsões Salvas.', 'info')
+const updateSavedPlans = (list) => {
+  savedPlans.value = list
+  dataService.saveSavedGraduationPlans(list)
 }
 
-const clearAllSavedPlans = () => {
-  savedPlans.value = []
-  dataService.saveSavedGraduationPlans([])
-  showSnackbar('Todas as previsões salvas foram excluídas.', 'info')
+const removeSavedPlans = (remaining, message) => {
+  const previous = savedPlans.value
+  updateSavedPlans(remaining)
+  showSnackbar(message, 'info', () => updateSavedPlans(previous))
 }
+
+const deleteSavedPlan = (id) => removeSavedPlans(savedPlans.value.filter(p => p.id !== id), 'Previsão excluída.')
+const clearAllSavedPlans = () => removeSavedPlans([], 'Todas as previsões salvas foram excluídas.')
 
 const renamingPlan = ref(null)
 const newPlanName = ref('')

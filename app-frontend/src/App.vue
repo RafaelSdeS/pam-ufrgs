@@ -3,7 +3,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 import { dataService } from './services/dataService'
 import { curriculumService } from './services/curriculumService'
-import { snackbar } from './composables/useSnackbar'
+import { snackbar, undoLastAction } from './composables/useSnackbar'
 
 import SideBar from './components/SideBar.vue'
 import Home from './pages/Home.vue'
@@ -85,6 +85,9 @@ const navigateTo = (pageName) => {
   if (pageName === 'graduation_plan') graduationPlanKey.value++
   currentPage.value = pageName
 }
+
+// O "Desfazer" mexe no estado da tela que mostrou o aviso.
+watch([currentPage, graduationPlanKey], () => { snackbar.onUndo = null })
 
 const refreshTurmasInfo = () => {
   turmasUpdateTrigger.value++
@@ -341,9 +344,10 @@ const importBrowserData = async (event) => {
 
     <!-- Aviso único do app: qualquer tela mostra um com showSnackbar() -->
     <v-snackbar
+      :key="snackbar.id"
       v-model="snackbar.show"
       :color="snackbar.color"
-      :timeout="5000"
+      :timeout="snackbar.onUndo ? 10000 : 5000"
       location="bottom right"
       class="rounded-lg"
     >
@@ -352,6 +356,7 @@ const importBrowserData = async (event) => {
         {{ snackbar.text }}
       </div>
       <template v-slot:actions>
+        <v-btn v-if="snackbar.onUndo" variant="outlined" size="small" prepend-icon="mdi-undo" class="font-weight-bold" @click="undoLastAction">Desfazer</v-btn>
         <v-btn variant="text" size="small" class="font-weight-bold" @click="snackbar.show = false">Fechar</v-btn>
       </template>
     </v-snackbar>

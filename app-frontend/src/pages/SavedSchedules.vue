@@ -20,17 +20,19 @@ watch(curriculumService.selectedCourseRef, loadSavedSchedules)
 
 const collapsedSchedules = reactive({})
 
-const deleteSavedSchedule = (id) => {
-  savedSchedules.value = savedSchedules.value.filter(s => s.id !== id)
-  dataService.saveSavedSchedules(savedSchedules.value)
-  showSnackbar('Grade excluída das Grades Salvas com sucesso.', 'info')
+const updateSavedSchedules = (list) => {
+  savedSchedules.value = list
+  dataService.saveSavedSchedules(list)
 }
 
-const clearAllSavedSchedules = () => {
-  savedSchedules.value = []
-  dataService.saveSavedSchedules([])
-  showSnackbar('Todas as grades salvas foram excluídas.', 'info')
+const removeSavedSchedules = (remaining, message) => {
+  const previous = savedSchedules.value
+  updateSavedSchedules(remaining)
+  showSnackbar(message, 'info', () => updateSavedSchedules(previous))
 }
+
+const deleteSavedSchedule = (id) => removeSavedSchedules(savedSchedules.value.filter(s => s.id !== id), 'Grade excluída.')
+const clearAllSavedSchedules = () => removeSavedSchedules([], 'Todas as grades salvas foram excluídas.')
 
 const renamingSchedule = ref(null)
 const newScheduleName = ref('')

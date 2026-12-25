@@ -48,6 +48,16 @@ export function getProgressAt(semesters, semIndex, courseCode) {
   return progress
 }
 
+// Eletivas que o aluno escolheu do semestre semIndex em diante, para fixedElectives do
+// predictionService: recalcular não pode apagar uma escolha.
+export function getChosenElectives(semesters, semIndex, courseCode) {
+  const completed = new Set(dataService.getCompletedCourses())
+  return semesters.slice(semIndex).flatMap((codes, semester) => codes
+    .map(code => resolveSubject(code, courseCode))
+    .filter(s => s.isElective && !s.isPlaceholder && !completed.has(s.code))
+    .map(s => ({ ...s, semester })))
+}
+
 // Eletivas que cabem no semestre semIndex: fora do plano, ainda não concluídas, com os requisitos
 // cumpridos antes dele e que contam como crédito eletivo.
 export function getElectiveCandidates(semesters, semIndex, courseCode) {

@@ -11,7 +11,7 @@ global.localStorage = {
 const { dataService } = await import('./dataService.js')
 const { curriculumService } = await import('./curriculumService.js')
 const { predictionService } = await import('./predictionService.js')
-const { completeElectives, getElectiveCandidates, getProgressAt, getSemesterCards, placeholderCredits, resolveSubject } = await import('./planService.js')
+const { completeElectives, getChosenElectives, getElectiveCandidates, getProgressAt, getSemesterCards, placeholderCredits, resolveSubject } = await import('./planService.js')
 const { pendingRequirements } = await import('../utils/requirements.js')
 
 const codes = list => list.map(c => c.code)
@@ -45,6 +45,19 @@ describe.each(['CIC', 'ECP'])('completeElectives (%s, real data)', (course) => {
       expect(pendingRequirements(elective, getProgressAt(semesters, semIndex, course))).toEqual([])
       expect(dataService.countsAsElective(code, course)).toBe(true)
     }))
+  })
+
+  it('survives a recalculation, without changing the elective credits of the plan', () => {
+    const { semesters } = completeElectives(generate(), course)
+    const chosen = getChosenElectives(semesters, 0, course)
+    const required = curriculumService.getGraduationRequirements(course).elective
+    const again = predictionService.generateGraduationPlan({
+      subjects: curriculumService.getCurriculumSubjects(course),
+      electiveCreditsRemaining: required,
+      fixedElectives: chosen
+    }).semesters
+    chosen.forEach(({ code, semester }) => expect(codes(again[semester].subjects)).toContain(code))
+    expect(again.flatMap(sem => sem.subjects).filter(s => s.isElective).reduce((sum, s) => sum + s.credits, 0)).toBe(required)
   })
 
   it('respects the restricted electives preference', () => {

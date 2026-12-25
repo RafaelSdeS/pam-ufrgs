@@ -25,12 +25,15 @@ const rawSubjects = ref([])
 const completedSubjectIds = ref([])
 const loading = ref(false)
 const searchQuery = ref('')
+const searchText = computed(() => (searchQuery.value || '').trim()) // o "x" do campo deixa null
 const selectedSubjectId = ref(null)
 
 // Edit Mode States
 const isEditMode = ref(false)
 const tempCompletedSubjectIds = ref([])
 const pdfInputRef = ref(null)
+const importResult = ref(null) // { added, alreadyMarked, unrecognized, previous }
+const importExtraCredits = ref(0)
 const uploadingPdf = ref(false)
 const showPdfModal = ref(false)
 
@@ -144,16 +147,17 @@ const handlePdfUpload = async (event) => {
       showSnackbar('O arquivo HTML indica que sua sessão expirou no Portal antes do salvamento ("Sua sessão expirou"). Faça login e salve a página novamente.', 'warning')
       return
     }
-    if (result.totalFound === 0) {
+    if (result.totalFound === 0 && !result.unrecognized.length) {
       showSnackbar('Nenhuma disciplina aprovada foi encontrada no arquivo. Verifique se carregou o Histórico do Curso correto.', 'warning')
       return
     }
 
-    const newCodes = result.courses.map(c => c.code)
-    completedSubjectIds.value = dataService.saveCompletedCourses(newCodes)
-
-    updateGridStatuses(completedSubjectIds.value)
-    showSnackbar(`Histórico processado com sucesso! Foram identificadas ${result.totalFound} disciplinas aprovadas no seu arquivo.`)
+    // Soma ao que já estava marcado: o que foi marcado à mão não pode sumir.
+    const previous = dataService.getCompletedCourses()
+    const added = result.courses.filter(c => !previous.includes(c.code))
+    setCompletedCourses([...previous, ...added.map(c => c.code)])
+    importExtraCredits.value = dataService.getExtraElectiveCredits()
+    importResult.value = { added, alreadyMarked: result.courses.length - added.length, unrecognized: result.unrecognized, previous }
   } catch (error) {
     console.error('Erro ao processar o arquivo:', error)
     showSnackbar('Erro ao processar o arquivo. Verifique se é um PDF ou HTML válido.', 'error')
@@ -161,6 +165,23 @@ const handlePdfUpload = async (event) => {
     uploadingPdf.value = false
     loading.value = false
   }
+}
+
+const setCompletedCourses = (codes) => {
+  dataService.saveCompletedCourses(codes)
+  completedSubjectIds.value = dataService.getCompletedCourses()
+  updateGridStatuses(completedSubjectIds.value)
+}
+
+const undoImport = () => {
+  setCompletedCourses(importResult.value.previous)
+  importResult.value = null
+}
+
+const confirmImport = () => {
+  if (importResult.value.unrecognized.length) dataService.saveExtraElectiveCredits(importExtraCredits.value)
+  setCompletedCourses(completedSubjectIds.value)
+  importResult.value = null
 }
 
 const completedElectiveCredits = (completedList) => dataService.getCompletedCreditsByType(null, completedList).elective
@@ -273,6 +294,11 @@ const subjectsBySemester = computed(() => {
   return map
 })
 
+// No modo lista, a busca vale para todos os semestres, não só para a aba aberta.
+const listedSubjects = computed(() => searchText.value
+  ? subjectsWithCoords.value.filter(s => matchCourse(s, searchText.value))
+  : subjectsBySemester.value[Number(selectedSemesterTab.value)] || [])
+
 const getSubjectStatus = (item) => {
   if (tempCompletedSubjectIds.value.includes(item.code)) return 'completed'
   return item.status || 'blocked'
@@ -373,7 +399,7 @@ const activeConnectionPaths = computed(() => {
 })
 
 const updateHighlights = () => {
-  const search = searchQuery.value.trim()
+  const search = searchText.value
   const selectedId = selectedSubjectId.value
 
   const newActive = new Set()
@@ -687,6 +713,18 @@ const miniViewportRect = computed(() => {
       <v-divider class="my-2"></v-divider>
       <v-row align="center" no-gutters>
         <v-col cols="12" class="d-flex justify-end align-center ga-2 flex-wrap">
+          <v-text-field
+            v-model="searchQuery"
+            placeholder="Buscar disciplina pelo nome ou código..."
+            aria-label="Buscar disciplina"
+            prepend-inner-icon="mdi-magnify"
+            variant="outlined"
+            density="compact"
+            clearable
+            hide-details
+            style="min-width: 220px; max-width: 420px"
+            class="mr-auto"
+          ></v-text-field>
           <v-btn-group variant="outlined" density="compact" color="primary" class="rounded-lg mr-2">
             <v-btn
               :variant="canvasViewMode === 'canvas' ? 'flat' : 'outlined'"
@@ -759,7 +797,7 @@ const miniViewportRect = computed(() => {
             Navegue pelos semestres abaixo. Clique em uma disciplina para ver seus pré-requisitos e detalhes. Clique em <strong>Editar</strong> no topo para marcar disciplinas como concluídas.
           </v-alert>
 
-          <v-tabs v-model="selectedSemesterTab" color="primary" density="compact" show-arrows class="mb-4 border-b">
+          <v-tabs v-if="!searchText" v-model="selectedSemesterTab" color="primary" density="compact" show-arrows class="mb-4 border-b">
             <v-tab v-for="s in maxSemester" :key="String(s)" :value="String(s)" class="font-weight-bold text-none">
               {{ s }}º Semestre
               <v-chip size="x-small" color="primary" class="ml-1 font-weight-bold">
@@ -768,9 +806,9 @@ const miniViewportRect = computed(() => {
             </v-tab>
           </v-tabs>
 
-          <div v-if="subjectsBySemester[Number(selectedSemesterTab)] && subjectsBySemester[Number(selectedSemesterTab)].length > 0" class="d-flex flex-column ga-3">
+          <div v-if="listedSubjects.length > 0" class="d-flex flex-column ga-3">
             <v-card
-              v-for="item in subjectsBySemester[Number(selectedSemesterTab)]"
+              v-for="item in listedSubjects"
               :key="item.id || item.code"
               variant="outlined"
               class="pa-4 rounded-xl d-flex flex-column ga-2 transition-swing cursor-pointer"
@@ -810,6 +848,7 @@ const miniViewportRect = computed(() => {
               </div>
 
               <div class="font-weight-bold text-h6">{{ item.name }}</div>
+              <div v-if="searchText" class="text-caption text-medium-emphasis">{{ item.semester }}º semestre</div>
 
               <div v-if="dataService.getCourseObservation(item.code || item.id)" class="text-caption text-warning d-flex align-start ga-1 mt-1 font-weight-medium" style="white-space: pre-line;">
                 <v-icon size="16" color="warning" class="mr-1 mt-1">mdi-information-outline</v-icon>
@@ -851,7 +890,9 @@ const miniViewportRect = computed(() => {
           </div>
           <div v-else class="text-center pa-8 border rounded-xl bg-surface-light text-medium-emphasis">
             <v-icon icon="mdi-school-outline" size="40" class="mb-2"></v-icon>
-            <div class="font-weight-bold text-body-1">Nenhuma disciplina cadastrada para o {{ selectedSemesterTab }}º semestre.</div>
+            <div class="font-weight-bold text-body-1">
+              {{ searchText ? `Nenhuma disciplina encontrada para "${searchText}".` : `Nenhuma disciplina cadastrada para o ${selectedSemesterTab}º semestre.` }}
+            </div>
           </div>
         </v-card>
 
@@ -940,7 +981,7 @@ const miniViewportRect = computed(() => {
                   fill="none"
                   stroke="#9E9E9E"
                   stroke-width="1.5"
-                  :opacity="selectedSubjectId || searchQuery.trim() ? 0.12 : 0.45"
+                  :opacity="selectedSubjectId || searchText ? 0.12 : 0.45"
                   marker-end="url(#arrow-default)"
                   class="base-path"
                 />
@@ -1157,6 +1198,44 @@ const miniViewportRect = computed(() => {
         </v-card>
       </v-col>
     </v-row>
+    <!-- Resultado da importação do histórico -->
+    <v-dialog :model-value="Boolean(importResult)" max-width="560" persistent scrollable>
+      <v-card v-if="importResult" class="rounded-xl">
+        <v-card-title class="text-h6 font-weight-bold pa-5 pb-2">Histórico importado</v-card-title>
+        <v-card-text class="px-5">
+          <p class="text-body-2 mb-3">
+            <strong>{{ importResult.added.length }}</strong> disciplina(s) nova(s) marcada(s) como concluída(s).
+            {{ importResult.alreadyMarked }} já estava(m) marcada(s). Nada do que você tinha marcado foi apagado.
+          </p>
+          <ul v-if="importResult.added.length" class="text-body-2 pl-5 mb-4">
+            <li v-for="course in importResult.added" :key="course.code">{{ course.code }} - {{ course.name }}</li>
+          </ul>
+          <v-alert v-if="importResult.unrecognized.length" type="warning" variant="tonal" class="rounded-lg">
+            <div class="font-weight-bold mb-1">{{ importResult.unrecognized.length }} aprovada(s) que o app não conhece</div>
+            <div class="text-body-2 mb-3">{{ importResult.unrecognized.join(', ') }}</div>
+            <div class="text-body-2 mb-3">
+              Se alguma conta como eletiva, informe o total de créditos delas. Códigos antigos de obrigatórias não entram aqui: marque a disciplina atual na matriz.
+            </div>
+            <v-text-field
+              v-model.number="importExtraCredits"
+              type="number"
+              min="0"
+              label="Créditos eletivos dessas disciplinas"
+              variant="outlined"
+              density="compact"
+              hide-details
+              style="max-width: 300px"
+            ></v-text-field>
+          </v-alert>
+        </v-card-text>
+        <v-card-actions class="pa-5 pt-2">
+          <v-btn variant="text" prepend-icon="mdi-undo" @click="undoImport">Desfazer importação</v-btn>
+          <v-spacer></v-spacer>
+          <v-btn color="primary" variant="flat" class="font-weight-bold rounded-lg" @click="confirmImport">Concluir</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
     <!-- Modal de Instruções para Importação do PDF / HTML -->
     <v-dialog v-model="showPdfModal" max-width="620">
       <v-card class="rounded-xl pa-6" elevation="10">

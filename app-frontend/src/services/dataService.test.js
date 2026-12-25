@@ -146,6 +146,22 @@ describe('completed courses', () => {
   })
 })
 
+describe('elective credits outside the catalog', () => {
+  beforeEach(() => store.clear())
+
+  it('adds them to the elective credits, but never to the mandatory ones', () => {
+    dataService.saveCompletedCourses(['MAT02219'])
+    dataService.saveExtraElectiveCredits(6)
+    expect(dataService.getCompletedCreditsByType('CIC')).toEqual({ mandatory: 4, elective: 6 })
+    expect(dataService.getProgress('CIC').electiveCredits).toBe(6)
+  })
+
+  it.each(['', null, -3, 'abc'])('treats %s as zero', (value) => {
+    dataService.saveExtraElectiveCredits(value)
+    expect(dataService.getExtraElectiveCredits()).toBe(0)
+  })
+})
+
 describe('desired courses', () => {
   beforeEach(() => store.clear())
 

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { dataService } from '../services/dataService'
 import { curriculumService } from '../services/curriculumService'
 import { matchCourse } from '../utils/searchUtils'
@@ -52,6 +52,15 @@ const filteredCatalog = computed(() => catalog.value.filter(c => {
   if (searchQuery.value.trim() && !matchCourse(c, searchQuery.value)) return false
   return true
 }))
+
+const extraCredits = ref(dataService.getExtraElectiveCredits())
+watch(isOpen, () => { extraCredits.value = dataService.getExtraElectiveCredits() })
+
+function saveExtraCredits() {
+  dataService.saveExtraElectiveCredits(extraCredits.value)
+  extraCredits.value = dataService.getExtraElectiveCredits()
+  emit('updated')
+}
 
 function isCompleted(code) {
   return completedSet.value.has(code.toUpperCase())
@@ -111,6 +120,23 @@ function assignSemester(course, semIndex) {
             <v-chip value="6" color="primary" variant="tonal">6 Créditos</v-chip>
             <v-chip value="8" color="primary" variant="tonal">8 Créditos</v-chip>
           </v-chip-group>
+        </div>
+
+        <div class="d-flex align-center flex-wrap ga-3 mb-4">
+          <v-text-field
+            v-model.number="extraCredits"
+            type="number"
+            min="0"
+            label="Créditos de outras eletivas"
+            variant="outlined"
+            density="compact"
+            hide-details
+            style="max-width: 220px"
+            @change="saveExtraCredits"
+          ></v-text-field>
+          <span class="text-caption text-medium-emphasis" style="flex: 1 1 260px;">
+            Some aqui os créditos de eletivas que você já concluiu e que não aparecem nesta lista.
+          </span>
         </div>
 
         <v-divider class="mb-4"></v-divider>
