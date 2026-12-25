@@ -118,19 +118,19 @@ const removeElectiveFromSchedule = (gradeObj, item) => {
     <v-card class="mb-6 rounded-xl border-thin shadow-premium bg-surface" elevation="1">
       <v-card-text class="pa-6 d-flex justify-space-between align-center flex-wrap ga-4">
         <div>
-          <div class="d-flex align-center ga-3 mb-1">
+          <div class="d-flex align-center flex-wrap ga-3 mb-1">
             <v-icon icon="mdi-bookmark-check" color="primary" size="x-large"></v-icon>
-            <span class="text-h4 font-weight-bold">Grades Salvas</span>
+            <span class="text-headline-large font-weight-bold">Grades Salvas</span>
             <v-chip color="primary" variant="tonal" class="font-weight-bold ml-2">
               {{ savedSchedules.length }} grade(s)
             </v-chip>
           </div>
-          <div class="text-body-1 text-medium-emphasis">
+          <div class="text-body-large text-medium-emphasis">
             Acesse e gerencie suas opções favoritas de grade horária para o semestre.
           </div>
         </div>
 
-        <div class="d-flex ga-3 align-center">
+        <div class="d-flex flex-wrap ga-3 align-center">
           <v-btn
             v-if="savedSchedules.length > 0"
             color="error"
@@ -157,8 +157,8 @@ const removeElectiveFromSchedule = (gradeObj, item) => {
     <!-- Estado Vazio -->
     <v-card v-if="savedSchedules.length === 0" class="rounded-xl pa-10 text-center border-thin bg-surface mb-6">
       <v-icon icon="mdi-bookmark-off-outline" size="64" color="medium-emphasis" class="mb-4"></v-icon>
-      <div class="text-h5 font-weight-bold mb-2">Nenhuma grade salva ainda</div>
-      <div class="text-body-1 text-medium-emphasis mb-6 max-width-600 mx-auto">
+      <div class="text-headline-small font-weight-bold mb-2">Nenhuma grade salva ainda</div>
+      <div class="text-body-large text-medium-emphasis mb-6 max-width-600 mx-auto">
         Você ainda não salvou nenhuma grade de horários no seu navegador. Vá até a tela de geração de grades, escolha sua opção preferida e clique em "Salvar grade".
       </div>
       <v-btn
@@ -207,7 +207,7 @@ const removeElectiveFromSchedule = (gradeObj, item) => {
 
               <!-- Exibição Normal do Nome -->
               <div v-else class="d-flex align-center flex-wrap ga-2">
-                <span class="text-h6 font-weight-bold">{{ grade.name }}</span>
+                <span class="text-title-large font-weight-bold">{{ grade.name }}</span>
                 <v-chip v-if="grade.isMine" size="small" color="primary" variant="flat" prepend-icon="mdi-star" class="font-weight-bold">Minha grade</v-chip>
                 <v-chip v-if="!statusById[grade.id].isCurrent" size="small" variant="tonal" prepend-icon="mdi-archive-outline">
                   {{ grade.semester ? `Semestre ${grade.semester} encerrado` : 'De outro semestre' }}
@@ -215,7 +215,7 @@ const removeElectiveFromSchedule = (gradeObj, item) => {
                 <v-btn icon="mdi-pencil-outline" size="x-small" variant="text" title="Renomear grade" @click="startRenaming(grade)"></v-btn>
               </div>
 
-              <div class="text-caption text-medium-emphasis d-flex align-center ga-3 mt-1">
+              <div class="text-body-small text-medium-emphasis d-flex align-center flex-wrap ga-3 mt-1">
                 <span>Salva em: {{ new Date(grade.createdAt).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) }}</span>
                 <span>•</span>
                 <span class="font-weight-bold text-primary">{{ countCourses(grade.items) }} disciplina(s)</span>

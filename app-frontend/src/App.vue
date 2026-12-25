@@ -177,7 +177,7 @@ const importBrowserData = async (event) => {
         @click="drawer = !drawer"
       ></v-app-bar-nav-icon>
 
-      <v-toolbar-title class="font-weight-bold d-flex align-center ga-2 mr-2 mr-md-4" :class="mobile ? 'text-subtitle-1' : 'text-h6'" style="flex: 0 1 auto;">
+      <v-toolbar-title class="font-weight-bold d-flex align-center ga-2 mr-2 mr-md-4" :class="mobile ? 'text-title-medium' : 'text-title-large'" style="flex: 0 1 auto;">
         <span>PAM - UFRGS</span>
       </v-toolbar-title>
 
@@ -266,7 +266,7 @@ const importBrowserData = async (event) => {
           @click:close="showMobileWarning = false"
         >
           <div class="font-weight-bold mb-1">Aviso: Site Desktop-First</div>
-          <div class="text-caption">
+          <div class="text-body-small">
             Este site foi projetado idealmente para uso em computadores (desktop-first). O acesso via celular conta com adaptações e otimizações, mas para a melhor experiência visual ao explorar fluxogramas e grades completas, recomenda-se o acesso por um computador.
           </div>
         </v-alert>
@@ -319,11 +319,11 @@ const importBrowserData = async (event) => {
     <!-- Modal de Seleção de Curso -->
     <v-dialog v-model="showCourseModal" persistent max-width="480">
       <v-card class="rounded-xl p-4">
-        <v-card-title class="text-h6 font-weight-bold d-flex align-center ga-2 pt-4 px-6">
+        <v-card-title class="text-title-large font-weight-bold d-flex align-center ga-2 pt-4 px-6">
           <v-icon color="primary">mdi-school</v-icon>
           Selecione o seu Curso
         </v-card-title>
-        <v-card-subtitle class="px-6 pt-1 text-body-2">
+        <v-card-subtitle class="px-6 pt-1 text-body-medium">
           As disciplinas e turmas oferecidas serão filtradas para o curso escolhido.
         </v-card-subtitle>
         <v-card-text class="px-6 py-4">
@@ -338,7 +338,7 @@ const importBrowserData = async (event) => {
             >
               <v-card-text class="d-flex align-center py-3">
                 <v-radio :value="curso.code" color="primary" class="mr-2"></v-radio>
-                <div class="font-weight-bold text-body-1">{{ curso.name }}</div>
+                <div class="font-weight-bold text-body-large">{{ curso.name }}</div>
               </v-card-text>
             </v-card>
           </v-radio-group>

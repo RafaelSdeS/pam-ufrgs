@@ -55,7 +55,7 @@ function save() {
       <v-card-text class="pa-4 pa-md-6">
         <div class="d-flex align-center ga-3 mb-2">
           <v-icon icon="mdi-share-variant-outline" color="primary" size="x-large"></v-icon>
-          <h1 class="text-h4 font-weight-bold">Grade compartilhada</h1>
+          <h1 class="text-headline-large font-weight-bold">Grade compartilhada</h1>
         </div>
 
         <template v-if="shared?.items.length">

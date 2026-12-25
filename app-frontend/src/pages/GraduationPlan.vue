@@ -387,9 +387,9 @@ function openSchedulePreview(sem) {
       <v-card-text class="pa-6">
         <div class="d-flex align-center ga-3 mb-1">
           <v-icon icon="mdi-calendar-check-outline" color="primary" size="x-large"></v-icon>
-          <span class="text-h4 font-weight-bold">Previsão de Formatura</span>
+          <span class="text-headline-large font-weight-bold">Previsão de Formatura</span>
         </div>
-        <div class="text-body-1 text-medium-emphasis mb-4">
+        <div class="text-body-large text-medium-emphasis mb-4">
           Planejamento semestre a semestre das disciplinas pendentes, respeitando pré-requisitos e limite de créditos.
         </div>
         <v-chip v-if="graduationSemester" color="success" variant="tonal" size="large" prepend-icon="mdi-school-outline" class="font-weight-bold mb-4">
@@ -398,7 +398,7 @@ function openSchedulePreview(sem) {
 
         <v-divider class="mb-4"></v-divider>
 
-        <div class="text-caption text-medium-emphasis font-weight-bold text-uppercase mb-1">
+        <div class="text-body-small text-medium-emphasis font-weight-bold text-uppercase mb-1">
           Opções da previsão
         </div>
         <div class="d-flex align-center flex-wrap ga-4 mb-4">
@@ -459,7 +459,7 @@ function openSchedulePreview(sem) {
           ></v-select>
         </div>
 
-        <div class="text-caption text-medium-emphasis font-weight-bold text-uppercase mb-1">
+        <div class="text-body-small text-medium-emphasis font-weight-bold text-uppercase mb-1">
           Ações
         </div>
         <div class="d-flex align-center flex-wrap ga-4">
@@ -533,8 +533,8 @@ function openSchedulePreview(sem) {
 
     <v-card v-if="semesterCards.length === 0" class="rounded-xl pa-10 text-center border-thin bg-surface mb-6">
       <v-icon icon="mdi-party-popper" size="64" color="success" class="mb-4"></v-icon>
-      <div class="text-h5 font-weight-bold mb-2">Grade completa!</div>
-      <div class="text-body-1 text-medium-emphasis">
+      <div class="text-headline-small font-weight-bold mb-2">Grade completa!</div>
+      <div class="text-body-large text-medium-emphasis">
         Nenhuma disciplina obrigatória ou eletiva pendente — parabéns, sua grade está completa!
       </div>
     </v-card>
@@ -546,7 +546,7 @@ function openSchedulePreview(sem) {
             {{ sem.index + 1 }}
           </v-avatar>
           <div class="d-flex flex-column align-start">
-            <span class="text-subtitle-1 font-weight-bold">{{ semesterLabel(planStart, sem.index) }}</span>
+            <span class="text-title-medium font-weight-bold">{{ semesterLabel(planStart, sem.index) }}</span>
             <div class="d-flex flex-wrap ga-1 mt-1">
               <v-chip
                 size="x-small"
@@ -604,7 +604,7 @@ function openSchedulePreview(sem) {
               :title="subj.isPlaceholder ? '' : 'Ver plano de ensino'"
               @click="openSyllabus(subj)"
             >
-              <div class="text-body-2 font-weight-bold d-flex align-center ga-1">
+              <div class="text-body-medium font-weight-bold d-flex align-center ga-1">
                 <span v-if="subj.isPlaceholder" class="text-medium-emphasis font-italic">Eletiva</span>
                 <span v-else>{{ subj.code }}</span>
                 <v-icon
@@ -615,7 +615,7 @@ function openSchedulePreview(sem) {
                   title="Pré-requisito não atendido neste semestre - mova a disciplina ou seus pré-requisitos, ou recalcule."
                 ></v-icon>
               </div>
-              <div class="text-caption text-medium-emphasis mb-1">{{ subj.name }}</div>
+              <div class="text-body-small text-medium-emphasis mb-1">{{ subj.name }}</div>
               <div class="d-flex align-center flex-wrap ga-1 mb-1">
                 <v-chip size="x-small" color="secondary" variant="tonal" class="font-weight-bold">{{ subj.credits }}cr</v-chip>
                 <v-chip
@@ -702,7 +702,7 @@ function openSchedulePreview(sem) {
           >
             {{ scheduleCheckLabel(sem.index) }}
           </v-btn>
-          <div v-if="scheduleChecks[sem.index]?.detail" class="text-caption text-medium-emphasis px-1">
+          <div v-if="scheduleChecks[sem.index]?.detail" class="text-body-small text-medium-emphasis px-1">
             {{ scheduleChecks[sem.index].detail }}
           </div>
         </v-card-actions>
@@ -711,7 +711,7 @@ function openSchedulePreview(sem) {
 
     <v-card v-if="failureOptions.length" class="rounded-xl border-thin bg-surface mt-4 pa-4" elevation="1">
       <div class="d-flex align-center flex-wrap ga-4">
-        <span class="text-subtitle-1 font-weight-bold d-flex align-center ga-2">
+        <span class="text-title-medium font-weight-bold d-flex align-center ga-2">
           <v-icon icon="mdi-help-rhombus-outline" color="primary"></v-icon>
           E se eu reprovar em…
         </span>
@@ -736,7 +736,7 @@ function openSchedulePreview(sem) {
         <div v-if="failure.postponed.length" class="mt-1">
           Ficam para depois: {{ failure.postponed.map(s => s.name).join(', ') }}.
         </div>
-        <div class="text-caption mt-2">
+        <div class="text-body-small mt-2">
           Estimativa: refaz os semestres seguintes sem considerar conflitos de horário nem disciplinas oferecidas só em parte do ano.
         </div>
       </v-alert>
@@ -747,7 +747,7 @@ function openSchedulePreview(sem) {
     <v-dialog v-model="limitDialogOpen" max-width="420">
       <v-card class="rounded-xl">
         <v-card-title class="d-flex align-center justify-space-between pa-4">
-          <span class="text-h6 font-weight-bold">Ajustar limite de {{ semesterLabel(planStart, limitDialogSemIndex ?? 0) }}</span>
+          <span class="text-title-large font-weight-bold">Ajustar limite de {{ semesterLabel(planStart, limitDialogSemIndex ?? 0) }}</span>
           <v-btn icon="mdi-close" aria-label="Fechar" variant="text" @click="limitDialogOpen = false"></v-btn>
         </v-card-title>
         <v-card-text class="pa-4 pt-0">
@@ -762,7 +762,7 @@ function openSchedulePreview(sem) {
             autofocus
             @keyup.enter="applyLimitDialog"
           ></v-text-field>
-          <div class="text-caption text-medium-emphasis mt-2">
+          <div class="text-body-small text-medium-emphasis mt-2">
             Os semestres anteriores permanecem como estão; a partir deste semestre, a previsão é recalculada com o novo limite.
           </div>
         </v-card-text>
@@ -776,9 +776,9 @@ function openSchedulePreview(sem) {
 
     <SyllabusDialog v-model="syllabusOpen" :subject="syllabusSubject" />
 
-    <div v-if="semesterCards.length" class="mt-4 text-body-1">
+    <div v-if="semesterCards.length" class="mt-4 text-body-large">
       <strong>Resumo:</strong> {{ semesterCards.length }} semestre(s) restante(s), {{ planCredits.mandatory }} crédito(s) obrigatório(s) + {{ planCredits.elective }} crédito(s) eletivo(s) no total.
-      <div class="text-caption text-medium-emphasis mt-1">
+      <div class="text-body-small text-medium-emphasis mt-1">
         Além disso, o currículo exige {{ graduationRequirements.complementary }} créditos de atividades complementares, que não ocupam horário de aula e por isso não aparecem nos semestres acima.
       </div>
     </div>

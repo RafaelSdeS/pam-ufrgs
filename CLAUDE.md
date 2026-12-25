@@ -73,6 +73,7 @@ Stack: Vue 3 (`<script setup>`), Vuetify 4, Vite, no router (`currentPage` in `A
 
 ## Working conventions
 
+- Text sizes use Vuetify 4's class names (`text-headline-large` for page titles, `text-title-large`, `text-body-medium`, `text-body-small`…). The Vuetify 3 ones (`text-h6`, `text-caption`…) no longer exist and silently do nothing.
 - User-facing strings, comments in the Python scripts, and commit-worthy prose in this repo are in Portuguese (pt-BR); keep new user-facing text consistent with that.
 - Course codes `CIC`/`cic` (Ciência da Computação, aka `CC`/`cc`) and `ECP`/`ecp` (Engenharia de Computação, aka `EC`/`ec`) are used interchangeably across the codebase in both upper and lower case depending on context (JSON keys are lowercase, UI/logic constants are uppercase) — `curriculumService.normalizeCurriculumCode` is the canonical way to compare across these variants.
 - When modifying `academic_data.json` by hand instead of through the importer, keep the `courses`/`turmas` per-curriculum split intact — the app and the importer rely on it.

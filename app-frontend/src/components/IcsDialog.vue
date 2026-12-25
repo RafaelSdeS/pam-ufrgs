@@ -50,11 +50,11 @@ function exportIcs() {
   <v-dialog v-model="isOpen" max-width="420">
     <v-card class="rounded-xl">
       <v-card-title class="d-flex align-center justify-space-between pa-4">
-        <span class="text-h6 font-weight-bold">Exportar .ics</span>
+        <span class="text-title-large font-weight-bold">Exportar .ics</span>
         <v-btn icon="mdi-close" aria-label="Fechar" variant="text" @click="isOpen = false"></v-btn>
       </v-card-title>
       <v-card-text class="pa-4 pt-0">
-        <div class="text-caption text-medium-emphasis mb-3">
+        <div class="text-body-small text-medium-emphasis mb-3">
           Informe o período do semestre para as aulas se repetirem toda semana. Feriados não são descontados.
         </div>
         <v-text-field

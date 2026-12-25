@@ -87,19 +87,19 @@ function autoCompleteElectives(plan) {
     <v-card class="mb-6 rounded-xl border-thin shadow-premium bg-surface" elevation="1">
       <v-card-text class="pa-6 d-flex justify-space-between align-center flex-wrap ga-4">
         <div>
-          <div class="d-flex align-center ga-3 mb-1">
+          <div class="d-flex align-center flex-wrap ga-3 mb-1">
             <v-icon icon="mdi-bookmark-multiple-outline" color="primary" size="x-large"></v-icon>
-            <span class="text-h4 font-weight-bold">Previsões Salvas</span>
+            <span class="text-headline-large font-weight-bold">Previsões Salvas</span>
             <v-chip color="primary" variant="tonal" class="font-weight-bold ml-2">
               {{ savedPlans.length }} previsão(ões)
             </v-chip>
           </div>
-          <div class="text-body-1 text-medium-emphasis">
+          <div class="text-body-large text-medium-emphasis">
             Acesse e gerencie suas versões salvas de previsão de formatura.
           </div>
         </div>
 
-        <div class="d-flex ga-3 align-center">
+        <div class="d-flex flex-wrap ga-3 align-center">
           <v-btn
             v-if="savedPlans.length > 0"
             color="error"
@@ -125,8 +125,8 @@ function autoCompleteElectives(plan) {
 
     <v-card v-if="savedPlans.length === 0" class="rounded-xl pa-10 text-center border-thin bg-surface mb-6">
       <v-icon icon="mdi-bookmark-off-outline" size="64" color="medium-emphasis" class="mb-4"></v-icon>
-      <div class="text-h5 font-weight-bold mb-2">Nenhuma previsão salva ainda</div>
-      <div class="text-body-1 text-medium-emphasis mb-6 max-width-600 mx-auto">
+      <div class="text-headline-small font-weight-bold mb-2">Nenhuma previsão salva ainda</div>
+      <div class="text-body-large text-medium-emphasis mb-6 max-width-600 mx-auto">
         Você ainda não salvou nenhuma previsão de formatura no seu navegador. Vá até a tela de Previsão de Formatura e clique em "Salvar Previsão".
       </div>
       <v-btn
@@ -171,11 +171,11 @@ function autoCompleteElectives(plan) {
               </div>
 
               <div v-else class="d-flex align-center ga-2">
-                <span class="text-h6 font-weight-bold">{{ plan.name }}</span>
+                <span class="text-title-large font-weight-bold">{{ plan.name }}</span>
                 <v-btn icon="mdi-pencil-outline" size="x-small" variant="text" title="Renomear previsão" @click="startRenaming(plan)"></v-btn>
               </div>
 
-              <div class="text-caption text-medium-emphasis d-flex align-center ga-3 mt-1">
+              <div class="text-body-small text-medium-emphasis d-flex align-center flex-wrap ga-3 mt-1">
                 <span>Salva em: {{ new Date(plan.createdAt).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) }}</span>
                 <span>•</span>
                 <span class="font-weight-bold text-primary">{{ curriculumService.getCourseName(plan.courseCode) }}</span>
@@ -258,7 +258,7 @@ function autoCompleteElectives(plan) {
                     {{ sem.index + 1 }}
                   </v-avatar>
                   <div class="d-flex flex-column">
-                    <span class="text-subtitle-2 font-weight-bold">{{ semesterLabel(plan.startSemester, sem.index) }}</span>
+                    <span class="text-title-small font-weight-bold">{{ semesterLabel(plan.startSemester, sem.index) }}</span>
                     <div class="d-flex flex-wrap ga-1 mt-1">
                       <v-chip size="x-small" variant="tonal" color="primary" class="font-weight-bold">{{ sem.totalCredits }} créditos</v-chip>
                       <v-chip
@@ -284,11 +284,11 @@ function autoCompleteElectives(plan) {
                 </v-card-title>
                 <v-card-text class="pa-2">
                   <div v-for="(subj, sIdx) in sem.subjects" :key="sIdx" class="subject-item rounded-lg pa-2 mb-1">
-                    <div class="text-body-2 font-weight-bold">
+                    <div class="text-body-medium font-weight-bold">
                       <span v-if="subj.isPlaceholder" class="text-medium-emphasis font-italic">Eletiva</span>
                       <span v-else>{{ subj.code }}</span>
                     </div>
-                    <div class="text-caption text-medium-emphasis mb-1">{{ subj.name }}</div>
+                    <div class="text-body-small text-medium-emphasis mb-1">{{ subj.name }}</div>
                     <div class="d-flex align-center flex-wrap ga-1">
                       <v-chip size="x-small" color="secondary" variant="tonal" class="font-weight-bold">{{ subj.credits }}cr</v-chip>
                       <v-chip

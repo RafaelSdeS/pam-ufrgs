@@ -23,7 +23,7 @@ const filtered = computed(() => props.candidates.filter(c =>
   <v-dialog v-model="isOpen" max-width="700" scrollable>
     <v-card class="rounded-xl">
       <v-card-title class="d-flex align-center justify-space-between pa-4">
-        <span class="text-h6 font-weight-bold">Escolher Eletiva</span>
+        <span class="text-title-large font-weight-bold">Escolher Eletiva</span>
         <v-btn icon="mdi-close" aria-label="Fechar" variant="text" @click="isOpen = false"></v-btn>
       </v-card-title>
       <v-card-text class="pa-4 pt-0">

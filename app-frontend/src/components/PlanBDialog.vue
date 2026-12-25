@@ -61,11 +61,11 @@ function replace(items) {
   <v-dialog v-model="isOpen" max-width="760" scrollable>
     <v-card class="rounded-xl">
       <v-card-title class="d-flex align-center justify-space-between pa-4">
-        <span class="text-h6 font-weight-bold">Plano B</span>
+        <span class="text-title-large font-weight-bold">Plano B</span>
         <v-btn icon="mdi-close" aria-label="Fechar" variant="text" @click="isOpen = false"></v-btn>
       </v-card-title>
       <v-card-text class="pa-4 pt-0">
-        <div class="text-caption text-medium-emphasis mb-3">
+        <div class="text-body-small text-medium-emphasis mb-3">
           Se uma turma lotar, veja o que cabe no lugar sem conflito de horário nem com seus bloqueios.
         </div>
         <v-expansion-panels variant="accordion">
@@ -78,7 +78,7 @@ function replace(items) {
             </v-expansion-panel-title>
             <v-expansion-panel-text>
               <div v-for="swap in row.swaps" :key="swap.section.section_code" class="d-flex align-center justify-space-between flex-wrap ga-3 py-2 border-b">
-                <div class="text-body-2" style="flex: 1 1 260px;">
+                <div class="text-body-medium" style="flex: 1 1 260px;">
                   <div>
                     <strong>Turma {{ swap.section.section_code }}</strong> · {{ swap.section.professor_name || 'Professor a definir' }}
                     <span v-if="swap.capacity !== null" class="text-medium-emphasis">· {{ swap.capacity }} vagas</span>
@@ -91,7 +91,7 @@ function replace(items) {
                 </v-btn>
               </div>
 
-              <div v-if="row.rearranged" class="text-body-2">
+              <div v-if="row.rearranged" class="text-body-medium">
                 <p class="mb-2">Nenhuma outra turma cabe direto. Mudando também outras turmas, dá para manter todas as disciplinas:</p>
                 <ul class="pl-5 mb-3">
                   <li v-for="change in row.rearranged.changes" :key="change">{{ change }}</li>
@@ -100,7 +100,7 @@ function replace(items) {
                   Usar esta grade
                 </v-btn>
               </div>
-              <p v-else-if="!row.swaps.length" class="text-body-2 mb-0">
+              <p v-else-if="!row.swaps.length" class="text-body-medium mb-0">
                 Não há outra combinação com todas as disciplinas. Se esta turma lotar, será preciso trocar de disciplina: garanta esta vaga primeiro.
               </p>
             </v-expansion-panel-text>

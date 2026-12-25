@@ -36,13 +36,13 @@ const setCount = (code, duration, count) =>
   <v-card variant="outlined" class="rounded-xl border-thin pa-4 mb-5">
     <div class="d-flex align-center ga-2 mb-1">
       <v-icon icon="mdi-account-clock-outline" color="primary"></v-icon>
-      <span class="text-subtitle-1 font-weight-bold">Faltas</span>
+      <span class="text-title-medium font-weight-bold">Faltas</span>
     </div>
-    <div class="text-caption text-medium-emphasis mb-3">
+    <div class="text-body-small text-medium-emphasis mb-3">
       Conta 25% da carga horária (créditos × 15 horas-aula). É uma estimativa: confirme com o professor como ele registra a presença.
     </div>
     <div v-for="course in courses" :key="course.code" class="d-flex align-center flex-wrap ga-3 py-2 border-t">
-      <div class="text-body-2 font-weight-medium" style="flex: 1 1 220px;">{{ course.name }}</div>
+      <div class="text-body-medium font-weight-medium" style="flex: 1 1 220px;">{{ course.name }}</div>
       <div v-for="{ duration, count } in course.durations" :key="duration" class="d-flex align-center ga-1">
         <v-btn
           icon="mdi-minus"
@@ -52,7 +52,7 @@ const setCount = (code, duration, count) =>
           :disabled="count === 0"
           @click="setCount(course.code, duration, count - 1)"
         ></v-btn>
-        <span class="text-body-2 text-center" style="min-width: 84px;">{{ count }} falta(s){{ course.durations.length > 1 ? ` de ${formatDuration(duration)}` : '' }}</span>
+        <span class="text-body-medium text-center" style="min-width: 84px;">{{ count }} falta(s){{ course.durations.length > 1 ? ` de ${formatDuration(duration)}` : '' }}</span>
         <v-btn
           icon="mdi-plus"
           size="x-small"

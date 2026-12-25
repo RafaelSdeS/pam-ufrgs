@@ -1,7 +1,7 @@
 <template>
   <v-container>
     <v-card class="mx-auto rounded-xl border-thin shadow-premium" elevation="1">
-      <v-card-title class="text-h4 font-weight-bold pa-6 d-flex align-center ga-3">
+      <v-card-title class="text-headline-large font-weight-bold pa-6 d-flex align-center ga-3">
         <v-icon icon="mdi-format-list-checks" color="primary" size="x-large"></v-icon>
         Escolha suas disciplinas
       </v-card-title>
@@ -82,12 +82,12 @@
               <v-expansion-panel-title class="py-3">
                 <div class="d-flex align-center ga-2">
                   <v-icon color="primary" icon="mdi-book-open-page-variant"></v-icon>
-                  <span class="text-subtitle-1 font-weight-bold">Disciplinas Obrigatórias da Matriz Curricular</span>
+                  <span class="text-title-medium font-weight-bold">Disciplinas Obrigatórias da Matriz Curricular</span>
                   <v-chip size="small" color="primary" variant="tonal">{{ filteredCurriculumCourses.length }}</v-chip>
                 </div>
               </v-expansion-panel-title>
               <v-expansion-panel-text class="pt-2 pb-4">
-                <div class="text-caption text-medium-emphasis mb-4">
+                <div class="text-body-small text-medium-emphasis mb-4">
                   Clique para selecionar ou remover disciplinas obrigatórias do seu curso. As disciplinas estão organizadas e agrupadas por semestre da matriz curricular:
                 </div>
 
@@ -100,7 +100,7 @@
                     <!-- Headerzinho do Semestre -->
                     <div class="d-flex align-center ga-2 mb-3">
                       <v-icon icon="mdi-bookmark-outline" size="small" color="primary"></v-icon>
-                      <span class="font-weight-bold text-subtitle-2 text-primary text-no-wrap flex-shrink-0" style="white-space: nowrap !important;">{{ group.title }}</span>
+                      <span class="font-weight-bold text-title-small text-primary text-no-wrap flex-shrink-0" style="white-space: nowrap !important;">{{ group.title }}</span>
                       <v-divider class="ml-2 flex-grow-1 border-thin"></v-divider>
                     </div>
 
@@ -125,18 +125,18 @@
                         >
                           mdi-information-outline
                           <v-tooltip activator="parent" location="top" max-width="450">
-                            <div class="text-caption font-weight-regular" style="white-space: pre-line;">{{ dataService.getCourseObservation(course.code || course.id) }}</div>
+                            <div class="text-body-small font-weight-regular" style="white-space: pre-line;">{{ dataService.getCourseObservation(course.code || course.id) }}</div>
                           </v-tooltip>
                         </v-icon>
                         <v-tooltip v-if="dataService.getCourseObservation(course.code || course.id)" activator="parent" location="top" max-width="450">
-                          <div class="text-caption font-weight-regular" style="white-space: pre-line;">{{ dataService.getCourseObservation(course.code || course.id) }}</div>
+                          <div class="text-body-small font-weight-regular" style="white-space: pre-line;">{{ dataService.getCourseObservation(course.code || course.id) }}</div>
                         </v-tooltip>
                       </v-chip>
                     </div>
                   </div>
                 </div>
 
-                <span v-if="filteredCurriculumCourses.length === 0" class="text-caption text-medium-emphasis">
+                <span v-if="filteredCurriculumCourses.length === 0" class="text-body-small text-medium-emphasis">
                   Nenhuma disciplina obrigatória encontrada para este filtro.
                 </span>
               </v-expansion-panel-text>
@@ -147,12 +147,12 @@
               <v-expansion-panel-title class="py-3">
                 <div class="d-flex align-center ga-2">
                   <v-icon color="warning" icon="mdi-star-outline"></v-icon>
-                  <span class="text-subtitle-1 font-weight-bold">Disciplinas Eletivas e Complementares Oferecidas</span>
+                  <span class="text-title-medium font-weight-bold">Disciplinas Eletivas e Complementares Oferecidas</span>
                   <v-chip size="small" color="warning" variant="tonal">{{ filteredElectiveCourses.length }}</v-chip>
                 </div>
               </v-expansion-panel-title>
               <v-expansion-panel-text class="pt-2 pb-4">
-                <div class="text-caption text-medium-emphasis mb-3">
+                <div class="text-body-small text-medium-emphasis mb-3">
                   Disciplinas extras ou eletivas oferecidas no semestre {{ selectedSemester }} que estão fora da matriz obrigatória:
                 </div>
                 <div class="d-flex flex-wrap ga-2">
@@ -175,11 +175,11 @@
                     >
                       mdi-information-outline
                       <v-tooltip activator="parent" location="top" max-width="450">
-                        <div class="text-caption font-weight-regular" style="white-space: pre-line;">{{ dataService.getCourseObservation(course.code || course.id) }}</div>
+                        <div class="text-body-small font-weight-regular" style="white-space: pre-line;">{{ dataService.getCourseObservation(course.code || course.id) }}</div>
                       </v-tooltip>
                     </v-icon>
                     <v-tooltip v-if="dataService.getCourseObservation(course.code || course.id)" activator="parent" location="top" max-width="450">
-                      <div class="text-caption font-weight-regular" style="white-space: pre-line;">{{ dataService.getCourseObservation(course.code || course.id) }}</div>
+                      <div class="text-body-small font-weight-regular" style="white-space: pre-line;">{{ dataService.getCourseObservation(course.code || course.id) }}</div>
                     </v-tooltip>
                   </v-chip>
                 </div>
@@ -193,7 +193,7 @@
         <div v-if="interestList.length > 0" class="mt-4">
           <v-card variant="tonal" color="success" class="pa-4 rounded-xl d-flex align-center justify-space-between flex-wrap ga-3">
             <div class="d-flex align-center ga-2 flex-wrap">
-              <span class="font-weight-bold text-subtitle-2 d-flex align-center">
+              <span class="font-weight-bold text-title-small d-flex align-center">
                 <v-icon icon="mdi-check-circle" class="mr-1"></v-icon>
                 {{ interestList.length }} disciplina(s) selecionada(s) ({{ dataService.getScheduleTotalCredits(interestList.map(item => item.course?.code)) }} créditos):
               </span>
@@ -218,11 +218,11 @@
                 >
                   mdi-information-outline
                   <v-tooltip activator="parent" location="top" max-width="450">
-                    <div class="text-caption font-weight-regular" style="white-space: pre-line;">{{ dataService.getCourseObservation(item.course?.code || item.course?.id) }}</div>
+                    <div class="text-body-small font-weight-regular" style="white-space: pre-line;">{{ dataService.getCourseObservation(item.course?.code || item.course?.id) }}</div>
                   </v-tooltip>
                 </v-icon>
                 <v-tooltip activator="parent" location="top" max-width="450">
-                  <div class="text-caption font-weight-regular" style="white-space: pre-line;">
+                  <div class="text-body-small font-weight-regular" style="white-space: pre-line;">
                     Clique para escolher professores preferidos ou marcar como opcional
                     <template v-if="dataService.getCourseObservation(item.course?.code || item.course?.id)">
                       <br><br><strong>Observações:</strong><br>{{ dataService.getCourseObservation(item.course?.code || item.course?.id) }}
@@ -231,7 +231,7 @@
                 </v-tooltip>
               </v-chip>
             </div>
-            <div class="text-caption text-medium-emphasis">
+            <div class="text-body-small text-medium-emphasis">
               Clique em uma disciplina para escolher professores ou marcá-la como opcional (entra na grade só se couber).
             </div>
           </v-card>
@@ -241,7 +241,7 @@
           v-else
           type="info"
           variant="tonal"
-          class="mt-4 rounded-xl text-body-2"
+          class="mt-4 rounded-xl text-body-medium"
         >
           Sua lista está vazia. Adicione disciplinas ou clique nas opções acima para montar sua grade.
         </v-alert>
@@ -250,11 +250,11 @@
 
     <v-card class="mt-6 pa-4 rounded-xl border-thin d-flex align-center flex-wrap ga-3" elevation="0">
       <div style="flex: 1 1 280px;">
-        <div class="text-subtitle-1 font-weight-bold d-flex align-center ga-2">
+        <div class="text-title-medium font-weight-bold d-flex align-center ga-2">
           <v-icon icon="mdi-theme-light-dark" color="primary"></v-icon>
           Turno preferido
         </div>
-        <div class="text-caption text-medium-emphasis">
+        <div class="text-body-small text-medium-emphasis">
           As grades com mais aulas nesses turnos aparecem primeiro. Nenhuma turma é descartada.
         </div>
       </div>
@@ -271,7 +271,7 @@
           <div class="d-flex align-center justify-space-between w-100 pr-3 flex-wrap ga-2">
             <div class="d-flex align-center ga-2">
               <v-icon icon="mdi-calendar-remove" color="error" size="large"></v-icon>
-              <span class="text-h6 font-weight-bold">Bloqueios de Horário (Calendário Semanal)</span>
+              <span class="text-title-large font-weight-bold">Bloqueios de Horário (Calendário Semanal)</span>
             </div>
             <v-chip v-if="timeRestrictionsOnly.length > 0" size="small" color="error" variant="tonal" class="font-weight-bold">
               {{ timeRestrictionsOnly.length }} bloqueio(s) ativo(s)
@@ -280,13 +280,13 @@
         </v-expansion-panel-title>
 
         <v-expansion-panel-text class="px-3 pb-6 pt-2">
-          <div class="text-body-2 text-medium-emphasis mb-4">
+          <div class="text-body-medium text-medium-emphasis mb-4">
             Clique diretamente nas faixas de horário da grade abaixo para indicar quando você <strong>NÃO pode ter aulas</strong> (ex: trabalho, estágio ou outros compromissos). O gerador de grades evitará selecionar turmas que colidam com estes horários.
           </div>
 
           <!-- Seletor e Grade Semanal para Mobile -->
           <div v-if="mobile" class="mb-6">
-            <div class="text-caption font-weight-bold text-primary mb-2">Selecione o dia para alternar os bloqueios:</div>
+            <div class="text-body-small font-weight-bold text-primary mb-2">Selecione o dia para alternar os bloqueios:</div>
             <v-chip-group v-model="mobileBlockDay" color="error" mandatory class="mb-4">
               <v-chip v-for="day in weeklyCalendarDays" :key="day" :value="day" variant="outlined" filter class="font-weight-bold">
                 {{ day.split('-')[0] }}
@@ -304,8 +304,8 @@
                 @click="toggleSlotBlock(mobileBlockDay, slot)"
               >
                 <div>
-                  <div class="font-weight-bold text-body-2">{{ slot.start.slice(0,5) }} - {{ slot.end.slice(0,5) }}</div>
-                  <div class="text-caption text-medium-emphasis">{{ slot.label.split('(')[1]?.replace(')', '') || slot.label }}</div>
+                  <div class="font-weight-bold text-body-medium">{{ slot.start.slice(0,5) }} - {{ slot.end.slice(0,5) }}</div>
+                  <div class="text-body-small text-medium-emphasis">{{ slot.label.split('(')[1]?.replace(')', '') || slot.label }}</div>
                 </div>
                 <v-chip size="small" :color="isSlotBlocked(mobileBlockDay, slot) ? 'error' : 'success'" variant="flat" class="font-weight-bold">
                   <v-icon :icon="isSlotBlocked(mobileBlockDay, slot) ? 'mdi-cancel' : 'mdi-check'" start></v-icon>
@@ -333,7 +333,7 @@
               </thead>
               <tbody>
                 <tr v-for="slot in weeklyTimeSlots" :key="slot.start">
-                  <td class="font-weight-bold text-caption bg-surface-light border-right">{{ slot.start.slice(0,5) }} - {{ slot.end.slice(0,5) }}</td>
+                  <td class="font-weight-bold text-body-small bg-surface-light border-right">{{ slot.start.slice(0,5) }} - {{ slot.end.slice(0,5) }}</td>
                   <td
                     v-for="day in weeklyCalendarDays"
                     :key="day + slot.start"
@@ -355,7 +355,7 @@
 
           <!-- Ações rápidas da grade -->
           <div class="d-flex justify-space-between align-center flex-wrap ga-2 mb-6">
-            <div class="text-caption text-medium-emphasis">
+            <div class="text-body-small text-medium-emphasis">
               Dica: Você também pode adicionar faixas de horário exatas ou regras personalizadas abaixo.
             </div>
             <v-btn
@@ -374,7 +374,7 @@
           <!-- Bloqueios Personalizados e Específicos -->
           <v-expansion-panels variant="accordion" class="border rounded-xl">
             <v-expansion-panel>
-              <v-expansion-panel-title class="font-weight-bold text-body-2">
+              <v-expansion-panel-title class="font-weight-bold text-body-medium">
                 <v-icon icon="mdi-clock-plus-outline" class="mr-2" color="primary"></v-icon>
                 Adicionar Bloqueio Personalizado (Horários fracionados ou específicos)
               </v-expansion-panel-title>
@@ -430,7 +430,7 @@
           <!-- Lista e Gestão de todos os bloqueios ativos -->
           <div v-if="timeRestrictionsOnly.length > 0" class="mt-4">
             <div class="d-flex align-center justify-space-between mb-3 flex-wrap ga-2">
-              <span class="font-weight-bold text-subtitle-2 d-flex align-center">
+              <span class="font-weight-bold text-title-small d-flex align-center">
                 <v-icon icon="mdi-shield-lock-outline" class="mr-2" color="error"></v-icon>
                 {{ timeRestrictionsOnly.length }} bloqueio(s) de horário ativo(s):
               </span>
@@ -467,11 +467,11 @@
     <!-- Botão Principal de Gerar Grades abaixo de ambos -->
     <v-card class="mt-6 pa-6 rounded-xl border-thin shadow-premium bg-surface d-flex justify-space-between align-center flex-wrap ga-4">
       <div>
-        <div class="text-h6 font-weight-bold d-flex align-center ga-2">
+        <div class="text-title-large font-weight-bold d-flex align-center ga-2">
           <v-icon icon="mdi-auto-fix" color="primary"></v-icon>
           Pronto para montar sua grade de horários?
         </div>
-        <div class="text-body-2 text-medium-emphasis mt-1">
+        <div class="text-body-medium text-medium-emphasis mt-1">
           O sistema analisará todas as {{ interestList.length }} disciplina(s) selecionada(s) (total de {{ dataService.getScheduleTotalCredits(interestList.map(item => item.course?.code)) }} créditos) e os bloqueios de horário informados para sugerir as melhores combinações sem conflito.
         </div>
       </div>
@@ -493,7 +493,7 @@
     <!-- Preference editing dialog -->
     <v-dialog v-model="editDialog.show" max-width="600px" persistent>
       <v-card class="rounded-xl pa-4">
-        <v-card-title class="text-h6 font-weight-bold d-flex justify-space-between align-center border-bottom pb-2">
+        <v-card-title class="text-title-large font-weight-bold d-flex justify-space-between align-center border-bottom pb-2">
           <span>Editar Preferências - {{ editDialog.course?.name }}</span>
           <v-btn icon="mdi-close" aria-label="Fechar" variant="text" @click="closeEditDialog"></v-btn>
         </v-card-title>
@@ -505,7 +505,7 @@
             variant="tonal"
             density="compact"
             icon="mdi-information-outline"
-            class="mb-4 text-caption font-weight-medium"
+            class="mb-4 text-body-small font-weight-medium"
             style="white-space: pre-line;"
           >
             <strong>Observações da Disciplina:</strong><br>
@@ -523,7 +523,7 @@
           ></v-switch>
 
           <!-- Manage Professors -->
-          <h4 class="text-subtitle-1 font-weight-bold mb-2">Professores Preferidos</h4>
+          <h4 class="text-title-medium font-weight-bold mb-2">Professores Preferidos</h4>
           
           <!-- List of existing professor preferences -->
           <v-table class="border rounded-lg mb-4" density="comfortable" v-if="editDialogProfessors.length > 0">
@@ -559,7 +559,7 @@
 
           <!-- Form to add new professor preference -->
           <v-card variant="outlined" class="pa-3 rounded-lg border-thin">
-            <h5 class="text-subtitle-2 font-weight-bold mb-2">Adicionar Preferência de Professor</h5>
+            <h5 class="text-title-small font-weight-bold mb-2">Adicionar Preferência de Professor</h5>
             <v-row no-gutters class="ga-2">
               <v-col cols="12" sm="7" class="pr-sm-2 mb-2 mb-sm-0">
                 <v-combobox

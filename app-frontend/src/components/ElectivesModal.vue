@@ -92,8 +92,8 @@ function assignSemester(course, semIndex) {
         <div class="d-flex align-center ga-3">
           <v-icon icon="mdi-star-check-outline" color="primary" size="large"></v-icon>
           <div>
-            <div class="text-h6 font-weight-bold">Minhas Eletivas</div>
-            <div class="text-caption text-medium-emphasis">
+            <div class="text-title-large font-weight-bold">Minhas Eletivas</div>
+            <div class="text-body-small text-medium-emphasis">
               Marque eletivas já concluídas e escolha em qual semestre pretende cursar as demais
             </div>
           </div>
@@ -135,7 +135,7 @@ function assignSemester(course, semIndex) {
             style="max-width: 220px"
             @change="saveExtraCredits"
           ></v-text-field>
-          <span class="text-caption text-medium-emphasis" style="flex: 1 1 260px;">
+          <span class="text-body-small text-medium-emphasis" style="flex: 1 1 260px;">
             Some aqui os créditos de eletivas que você já concluiu e que não aparecem nesta lista.
           </span>
         </div>
@@ -162,7 +162,7 @@ function assignSemester(course, semIndex) {
               ></v-checkbox>
 
               <div class="flex-grow-1" style="min-width: 220px;">
-                <div class="font-weight-bold text-body-2">{{ c.code }} - {{ c.name }}</div>
+                <div class="font-weight-bold text-body-medium">{{ c.code }} - {{ c.name }}</div>
                 <div class="d-flex align-center ga-1 mt-1">
                   <v-chip size="x-small" color="secondary" variant="tonal" class="font-weight-bold">{{ c.credits }}cr</v-chip>
                   <v-chip size="x-small" :color="getDifficultyColor(getCourseDifficulty(c.code))" variant="tonal" class="font-weight-bold">
