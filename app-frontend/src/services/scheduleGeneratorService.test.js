@@ -9,19 +9,6 @@ function section(course_code, section_code, schedules, extra = {}) {
   return { course_code, section_code, schedules, professor_name: '', ministrantes: [], ...extra }
 }
 
-describe('normalizeDay', () => {
-  it('expands abbreviated portuguese weekday names', () => {
-    expect(sgs.normalizeDay('Seg')).toBe('Segunda-feira')
-    expect(sgs.normalizeDay('Ter')).toBe('Terça-feira')
-    expect(sgs.normalizeDay('Sab')).toBe('Sábado')
-  })
-
-  it('passes through unrecognized values', () => {
-    expect(sgs.normalizeDay('')).toBe('')
-    expect(sgs.normalizeDay('Feriado')).toBe('Feriado')
-  })
-})
-
 describe('schedulesConflict', () => {
   it('detects overlap on the same day', () => {
     const a = sched('Segunda-feira', '10:00', '12:00')

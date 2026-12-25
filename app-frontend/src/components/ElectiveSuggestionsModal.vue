@@ -5,24 +5,22 @@ import { curriculumService } from '../services/curriculumService'
 import { scheduleGeneratorService } from '../services/scheduleGeneratorService'
 import { matchCourse } from '../utils/searchUtils'
 
+defineProps({ savedGrade: Boolean })
 const emit = defineEmits(['add-section'])
 
 const isOpen = ref(false)
 const targetGradeObj = ref(null)
-const isSavedGrade = ref(false)
 const compatibleCoursesList = ref([])
 const searchQuery = ref('')
 const selectedCreditsFilter = ref('all')
 
-const open = (gradeObj, turmasList = null, restrictionsList = null, options = {}) => {
+const open = (gradeObj) => {
   targetGradeObj.value = gradeObj
-  isSavedGrade.value = Boolean(options.isSaved)
   searchQuery.value = ''
   selectedCreditsFilter.value = 'all'
 
-  const turmas = turmasList || dataService.getTurmas()
-  const restrictions = restrictionsList || dataService.getRestrictions()
-  const hardBlocks = (restrictions || []).filter(r => r.restriction_type === 'hard_block' || !r.restriction_type)
+  const turmas = dataService.getTurmas()
+  const hardBlocks = dataService.getRestrictions().filter(r => r.restriction_type === 'hard_block' || !r.restriction_type)
 
   // 1. Get current mandatory course codes to exclude them
   const currSubjects = curriculumService.getCurriculumSubjects(curriculumService.selectedCourseRef.value)
@@ -89,21 +87,7 @@ const open = (gradeObj, turmasList = null, restrictionsList = null, options = {}
     }
 
     // Check conflict with existing items in the schedule
-    let hasConflict = false
-    for (const existingItem of existingItems) {
-      // Reconstruct a section-like structure for existingItem to test conflict
-      const dummyExisting = {
-        schedules: existingItem.all_schedules || [{
-          day_of_week: existingItem.day_of_week,
-          start_time: existingItem.start_time,
-          end_time: existingItem.end_time
-        }]
-      }
-      if (scheduleGeneratorService.sectionsConflict(t, dummyExisting)) {
-        hasConflict = true
-        break
-      }
-    }
+    const hasConflict = scheduleGeneratorService.sectionsConflict(t, { schedules: existingItems })
 
     if (!hasConflict) {
       if (!courseSectionsMap[code]) {
@@ -310,7 +294,7 @@ defineExpose({
                     :disabled="Boolean(course.ineligibleReason)"
                     @click="handleAddSection(course, section)"
                   >
-                    {{ isSavedGrade ? 'Adicionar à Grade Salva' : 'Adicionar Eletiva' }}
+                    {{ savedGrade ? 'Adicionar à Grade Salva' : 'Adicionar Eletiva' }}
                   </v-btn>
                 </div>
               </div>

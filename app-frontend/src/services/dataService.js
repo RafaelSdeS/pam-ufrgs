@@ -1,12 +1,6 @@
 import academicData from '../data/academic_data.json'
 import { curriculumService } from './curriculumService'
 
-export function escapeHtml(str) {
-  return String(str ?? '').replace(/[&<>"']/g, c => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  }[c]))
-}
-
 // Disciplinas equivalentes (mesma matéria, ofertada em modalidades diferentes) - concluir uma
 // dispensa a outra. Único caso hoje: Probabilidade e Estatística presencial (MAT02219, matriz
 // obrigatória) e EAD (MAT02050, aparece no catálogo como eletiva).
@@ -287,6 +281,11 @@ export const dataService = {
       return turma.observacao.trim()
     }
     return null
+  },
+
+  // Observação da turma da aula; na falta dela, a da disciplina.
+  getItemObservation(item) {
+    return this.getSectionObservation(item.course_code, item.section_code) || this.getCourseObservation(item.course_code)
   },
 
   getSectionCapacity(section, selectedCourseCode = null) {

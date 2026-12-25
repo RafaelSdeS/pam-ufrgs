@@ -1,11 +1,12 @@
 <script setup>
-import { ref, computed, onMounted, watch, reactive } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useTheme, useDisplay } from 'vuetify'
 import { dataService } from '../services/dataService'
 import { pdfParserService } from '../services/pdfParserService'
 import { curriculumService } from '../services/curriculumService'
 
 import { calculateSubjectStatuses } from '../composables/useCurriculumStatus'
+import { showSnackbar } from '../composables/useSnackbar'
 import { matchCourse } from '../utils/searchUtils'
 import { getCourseCampus } from '../data/courseCampus'
 
@@ -32,13 +33,6 @@ const tempCompletedSubjectIds = ref([])
 const pdfInputRef = ref(null)
 const uploadingPdf = ref(false)
 const showPdfModal = ref(false)
-
-const snackbar = reactive({
-  show: false,
-  text: '',
-  color: 'success',
-  timeout: 5000
-})
 
 const theme = useTheme()
 
@@ -122,9 +116,7 @@ const saveCompletions = async () => {
     isEditMode.value = false
   } catch (error) {
     console.error('Erro ao salvar conclusões:', error)
-    snackbar.text = 'Erro ao salvar as disciplinas concluídas.'
-    snackbar.color = 'error'
-    snackbar.show = true
+    showSnackbar('Erro ao salvar as disciplinas concluídas.', 'error')
   } finally {
     loading.value = false
   }
@@ -145,21 +137,15 @@ const handlePdfUpload = async (event) => {
   try {
     const result = await pdfParserService.parseTranscript(file)
     if (result.error === 'empty_pdf') {
-      snackbar.text = 'O arquivo PDF não possui texto selecionável (é uma imagem ou escaneado). Por favor, salve o Histórico como HTML (Ctrl+S) ou gere um PDF com texto.'
-      snackbar.color = 'warning'
-      snackbar.show = true
+      showSnackbar('O arquivo PDF não possui texto selecionável (é uma imagem ou escaneado). Por favor, salve o Histórico como HTML (Ctrl+S) ou gere um PDF com texto.', 'warning')
       return
     }
     if (result.error === 'session_expired') {
-      snackbar.text = 'O arquivo HTML indica que sua sessão expirou no Portal antes do salvamento ("Sua sessão expirou"). Faça login e salve a página novamente.'
-      snackbar.color = 'warning'
-      snackbar.show = true
+      showSnackbar('O arquivo HTML indica que sua sessão expirou no Portal antes do salvamento ("Sua sessão expirou"). Faça login e salve a página novamente.', 'warning')
       return
     }
     if (result.totalFound === 0) {
-      snackbar.text = 'Nenhuma disciplina aprovada foi encontrada no arquivo. Verifique se carregou o Histórico do Curso correto.'
-      snackbar.color = 'warning'
-      snackbar.show = true
+      showSnackbar('Nenhuma disciplina aprovada foi encontrada no arquivo. Verifique se carregou o Histórico do Curso correto.', 'warning')
       return
     }
 
@@ -167,14 +153,10 @@ const handlePdfUpload = async (event) => {
     completedSubjectIds.value = dataService.saveCompletedCourses(newCodes)
 
     updateGridStatuses(completedSubjectIds.value)
-    snackbar.text = `Histórico processado com sucesso! Foram identificadas ${result.totalFound} disciplinas aprovadas no seu arquivo.`
-    snackbar.color = 'success'
-    snackbar.show = true
+    showSnackbar(`Histórico processado com sucesso! Foram identificadas ${result.totalFound} disciplinas aprovadas no seu arquivo.`)
   } catch (error) {
     console.error('Erro ao processar o arquivo:', error)
-    snackbar.text = 'Erro ao processar o arquivo. Verifique se é um PDF ou HTML válido.'
-    snackbar.color = 'error'
-    snackbar.show = true
+    showSnackbar('Erro ao processar o arquivo. Verifique se é um PDF ou HTML válido.', 'error')
   } finally {
     uploadingPdf.value = false
     loading.value = false
@@ -1225,25 +1207,6 @@ const miniViewportRect = computed(() => {
         </v-btn>
       </v-card>
     </v-dialog>
-
-    <!-- Snackbar de Notificação nativo da UI -->
-    <v-snackbar
-      v-model="snackbar.show"
-      :color="snackbar.color"
-      :timeout="snackbar.timeout"
-      location="bottom right"
-      variant="flat"
-      elevation="8"
-      class="rounded-xl"
-    >
-      <div class="d-flex align-center font-weight-medium text-body-2">
-        <v-icon :icon="snackbar.color === 'success' ? 'mdi-check-circle' : 'mdi-alert-circle'" class="mr-2" size="large"></v-icon>
-        {{ snackbar.text }}
-      </div>
-      <template v-slot:actions>
-        <v-btn variant="text" size="small" class="font-weight-bold" @click="snackbar.show = false">Fechar</v-btn>
-      </template>
-    </v-snackbar>
   </v-container>
 </template>
 
@@ -1486,31 +1449,6 @@ const miniViewportRect = computed(() => {
 
 
 <style>
-/* Global Tooltip Styles (to work with Teleport/v-overlay) */
-.tooltip-theme-dark {
-  backdrop-filter: blur(8px) !important;
-  background-color: rgba(30, 30, 30, 0.98) !important;
-  color: #ffffff !important;
-  border: 1px solid rgba(255, 255, 255, 0.15) !important;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4) !important;
-}
-
-.tooltip-theme-dark *:not(.text-success):not(.text-warning):not(.text-error):not(.text-info):not(.text-grey) {
-  color: #ffffff !important;
-}
-
-.tooltip-theme-light {
-  backdrop-filter: blur(8px) !important;
-  background-color: rgba(255, 255, 255, 0.98) !important;
-  color: #000000 !important;
-  border: 1px solid rgba(0, 0, 0, 0.15) !important;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1) !important;
-}
-
-.tooltip-theme-light *:not(.text-success):not(.text-warning):not(.text-error):not(.text-info):not(.text-grey) {
-  color: #000000 !important;
-}
-
 /* Theme-specific font colors for subjects */
 .v-theme--dark .subject-inner-card .subject-code,
 .v-theme--dark .subject-inner-card .subject-title,

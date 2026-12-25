@@ -363,9 +363,10 @@
                   <v-row density="compact">
                     <v-col cols="12" sm="4">
                       <v-select
-                        v-model="customForm.day"
+                        v-model="customRestrictionForm.days"
                         :items="weeklyCalendarDays"
-                        label="Dia da Semana"
+                        label="Dias da Semana"
+                        multiple
                         variant="outlined"
                         density="compact"
                         hide-details="auto"
@@ -373,9 +374,9 @@
                     </v-col>
                     <v-col cols="6" sm="4">
                       <v-text-field
-                        v-model="customForm.start"
-                        label="Início (HH:mm)"
-                        placeholder="08:30"
+                        v-model="customRestrictionForm.startTime"
+                        label="Início"
+                        type="time"
                         variant="outlined"
                         density="compact"
                         hide-details="auto"
@@ -383,9 +384,9 @@
                     </v-col>
                     <v-col cols="6" sm="4">
                       <v-text-field
-                        v-model="customForm.end"
-                        label="Fim (HH:mm)"
-                        placeholder="10:10"
+                        v-model="customRestrictionForm.endTime"
+                        label="Fim"
+                        type="time"
                         variant="outlined"
                         density="compact"
                         hide-details="auto"
@@ -566,24 +567,6 @@
         </v-card-actions>
       </v-card>
     </v-dialog>
-
-    <v-snackbar
-      v-model="snackbar.show"
-      :color="snackbar.color"
-      :timeout="snackbar.timeout"
-      location="bottom right"
-      variant="flat"
-      elevation="8"
-      class="rounded-xl"
-    >
-      <div class="d-flex align-center font-weight-medium text-body-2">
-        <v-icon :icon="snackbar.color === 'success' ? 'mdi-check-circle' : snackbar.color === 'warning' ? 'mdi-alert' : 'mdi-alert-circle'" class="mr-2" size="large"></v-icon>
-        {{ snackbar.text }}
-      </div>
-      <template v-slot:actions>
-        <v-btn variant="text" size="small" class="font-weight-bold" @click="snackbar.show = false">Fechar</v-btn>
-      </template>
-    </v-snackbar>
   </v-container>
 </template>
 
@@ -592,6 +575,7 @@ import { onMounted, reactive, ref, computed, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 import { dataService } from '../services/dataService'
 import { curriculumService } from '../services/curriculumService'
+import { showSnackbar } from '../composables/useSnackbar'
 import { matchCourse, fuzzyMatchName, normalizeText } from '../utils/searchUtils'
 
 const emit = defineEmits(['go-generate-schedule'])
@@ -604,18 +588,6 @@ const eligibleCoursesList = ref([])
 const courseSelectionTab = ref('eligible')
 const expandedPanels = ref(['0'])
 const sectionsList = ref([])
-
-const snackbar = reactive({
-  show: false,
-  text: '',
-  color: 'success',
-  timeout: 4000
-})
-const showSnackbar = (text, color = 'success') => {
-  snackbar.text = text
-  snackbar.color = color
-  snackbar.show = true
-}
 
 const semestersList = ref([])
 const selectedSemester = ref('')
@@ -782,7 +754,8 @@ watch(() => curriculumService.selectedCourseRef.value, () => {
 })
 
 const isCustomFormValid = computed(() => {
-  return customRestrictionForm.days.length > 0 && customRestrictionForm.startTime && customRestrictionForm.endTime
+  const { days, startTime, endTime } = customRestrictionForm
+  return days.length > 0 && startTime !== '' && startTime < endTime
 })
 
 const isSlotBlocked = (day, slot) => {

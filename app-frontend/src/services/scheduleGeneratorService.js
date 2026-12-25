@@ -1,32 +1,29 @@
 import { fuzzyMatchName, normalizeText } from '../utils/searchUtils'
 import { getCampusFromRoom } from '../data/courseCampus'
+import { normalizeDay, timeToMinutes } from '../utils/schedule'
+
+// Horários da turma já convertidos, para a busca não refazer a conta a cada combinação.
+function precomputeSlots(turma) {
+  turma._precomputed_slots ??= (turma.schedules || []).map(s => ({
+    dayNorm: normalizeDay(s.day_of_week),
+    start: timeToMinutes(s.start_time),
+    end: timeToMinutes(s.end_time),
+    campus: getCampusFromRoom(s.room)
+  }))
+}
+
+function fastSectionsConflict(secA, secB) {
+  return secA._precomputed_slots.some(a => secB._precomputed_slots.some(b =>
+    a.dayNorm === b.dayNorm && a.start < b.end && b.start < a.end))
+}
 
 export const scheduleGeneratorService = {
-  normalizeDay(dayStr) {
-    if (!dayStr) return ''
-    const trimmed = String(dayStr).trim()
-    if (trimmed.startsWith('Seg')) return 'Segunda-feira'
-    if (trimmed.startsWith('Ter')) return 'Terça-feira'
-    if (trimmed.startsWith('Qua')) return 'Quarta-feira'
-    if (trimmed.startsWith('Qui')) return 'Quinta-feira'
-    if (trimmed.startsWith('Sex')) return 'Sexta-feira'
-    if (trimmed.startsWith('Sáb') || trimmed.startsWith('Sab')) return 'Sábado'
-    if (trimmed.startsWith('Dom')) return 'Domingo'
-    return trimmed
-  },
-
-  timeToMinutes(timeStr) {
-    if (!timeStr) return 0
-    const [h, m] = timeStr.split(':').map(Number)
-    return (h || 0) * 60 + (m || 0)
-  },
-
   schedulesConflict(schedA, schedB) {
-    if (this.normalizeDay(schedA.day_of_week) !== this.normalizeDay(schedB.day_of_week)) return false
-    const startA = this.timeToMinutes(schedA.start_time)
-    const endA = this.timeToMinutes(schedA.end_time)
-    const startB = this.timeToMinutes(schedB.start_time)
-    const endB = this.timeToMinutes(schedB.end_time)
+    if (normalizeDay(schedA.day_of_week) !== normalizeDay(schedB.day_of_week)) return false
+    const startA = timeToMinutes(schedA.start_time)
+    const endA = timeToMinutes(schedA.end_time)
+    const startB = timeToMinutes(schedB.start_time)
+    const endB = timeToMinutes(schedB.end_time)
     return startA < endB && startB < endA
   },
 
@@ -41,14 +38,14 @@ export const scheduleGeneratorService = {
 
   sectionViolatesHardBlock(section, hardBlocks) {
     for (const s of section.schedules || []) {
-      const startS = this.timeToMinutes(s.start_time)
-      const endS = this.timeToMinutes(s.end_time)
-      const sDay = this.normalizeDay(s.day_of_week)
+      const startS = timeToMinutes(s.start_time)
+      const endS = timeToMinutes(s.end_time)
+      const sDay = normalizeDay(s.day_of_week)
       for (const hb of hardBlocks) {
-        const hbDay = this.normalizeDay(hb.day_of_week || hb.dia)
+        const hbDay = normalizeDay(hb.day_of_week || hb.dia)
         if (hbDay && sDay && hbDay === sDay) {
-          const startHb = this.timeToMinutes(hb.start_time || hb.horario_inicio)
-          const endHb = this.timeToMinutes(hb.end_time || hb.horario_fim)
+          const startHb = timeToMinutes(hb.start_time || hb.horario_inicio)
+          const endHb = timeToMinutes(hb.end_time || hb.horario_fim)
           if (startS < endHb && startHb < endS) return true
         }
       }
@@ -99,14 +96,7 @@ export const scheduleGeneratorService = {
 
     turmas.forEach(t => {
       if (sectionsByCourse[t.course_code]) {
-        if (!t._precomputed_slots) {
-          t._precomputed_slots = (t.schedules || []).map(s => ({
-            dayNorm: this.normalizeDay(s.day_of_week),
-            start: this.timeToMinutes(s.start_time),
-            end: this.timeToMinutes(s.end_time),
-            campus: getCampusFromRoom(s.room)
-          }))
-        }
+        precomputeSlots(t)
         if (!this.sectionViolatesHardBlock(t, hardBlocks)) {
           sectionsByCourse[t.course_code].push(t)
           professorScores.set(t, this.professorPreferenceScore(t, professorPrefs))
@@ -125,20 +115,6 @@ export const scheduleGeneratorService = {
 
     validCourses.sort((a, b) => (sectionsByCourse[a.code]?.length || 0) - (sectionsByCourse[b.code]?.length || 0))
 
-    const fastSectionsConflict = (secA, secB) => {
-      const slotsA = secA._precomputed_slots || []
-      const slotsB = secB._precomputed_slots || []
-      for (let i = 0; i < slotsA.length; i++) {
-        const sA = slotsA[i]
-        for (let j = 0; j < slotsB.length; j++) {
-          const sB = slotsB[j]
-          if (sA.dayNorm === sB.dayNorm && sA.start < sB.end && sB.start < sA.end) {
-            return true
-          }
-        }
-      }
-      return false
-    }
     const validCombinations = []
     const startTime = performance.now()
     let evalCount = 0
@@ -189,10 +165,10 @@ export const scheduleGeneratorService = {
           daySlots[s.dayNorm].push({ start: s.start, end: s.end, campus: s.campus })
 
           preferredWindows.forEach(pw => {
-            const pwDayNorm = this.normalizeDay(pw.day_of_week || pw.dia)
+            const pwDayNorm = normalizeDay(pw.day_of_week || pw.dia)
             if (pwDayNorm && pwDayNorm === s.dayNorm) {
-              const pwStart = this.timeToMinutes(pw.start_time)
-              const pwEnd = this.timeToMinutes(pw.end_time)
+              const pwStart = timeToMinutes(pw.start_time)
+              const pwEnd = timeToMinutes(pw.end_time)
               if (s.start >= pwStart && s.end <= pwEnd) {
                 score += 2
               }
@@ -247,33 +223,12 @@ export const scheduleGeneratorService = {
         sectionsByCourse[code] = []
         validSectionsByCourse[code] = []
       }
-      if (!t._precomputed_slots) {
-        t._precomputed_slots = (t.schedules || []).map(s => ({
-          dayNorm: this.normalizeDay(s.day_of_week),
-          start: this.timeToMinutes(s.start_time),
-          end: this.timeToMinutes(s.end_time)
-        }))
-      }
+      precomputeSlots(t)
       sectionsByCourse[code].push(t)
       if (!this.sectionViolatesHardBlock(t, hardBlocks)) {
         validSectionsByCourse[code].push(t)
       }
     })
-
-    const fastSectionsConflict = (secA, secB) => {
-      const slotsA = secA._precomputed_slots || []
-      const slotsB = secB._precomputed_slots || []
-      for (let i = 0; i < slotsA.length; i++) {
-        const sA = slotsA[i]
-        for (let j = 0; j < slotsB.length; j++) {
-          const sB = slotsB[j]
-          if (sA.dayNorm === sB.dayNorm && sA.start < sB.end && sB.start < sA.end) {
-            return true
-          }
-        }
-      }
-      return false
-    }
 
     const formatMinutesToTime = (mins) => {
       if (typeof mins !== 'number' || isNaN(mins)) return ''
@@ -318,10 +273,10 @@ export const scheduleGeneratorService = {
           const slots = section._precomputed_slots || []
           slots.forEach(s => {
             hardBlocks.forEach(hb => {
-              const hbDayNorm = this.normalizeDay(hb.day_of_week || hb.dia)
+              const hbDayNorm = normalizeDay(hb.day_of_week || hb.dia)
               if (hbDayNorm && hbDayNorm === s.dayNorm) {
-                const startHb = this.timeToMinutes(hb.start_time || hb.horario_inicio)
-                const endHb = this.timeToMinutes(hb.end_time || hb.horario_fim)
+                const startHb = timeToMinutes(hb.start_time || hb.horario_inicio)
+                const endHb = timeToMinutes(hb.end_time || hb.horario_fim)
                 if (s.start < endHb && startHb < s.end) {
                   uniqueSecSlots.add(`${s.dayNorm} (${formatMinutesToTime(s.start)} às ${formatMinutesToTime(s.end)})`)
                   uniqueBlocks.add(`${hbDayNorm} (${formatMinutesToTime(startHb)} às ${formatMinutesToTime(endHb)})`)

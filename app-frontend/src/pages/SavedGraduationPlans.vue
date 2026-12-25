@@ -1,7 +1,9 @@
 <script setup>
 import { ref, reactive, onMounted, watch } from 'vue'
-import { dataService, escapeHtml } from '../services/dataService'
+import { dataService } from '../services/dataService'
 import { curriculumService } from '../services/curriculumService'
+import { showSnackbar } from '../composables/useSnackbar'
+import { escapeHtml, printHtml } from '../utils/print'
 import { getCourseDifficulty, getDifficultyLabel, getDifficultyColor } from '../data/courseDifficulty'
 
 const emit = defineEmits(['change-page'])
@@ -10,19 +12,6 @@ const ELECTIVE_CODE_RE = /^ELETIVA-(\d+)$/
 
 const savedPlans = ref([])
 const collapsedPlans = reactive({})
-
-const snackbar = reactive({
-  show: false,
-  text: '',
-  color: 'success',
-  timeout: 4000
-})
-
-const showSnackbar = (text, color = 'success') => {
-  snackbar.text = text
-  snackbar.color = color
-  snackbar.show = true
-}
 
 const loadSavedPlans = () => {
   savedPlans.value = dataService.getSavedGraduationPlans()
@@ -275,15 +264,7 @@ function exportToPDF(plan) {
     </html>
   `
 
-  const printWindow = window.open('', '_blank')
-  if (!printWindow) return
-  printWindow.document.write(htmlContent.normalize('NFC'))
-  printWindow.document.close()
-
-  setTimeout(() => {
-    printWindow.focus()
-    printWindow.print()
-  }, 250)
+  printHtml(htmlContent)
 }
 </script>
 
@@ -514,22 +495,6 @@ function exportToPDF(plan) {
         </v-expand-transition>
       </v-card>
     </div>
-
-    <v-snackbar
-      v-model="snackbar.show"
-      :color="snackbar.color"
-      :timeout="snackbar.timeout"
-      location="bottom right"
-      class="rounded-lg"
-    >
-      <div class="d-flex align-center font-weight-medium">
-        <v-icon :icon="snackbar.color === 'success' ? 'mdi-check-circle' : 'mdi-alert'" class="mr-2" size="large"></v-icon>
-        {{ snackbar.text }}
-      </div>
-      <template v-slot:actions>
-        <v-btn variant="text" size="small" class="font-weight-bold" @click="snackbar.show = false">Fechar</v-btn>
-      </template>
-    </v-snackbar>
   </v-container>
 </template>
 

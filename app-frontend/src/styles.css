@@ -90,3 +90,28 @@ h1, h2, h3, h4, .text-h4, .text-h5, .text-h6 {
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(0, 0, 0, 0.28);
 }
+
+/* Tooltips de disciplina (ficam fora da tela que as abre, em v-overlay) */
+.tooltip-theme-dark {
+  backdrop-filter: blur(8px) !important;
+  background-color: rgba(30, 30, 30, 0.98) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4) !important;
+}
+
+.tooltip-theme-dark *:not(.text-success):not(.text-warning):not(.text-error):not(.text-info):not(.text-grey) {
+  color: #ffffff !important;
+}
+
+.tooltip-theme-light {
+  backdrop-filter: blur(8px) !important;
+  background-color: rgba(255, 255, 255, 0.98) !important;
+  color: #000000 !important;
+  border: 1px solid rgba(0, 0, 0, 0.15) !important;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1) !important;
+}
+
+.tooltip-theme-light *:not(.text-success):not(.text-warning):not(.text-error):not(.text-info):not(.text-grey) {
+  color: #000000 !important;
+}

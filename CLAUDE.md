@@ -27,7 +27,7 @@ npm run build      # outputs to app-frontend/dist/
 npm run preview    # serve the production build locally
 ```
 
-Tests (Vitest, `src/**/*.test.js`): `npm test`. There is no lint command. CI (`.github/workflows/ci.yml`) runs the tests and the build on push and pull requests.
+Tests (Vitest, `src/**/*.test.js`): `npm test`. There is no lint command. CI (`.github/workflows/ci.yml`) runs the tests and the build on push and pull requests. `src/pages/pages.test.js` renders every page on the server and compiles every `.vue`, failing on any Vue warning or on a template variable the script doesn't define (the build does not catch either).
 
 Data import (run from repo root, after dropping new Portal do Aluno HTMLs into `turmas_data/<semestre>/`):
 ```bash
@@ -54,7 +54,13 @@ Stack: Vue 3 (`<script setup>`), Vuetify 4, Vite, no router (page switching is d
 - `pdfParserService.js` — parses a student's official UFRGS transcript/history PDF (via `pdfjs-dist`) to auto-detect completed courses.
 - `predictionService.js` — pure function (`generateGraduationPlan`) that projects a semester-by-semester "Previsão de Formatura" plan: greedily schedules subjects whose prerequisites and credit thresholds (`min_credits_required`, `min_elective_credits_required` — see gotcha below) are met, respecting a per-semester credit cap, and fills remaining slots with elective-credit placeholders (`ELETIVA-<credits>`). Subject availability/credit-threshold checks are delegated to `composables/useCurriculumStatus.js` (`calculateSubjectStatuses`), which is also used directly by `CurriculumCanvas.vue`.
 
-**Pages** (`src/pages/`) **and components** (`src/components/`): `Home.vue` (landing), `GenerateSchedules.vue` (course selection + restrictions input), `GeneratedSchedule.vue` (results view, largest file), `SavedSchedules.vue`, `CurriculumCanvas.vue` (visual prerequisite flowchart), `SideBar.vue`, `TurmasModal.vue` (turma data source / custom upload), `ElectiveSuggestionsModal.vue`, `GraduationPlan.vue` (drives `predictionService` to build/edit the "Previsão de Formatura" plan, lets the user swap generated elective placeholders for real electives, and persists the plan via `dataService`). These are large, mostly self-contained single-file components — there's no shared component library beyond Vuetify.
+**Shared schedule code** — a schedule ("grade") is just a list of class items; everything else is derived from it, nothing derived is stored:
+- `utils/schedule.js` — day/time/room/campus rules, `sectionToItems` (turma → items) and `layoutSchedule` (calendar columns and hours; Saturday/Sunday only when there is a class). Sections are identified by `sectionKey` (course + section code), since the data has no ids.
+- `components/ScheduleCalendar.vue` — the only weekly calendar, used by the generated, saved and side-by-side views.
+- `utils/schedulePdf.js` — the schedule PDF; `utils/print.js` has `escapeHtml` and `printHtml`, used by every PDF export.
+- `composables/useSnackbar.js` — call `showSnackbar(text, color)` from anywhere; the single `<v-snackbar>` lives in `App.vue`.
+
+**Pages** (`src/pages/`) **and components** (`src/components/`): `Home.vue` (landing), `GenerateSchedules.vue` (course selection + restrictions input), `GeneratedSchedule.vue` (results view), `SavedSchedules.vue`, `CurriculumCanvas.vue` (visual prerequisite flowchart), `SideBar.vue`, `TurmasModal.vue` (turma data source / custom upload), `ElectiveSuggestionsModal.vue`, `GraduationPlan.vue` (drives `predictionService` to build/edit the "Previsão de Formatura" plan, lets the user swap generated elective placeholders for real electives, and persists the plan via `dataService`). These are large, mostly self-contained single-file components — there's no shared component library beyond Vuetify.
 
 ## Working conventions
 

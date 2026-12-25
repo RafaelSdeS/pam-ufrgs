@@ -127,6 +127,12 @@ export const curriculumService = {
     return list
   },
 
+  // Grades salvas antigas não têm is_elective; nesse caso vale a matriz do curso selecionado.
+  isElectiveItem(item) {
+    if (item.is_elective !== undefined) return Boolean(item.is_elective)
+    return !this.getCurriculumSubjects(this.getSelectedCourse()).some(s => s.code === item.course_code)
+  },
+
   getGraduationRequirements(courseCode) {
     const key = this.normalizeCurriculumCode(courseCode) || 'CIC'
     return graduationRequirements[key] || graduationRequirements.CIC

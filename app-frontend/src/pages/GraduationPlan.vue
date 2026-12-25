@@ -1,7 +1,10 @@
 <script setup>
 import { ref, computed, onMounted, watch, reactive } from 'vue'
-import { dataService, escapeHtml } from '../services/dataService'
+import { dataService } from '../services/dataService'
 import { curriculumService } from '../services/curriculumService'
+import { showSnackbar } from '../composables/useSnackbar'
+import { escapeHtml, printHtml } from '../utils/print'
+import { formatRoom, sortItems } from '../utils/schedule'
 import { predictionService } from '../services/predictionService'
 import { scheduleGeneratorService } from '../services/scheduleGeneratorService'
 import { calculateSubjectStatuses } from '../composables/useCurriculumStatus'
@@ -531,19 +534,6 @@ const violationSet = computed(() => {
   return violations
 })
 
-const snackbar = reactive({
-  show: false,
-  text: '',
-  color: 'success',
-  timeout: 4000
-})
-
-const showSnackbar = (text, color = 'success') => {
-  snackbar.text = text
-  snackbar.color = color
-  snackbar.show = true
-}
-
 function saveCurrentPlan() {
   const saved = dataService.getSavedGraduationPlans()
   const name = `Previsão (${semesterCards.value.length} semestres) - ${new Date().toLocaleDateString('pt-BR')}`
@@ -783,14 +773,7 @@ function exportToPDF() {
     </html>
   `
 
-  const printWindow = window.open('', '_blank')
-  printWindow.document.write(htmlContent.normalize('NFC'))
-  printWindow.document.close()
-
-  setTimeout(() => {
-    printWindow.focus()
-    printWindow.print()
-  }, 250)
+  printHtml(htmlContent)
 }
 
 function moveCourse(fromIndex, subjectIndex, direction) {
@@ -853,18 +836,6 @@ watch(schedulePreviewOpen, (newVal) => {
   if (!newVal) dataService.restoreDesiredCoursesBackup()
 })
 
-const DAY_ORDER = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo']
-
-const formatRoom = (room) => {
-  if (!room) return ''
-  let cleaned = room.normalize('NFC')
-    .replace(/SALA DE AULA/gi, 'Sala')
-    .replace(/\s*(?:-|-)?\s*Campus:\s*[^\s-].*$/i, '')
-    .replace(/\s*(?:-|-)?\s*Campus\s+(?:do\s+Vale|Centro|da\s+Sa[uú]de|Litoral\s+Norte|Olhos\s+d['']?Água|EAD|Outros).*$/i, '')
-    .trim()
-  return cleaned.replace(/^[-\s]+|[-\s]+$/g, '')
-}
-
 const planoTurmas = computed(() => {
   if (!planoSubject.value) return []
   const code = planoSubject.value.code
@@ -873,10 +844,7 @@ const planoTurmas = computed(() => {
     .map(t => ({
       section_code: t.section_code,
       professor_name: (t.professor_name || '').trim() || (Array.isArray(t.ministrantes) ? t.ministrantes.join(', ') : ''),
-      schedules: [...(t.schedules || [])].sort((a, b) => {
-        const dayDiff = DAY_ORDER.indexOf(a.day_of_week) - DAY_ORDER.indexOf(b.day_of_week)
-        return dayDiff !== 0 ? dayDiff : (a.start_time || '').localeCompare(b.start_time || '')
-      }).map(s => ({ ...s, room: formatRoom(s.room) }))
+      schedules: sortItems(t.schedules).map(s => ({ ...s, room: formatRoom(s.room) }))
     }))
     .sort((a, b) => (a.section_code || '').localeCompare(b.section_code || ''))
 })
@@ -1368,22 +1336,6 @@ function openSchedulePreview(sem) {
         <GeneratedSchedule @back="schedulePreviewOpen = false" />
       </div>
     </v-dialog>
-
-    <v-snackbar
-      v-model="snackbar.show"
-      :color="snackbar.color"
-      :timeout="snackbar.timeout"
-      location="bottom right"
-      class="rounded-lg"
-    >
-      <div class="d-flex align-center font-weight-medium">
-        <v-icon :icon="snackbar.color === 'success' ? 'mdi-check-circle' : 'mdi-alert'" class="mr-2" size="large"></v-icon>
-        {{ snackbar.text }}
-      </div>
-      <template v-slot:actions>
-        <v-btn variant="text" size="small" class="font-weight-bold" @click="snackbar.show = false">Fechar</v-btn>
-      </template>
-    </v-snackbar>
   </v-container>
 </template>
 
@@ -1391,10 +1343,6 @@ function openSchedulePreview(sem) {
 .schedule-preview-scroll {
   max-height: 90vh;
   overflow-y: auto;
-  /* Mesmo reset que o Vuetify aplica em .v-dialog > .v-overlay__content > .v-card: sem ele
-     o offset da scrollbar da página (herdado do <html> pelo scroll-lock) vaza pra dentro do
-     modal e desloca da borda direita quem o consome - ex.: o v-snackbar do GeneratedSchedule. */
-  --v-scrollbar-offset: 0px;
 }
 .semester-row {
   display: flex;

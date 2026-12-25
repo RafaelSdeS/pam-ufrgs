@@ -14,6 +14,10 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url))
     },
   },
+  test: {
+    // O Vuetify importa .css de dentro do pacote; o Node sozinho não sabe carregar.
+    server: { deps: { inline: ['vuetify'] } },
+  },
   server: {
     host: true, // Permite conexão externa (ex: celular) na mesma rede local/VPN
     port: 5173,
