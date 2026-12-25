@@ -2,13 +2,12 @@
 import { ref, reactive, onMounted, watch } from 'vue'
 import { dataService } from '../services/dataService'
 import { curriculumService } from '../services/curriculumService'
+import { completeElectives, completionMessage, getSemesterCards } from '../services/planService'
 import { showSnackbar } from '../composables/useSnackbar'
 import { escapeHtml, printHtml } from '../utils/print'
 import { getCourseDifficulty, getDifficultyLabel, getDifficultyColor } from '../data/courseDifficulty'
 
 const emit = defineEmits(['change-page'])
-
-const ELECTIVE_CODE_RE = /^ELETIVA-(\d+)$/
 
 const savedPlans = ref([])
 const collapsedPlans = reactive({})
@@ -20,31 +19,6 @@ const loadSavedPlans = () => {
 onMounted(loadSavedPlans)
 watch(() => curriculumService.selectedCourseRef.value, loadSavedPlans)
 
-function resolveSubject(courseCode, code) {
-  const subjectsMap = {}
-  curriculumService.getCurriculumSubjects(courseCode).forEach(s => { subjectsMap[s.code] = s })
-  if (subjectsMap[code]) return subjectsMap[code]
-  const m = ELECTIVE_CODE_RE.exec(code)
-  if (m) return { code, name: 'Eletiva (a escolher)', credits: parseInt(m[1]), isElective: true, isPlaceholder: true }
-  const real = dataService.getCourseByCode(code, courseCode)
-  if (real) return { ...real, isElective: true }
-  return { code, name: code, credits: 0 }
-}
-
-function semesterCardsFor(plan) {
-  return plan.semesters.map((codes, index) => {
-    const subjects = codes.map(code => resolveSubject(plan.courseCode, code))
-    const totalCredits = subjects.reduce((sum, s) => sum + (s.credits || 0), 0)
-    const difficultyCounts = { medio: 0, dificil: 0 }
-    subjects.forEach(s => {
-      if (s.isPlaceholder) return
-      const level = getCourseDifficulty(s.code)
-      if (level === 'medio' || level === 'dificil') difficultyCounts[level]++
-    })
-    return { index, subjects, totalCredits, difficultyCounts }
-  })
-}
-
 function courseLabel(courseCode) {
   return curriculumService.normalizeCurriculumCode(courseCode) === 'ECP' ? 'Engenharia de Computação' : 'Ciência da Computação'
 }
@@ -52,7 +26,8 @@ function courseLabel(courseCode) {
 const PREFERENCE_TAG_LABELS = {
   avoidScheduleConflicts: { label: 'Sem conflito de horário', icon: 'mdi-calendar-check-outline' },
   groupByCampus: { label: 'Agrupado por câmpus', icon: 'mdi-map-marker-outline' },
-  limitHardSubjects: { label: 'Dificuldade equilibrada', icon: 'mdi-scale-balance' }
+  limitHardSubjects: { label: 'Dificuldade equilibrada', icon: 'mdi-scale-balance' },
+  avoidRestrictedElectives: { label: 'Sem eletivas restritas', icon: 'mdi-account-lock-outline' }
 }
 
 function activeTags(plan) {
@@ -98,70 +73,16 @@ function loadPlan(plan) {
 }
 
 function autoCompleteElectives(plan) {
-  const subjectsMap = {}
-  curriculumService.getCurriculumSubjects(plan.courseCode).forEach(s => { subjectsMap[s.code] = s })
-
-  const electiveCatalog = dataService.getElectiveCatalog(plan.courseCode)
-  const mandatoryCodes = new Set(Object.keys(subjectsMap).map(c => c.toUpperCase()))
-  const usedElectiveCodes = new Set()
-
-  let placeholdersFound = 0
-  let placeholdersReplaced = 0
-
-  const newSemesters = plan.semesters.map((semesterCodes, semIndex) => {
-    const cumulative = new Set(dataService.getCompletedCourses().map(c => c.toUpperCase()))
-    for (let i = 0; i < semIndex; i++) {
-      plan.semesters[i].forEach(code => {
-        if (!ELECTIVE_CODE_RE.test(code)) cumulative.add(code.toUpperCase())
-      })
-    }
-
-    return semesterCodes.map(code => {
-      const m = ELECTIVE_CODE_RE.exec(code)
-      if (!m) return code
-
-      placeholdersFound++
-      const requiredCredits = parseInt(m[1])
-
-      const eligible = electiveCatalog.filter(c => {
-        const codeUpper = c.code.toUpperCase()
-        if (cumulative.has(codeUpper) || usedElectiveCodes.has(codeUpper)) return false
-        if (c.credits !== requiredCredits) return false
-        const prereqs = c.prerequisites || []
-        return prereqs.every(p => {
-          const upper = (p || '').toUpperCase()
-          if (cumulative.has(upper)) return true
-          if (!subjectsMap[upper] && !mandatoryCodes.has(upper)) return true
-          return false
-        })
-      })
-
-      if (eligible.length > 0) {
-        const chosen = eligible[0]
-        usedElectiveCodes.add(chosen.code.toUpperCase())
-        cumulative.add(chosen.code.toUpperCase())
-        placeholdersReplaced++
-        return chosen.code
-      }
-      return code
-    })
-  })
-
-  if (placeholdersFound === 0) {
-    showSnackbar('Nenhuma eletiva a completar nesta previsão.', 'info')
-    return
-  }
-
-  const idx = savedPlans.value.findIndex(p => p.id === plan.id)
-  if (idx >= 0) {
-    savedPlans.value[idx].semesters = newSemesters
+  const { semesters, found, replaced, blockedBySchedule } = completeElectives(plan.semesters, plan.courseCode, plan.preferenceTags)
+  if (found > 0) {
+    plan.semesters = semesters
     dataService.saveSavedGraduationPlans(savedPlans.value)
-    showSnackbar(`${placeholdersReplaced} de ${placeholdersFound} eletiva(s) completada(s) com sucesso!`, 'success')
   }
+  showSnackbar(...completionMessage(found, replaced, blockedBySchedule))
 }
 
 function exportToPDF(plan) {
-  const cards = semesterCardsFor(plan)
+  const cards = getSemesterCards(plan.semesters, plan.courseCode)
   const semestersHtml = cards.map(sem => `
     <div class="semester-block">
       <div class="semester-title">${sem.index + 1}º Semestre <span class="credits-badge">${sem.totalCredits} créditos</span></div>
@@ -438,7 +359,7 @@ function exportToPDF(plan) {
         <v-expand-transition>
           <v-card-text v-show="!collapsedPlans[plan.id]" class="pa-3">
             <div class="semester-row">
-              <v-card v-for="sem in semesterCardsFor(plan)" :key="sem.index" class="semester-card rounded-xl border-thin" variant="outlined">
+              <v-card v-for="sem in getSemesterCards(plan.semesters, plan.courseCode)" :key="sem.index" class="semester-card rounded-xl border-thin" variant="outlined">
                 <v-card-title class="pa-3 border-bottom bg-surface-light d-flex align-center ga-2">
                   <v-avatar color="primary" variant="tonal" size="30" class="font-weight-bold flex-shrink-0">
                     {{ sem.index + 1 }}

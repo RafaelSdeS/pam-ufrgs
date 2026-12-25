@@ -1,4 +1,4 @@
-import { calculateSubjectStatuses } from '../composables/useCurriculumStatus'
+import { calculateSubjectStatuses } from '../utils/requirements'
 import { getCourseDifficulty } from '../data/courseDifficulty'
 import { getCourseCampus } from '../data/courseCampus'
 
@@ -38,9 +38,12 @@ export const predictionService = {
       // Status calculado sobre TODAS as disciplinas (não só as pendentes), para que
       // a soma de créditos concluídos usada nos pré-requisitos por crédito seja correta.
       const statuses = calculateSubjectStatuses(subjects, simulatedCompleted, electivesPlacedSoFar)
-      const available = remaining
+      const ready = remaining
         .filter(s => statuses[s.id] === 'available')
         .sort((a, b) => (a.semester - b.semester) || ((b.credits || 0) - (a.credits || 0)))
+      // Fixada em um semestre mais adiante espera até lá, a menos que não reste mais nada a cursar.
+      const notHeld = ready.filter(s => !(frozenCourses[s.code.toUpperCase()] > semesters.length))
+      const available = notHeld.length > 0 || electivesLeft > 0 ? notHeld : ready
 
       const chosen = []
       const postponed = []

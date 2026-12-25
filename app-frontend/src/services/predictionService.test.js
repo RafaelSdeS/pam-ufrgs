@@ -81,6 +81,18 @@ describe('generateGraduationPlan', () => {
     expect(plan.semesters[0].subjects.map(s => s.code)).toEqual(['INF001', 'INF002', 'ENG001'])
   })
 
+  it('holds a frozen subject until its semester, and its dependents with it', () => {
+    const subjects = [subj('A', 6), subj('B', 6, ['A']), subj('C', 6), subj('D', 6, ['C']), subj('E', 6, ['D'])]
+    const plan = predictionService.generateGraduationPlan({ subjects, creditLimit: 12, frozenCourses: { A: 1 } })
+    expect(plan.semesters.map(sem => sem.subjects.map(s => s.code))).toEqual([['C'], ['A', 'D'], ['B', 'E']])
+  })
+
+  it('does not wait for a frozen semester when nothing else is left', () => {
+    const plan = predictionService.generateGraduationPlan({ subjects: [subj('A', 6)], frozenCourses: { A: 5 } })
+    expect(plan.semesters.map(sem => sem.subjects.map(s => s.code))).toEqual([['A']])
+    expect(plan.unscheduled).toEqual([])
+  })
+
   it('caps hard subjects per semester when maxHardPerSemester is set', () => {
     const subjects = [subj('MAT01353', 4, [], 1), subj('MAT01354', 4, [], 1), subj('INF01087', 4, [], 1)]
     const plan = predictionService.generateGraduationPlan({ subjects, completedCodes: [], creditLimit: 24, maxHardPerSemester: 1 })

@@ -108,19 +108,8 @@ const loadSchedules = async () => {
   try {
     const selectedCourses = dataService.getDesiredCourses()
     const restrictions = dataService.getRestrictions()
-    const selectedCourseCode = curriculumService.getSelectedCourse() || 'CIC'
-    const courseSubjects = curriculumService.getCurriculumSubjects(selectedCourseCode)
-    const courseCodesSet = new Set(courseSubjects.map(s => s.code))
-
-    const selectedCourseCodesSet = new Set((selectedCourses || []).map(c => c.code || c.id || c))
-    const allTurmas = dataService.getTurmas()
-    const turmas = allTurmas.filter(t => {
-      const semMatch = t.semester === dataService.getCurrentSemester()
-      const isSelected = selectedCourseCodesSet.has(t.course_code) || selectedCourseCodesSet.has(t.course_id)
-      const disciplineMatch = isSelected || courseCodesSet.has(t.course_code) || courseCodesSet.has(t.course_id)
-      const currMatch = curriculumService.matchesSelectedCurriculum(t.curriculums, selectedCourseCode)
-      return semMatch && disciplineMatch && currMatch
-    })
+    const mandatoryCodes = new Set(curriculumService.getCurriculumSubjects(curriculumService.getSelectedCourse()).map(s => s.code))
+    const turmas = dataService.getOfferedTurmas()
     // Cede o main thread antes da busca síncrona pesada, senão a barra de loading
     // nunca chega a pintar na tela (fica tudo travado até o resultado sair).
     await new Promise(resolve => setTimeout(resolve, 0))
@@ -132,16 +121,7 @@ const loadSchedules = async () => {
       limit: 200
     })
     if (raw.length === 0) {
-      // Códigos com turma neste período só do OUTRO currículo - separa "sem turma cadastrada em
-      // lugar nenhum" (normal pra semestre futuro) de "turma existe mas restrita ao outro
-      // currículo" (situação real do período atual, vale conferir no Portal do Aluno).
-      const otherCourseCode = curriculumService.normalizeCurriculumCode(selectedCourseCode) === 'ECP' ? 'CIC' : 'ECP'
-      const otherCurriculumCodes = new Set(
-        dataService.getTurmas(otherCourseCode)
-          .filter(t => t.semester === dataService.getCurrentSemester())
-          .map(t => (t.course_code || t.course_id || '').toUpperCase())
-      )
-      const diag = scheduleGeneratorService.diagnoseConflicts(selectedCourses, turmas, restrictions, otherCurriculumCodes)
+      const diag = scheduleGeneratorService.diagnoseConflicts(selectedCourses, turmas, restrictions, dataService.getRestrictedCodes())
       conflictReasons.value = diag.conflictReasons
       unavailableReasons.value = diag.unavailableReasons
       restrictedReasons.value = diag.restrictedReasons
@@ -150,7 +130,7 @@ const loadSchedules = async () => {
       score: option.score,
       items: option.schedule.flatMap(section => sectionToItems(section, {
         courseName: section.course_name || dataService.getCourseByCode(section.course_code)?.name,
-        isElective: !courseCodesSet.has(section.course_code)
+        isElective: !mandatoryCodes.has(section.course_code)
       }))
     }))
   } catch (err) {

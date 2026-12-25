@@ -5,7 +5,7 @@ import { dataService } from '../services/dataService'
 import { pdfParserService } from '../services/pdfParserService'
 import { curriculumService } from '../services/curriculumService'
 
-import { calculateSubjectStatuses } from '../composables/useCurriculumStatus'
+import { calculateSubjectStatuses } from '../utils/requirements'
 import { showSnackbar } from '../composables/useSnackbar'
 import { matchCourse } from '../utils/searchUtils'
 import { getCourseCampus } from '../data/courseCampus'

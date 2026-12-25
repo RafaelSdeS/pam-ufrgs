@@ -1,5 +1,6 @@
 import academicData from '../data/academic_data.json'
 import { curriculumService } from './curriculumService'
+import { pendingRequirements } from '../utils/requirements'
 
 // Disciplinas equivalentes (mesma matéria, ofertada em modalidades diferentes) - concluir uma
 // dispensa a outra. Único caso hoje: Probabilidade e Estatística presencial (MAT02219, matriz
@@ -8,6 +9,11 @@ const EQUIVALENT_COURSE_CODES = {
   MAT02219: ['MAT02050'],
   MAT02050: ['MAT02219']
 }
+
+const withEquivalents = (codes) => [...new Set(codes.flatMap(code => {
+  const upper = String(code).toUpperCase()
+  return [upper, ...(EQUIVALENT_COURSE_CODES[upper] || [])]
+}))]
 
 const STORAGE_KEYS = {
   COMPLETED_COURSES: 'ufrgs_pma_completed_courses',
@@ -24,7 +30,7 @@ const STORAGE_KEYS = {
   FROZEN_COURSES: 'ufrgs_pma_frozen_courses'
 }
 
-const DEFAULT_PLAN_PREFERENCES = { avoidScheduleConflicts: true, groupByCampus: false, limitHardSubjects: false }
+const DEFAULT_PLAN_PREFERENCES = { avoidScheduleConflicts: true, groupByCampus: false, limitHardSubjects: false, avoidRestrictedElectives: false }
 
 // Semestre mais recente importado, por curso (CIC e ECP podem ser importados em dias diferentes).
 // 'YYYY/S' ordena certo como string.
@@ -188,6 +194,21 @@ export const dataService = {
       ...t,
       schedules: Array.isArray(t.schedules) ? t.schedules : []
     }))
+  },
+
+  // Turmas do semestre atual abertas para o curso.
+  getOfferedTurmas(courseCode = curriculumService.getSelectedCourse()) {
+    const semester = this.getCurrentSemester()
+    return this.getTurmas(courseCode).filter(t =>
+      t.semester === semester && curriculumService.matchesSelectedCurriculum(t.curriculums, courseCode))
+  },
+
+  // Disciplinas com turma neste semestre só para o outro currículo. Separa "sem turma cadastrada"
+  // (normal para semestre futuro) de "tem turma, mas restrita" (vale conferir no Portal do Aluno).
+  getRestrictedCodes(courseCode = curriculumService.getSelectedCourse()) {
+    const other = curriculumService.normalizeCurriculumCode(courseCode) === 'ECP' ? 'CIC' : 'ECP'
+    const own = new Set(this.getOfferedTurmas(courseCode).map(t => t.course_code))
+    return new Set(this.getOfferedTurmas(other).map(t => t.course_code).filter(code => !own.has(code)))
   },
 
   getTurmasSourceInfo(courseCode = null) {
@@ -406,12 +427,7 @@ export const dataService = {
     if (!raw) return []
     try {
       const parsed = JSON.parse(raw)
-      const codes = Array.isArray(parsed) ? parsed : []
-      const withEquivalents = new Set(codes)
-      codes.forEach(code => {
-        (EQUIVALENT_COURSE_CODES[code.toUpperCase()] || []).forEach(eq => withEquivalents.add(eq))
-      })
-      return [...withEquivalents]
+      return Array.isArray(parsed) ? withEquivalents(parsed) : []
     } catch (e) {
       return []
     }
@@ -444,53 +460,47 @@ export const dataService = {
   // Equivalente de uma obrigatória (MAT02050 p/ MAT02219) não soma como eletiva: getCompletedCourses
   // devolve as duas quando o aluno cursou só uma, e os créditos já entram como obrigatórios.
   getCompletedCreditsByType(courseCode = null, completedCodes = this.getCompletedCourses()) {
-    const selectedCourseCode = courseCode || curriculumService.getSelectedCourse() || 'CIC'
-    const mandatorySet = new Set(curriculumService.getCurriculumSubjects(selectedCourseCode).map(s => (s.code || s.id || '').toUpperCase()))
+    const mandatoryCodes = this._getMandatoryCodes(courseCode)
     let mandatory = 0
     let elective = 0
-    completedCodes.forEach(code => {
-      const upper = String(code).toUpperCase()
-      const credits = this.getCourseCredits(upper, selectedCourseCode)
-      if (mandatorySet.has(upper)) mandatory += credits
-      else if (!(EQUIVALENT_COURSE_CODES[upper] || []).some(eq => mandatorySet.has(eq))) elective += credits
+    new Set(completedCodes.map(code => String(code).toUpperCase())).forEach(code => {
+      const credits = this.getCourseCredits(code, courseCode)
+      if (mandatoryCodes.has(code)) mandatory += credits
+      else if (this.countsAsElective(code, courseCode, mandatoryCodes)) elective += credits
     })
     return { mandatory, elective }
   },
 
-  getEligibleCourses(courseCode = null) {
-    const selectedCourseCode = courseCode || curriculumService.getSelectedCourse() || 'CIC'
-    const completedSet = new Set(this.getCompletedCourses())
-    const allCourses = this.getAllCourses()
-
-    const currSubjects = curriculumService.getCurriculumSubjects(selectedCourseCode)
-    const currSubjectsByCode = new Map(currSubjects.map(s => [(s.code || s.id || '').toUpperCase(), s]))
-    const allCourseCodes = new Set(allCourses.map(c => (c.code || '').toUpperCase()))
-
-    const { mandatory: totalCompletedCredits, elective: totalCompletedElectiveCredits } = this.getCompletedCreditsByType(selectedCourseCode)
-
-    return allCourses.filter(course => {
-      if (completedSet.has(course.code)) return false
-      // Disciplina da matriz: requisitos vêm da grade oficial (curriculumService). O
-      // academic_data.json mistura requisitos de CIC em ECP (ex.: INF01075 exigindo INF01087)
-      // e só vale pras eletivas.
-      const requirements = currSubjectsByCode.get((course.code || '').toUpperCase()) || course
-      if ((requirements.min_credits_required || 0) > totalCompletedCredits) return false
-      if ((requirements.min_elective_credits_required || 0) > totalCompletedElectiveCredits) return false
-
-      const prereqs = requirements.prerequisites || []
-      const allPrereqsMet = prereqs.every(p => {
-        const upper = (p || '').toUpperCase()
-        if (completedSet.has(upper)) return true
-        // Só ignora o pré-requisito se ele nem existir no catálogo do curso atual (ex.: código
-        // de grade obrigatória de outro currículo). Se for uma disciplina real daqui - obrigatória
-        // OU eletiva - e não tiver sido concluída, bloqueia sim (antes só checava obrigatórias,
-        // deixando pré-requisito eletiva->eletiva passar batido).
-        if (!currSubjectsByCode.has(upper) && !allCourseCodes.has(upper)) return true
-        return false
-      })
-      return allPrereqsMet
-    })
+  _getMandatoryCodes(courseCode = null) {
+    return new Set(curriculumService.getCurriculumSubjects(courseCode || curriculumService.getSelectedCourse()).map(s => s.code))
   },
+
+  countsAsElective(code, courseCode = null, mandatoryCodes = this._getMandatoryCodes(courseCode)) {
+    return ![code, ...(EQUIVALENT_COURSE_CODES[code] || [])].some(c => mandatoryCodes.has(c))
+  },
+
+  // Situação do aluno para pendingRequirements (utils/requirements.js).
+  getProgress(courseCode = null, completedCodes = this.getCompletedCourses()) {
+    const { mandatory, elective } = this.getCompletedCreditsByType(courseCode, completedCodes)
+    return {
+      completed: new Set(withEquivalents(completedCodes)),
+      known: new Set([...this._getMandatoryCodes(courseCode), ...Object.keys(this.getCoursesMap(courseCode))]),
+      mandatoryCredits: mandatory,
+      electiveCredits: elective
+    }
+  },
+
+  getEligibleCourses(courseCode = curriculumService.getSelectedCourse()) {
+    const progress = this.getProgress(courseCode)
+    // Disciplina da matriz: requisitos vêm da grade oficial (curriculumService). O
+    // academic_data.json mistura requisitos de CIC em ECP (ex.: INF01075 exigindo INF01087)
+    // e só vale pras eletivas.
+    const subjects = new Map(curriculumService.getCurriculumSubjects(courseCode).map(s => [s.code, s]))
+    return this.getAllCourses(courseCode).filter(course =>
+      !progress.completed.has(course.code) &&
+      pendingRequirements(subjects.get(course.code) || course, progress).length === 0)
+  },
+
   getDesiredCourses() {
     const raw = this._getItemScoped(STORAGE_KEYS.DESIRED_COURSES)
     if (!raw) return []
@@ -665,9 +675,9 @@ export const dataService = {
   },
 
   getElectiveCatalog(courseCode = null) {
-    const code = courseCode || curriculumService.getSelectedCourse()
-    const mandatorySet = new Set(curriculumService.getCurriculumSubjects(code).map(s => s.code.toUpperCase()))
-    return this.getAllCourses(code).filter(c => c.code && !mandatorySet.has(c.code.toUpperCase()))
+    const mandatoryCodes = this._getMandatoryCodes(courseCode)
+    // Sem crédito são os trabalhos de conclusão (o do outro curso inclusive), nunca eletivas.
+    return this.getAllCourses(courseCode).filter(c => c.credits > 0 && !mandatoryCodes.has(c.code))
   },
 
   setElectiveSemester(code, credits, semIndex = null) {

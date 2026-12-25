@@ -6,8 +6,9 @@ import { showSnackbar } from '../composables/useSnackbar'
 import { escapeHtml, printHtml } from '../utils/print'
 import { formatRoom, sortItems } from '../utils/schedule'
 import { predictionService } from '../services/predictionService'
+import { completeElectives, completionMessage, getElectiveCandidates, getProgressAt, getSemesterCards, makeScheduleCheck } from '../services/planService'
 import { scheduleGeneratorService } from '../services/scheduleGeneratorService'
-import { calculateSubjectStatuses } from '../composables/useCurriculumStatus'
+import { pendingRequirements } from '../utils/requirements'
 import { matchCourse } from '../utils/searchUtils'
 import { getCourseDifficulty, getDifficultyLabel, getDifficultyColor } from '../data/courseDifficulty'
 import { getCourseCampus } from '../data/courseCampus'
@@ -15,8 +16,6 @@ import { parsePlano, ICON_BY_CATEGORY } from '../utils/planoParser'
 import GeneratedSchedule from './GeneratedSchedule.vue'
 
 const emit = defineEmits(['change-page'])
-
-const ELECTIVE_CODE_RE = /^ELETIVA-(\d+)$/
 
 const selectedCourse = curriculumService.selectedCourseRef
 const creditLimit = ref(24)
@@ -27,7 +26,7 @@ const staleNotice = ref(false)
 const postponedBySemester = ref([]) // paralelo a semesters.value - só preenchido pelo próprio recálculo, não persistido
 const frozenCourses = ref({}) // mapa { courseCode: semesterIndex } para cursos congelados a semestres
 
-const planPrefs = reactive({ avoidScheduleConflicts: true, groupByCampus: false, limitHardSubjects: false, avoidRestrictedElectives: false })
+const planPrefs = reactive(dataService.getPlanPreferences())
 const MAX_HARD_PER_SEMESTER = 2 // ponytail: teto fixo, virar configurável se pedirem ajuste fino
 
 function loadPlanPrefs() {
@@ -53,68 +52,16 @@ const pendingSubjectCodes = computed(() => {
   return Object.keys(subjectsMap.value).filter(code => !completed.has(code.toUpperCase()))
 })
 
-const completedElectiveCredits = computed(() => dataService.getCompletedCreditsByType(selectedCourse.value).elective)
-
-const electiveCreditsRemaining = computed(() => Math.max(0, graduationRequirements.value.elective - completedElectiveCredits.value))
-
-const completedMandatoryCredits = computed(() => dataService.getCompletedCreditsByType(selectedCourse.value).mandatory)
+const progress = computed(() => dataService.getProgress(selectedCourse.value))
 
 // Explica por que o predictionService não conseguiu encaixar cada disciplina - sem isso o
 // usuário só via "verifique os pré-requisitos", o que não cobre o caso (raro, mas real p/ ex.
 // em ECP99001/TG-I-ECP) de bloqueio por limiar de créditos já cursados.
-const unscheduledDetails = computed(() => {
-  const completedSet = new Set(dataService.getCompletedCourses().map(c => String(c).toUpperCase()))
-  return unscheduled.value.map(s => {
-    const missingPrereqs = (s.prerequisites || []).filter(p => !completedSet.has(String(p).toUpperCase()))
-    const parts = []
-    if (missingPrereqs.length) parts.push(`pré-requisito(s) pendente(s): ${missingPrereqs.join(', ')}`)
-    if (s.min_credits_required && completedMandatoryCredits.value < s.min_credits_required) {
-      parts.push(`exige ${s.min_credits_required} créditos obrigatórios cursados (você tem ${completedMandatoryCredits.value})`)
-    }
-    if (s.min_elective_credits_required && completedElectiveCredits.value < s.min_elective_credits_required) {
-      parts.push(`exige ${s.min_elective_credits_required} créditos eletivos cursados (você tem ${completedElectiveCredits.value})`)
-    }
-    return { code: s.code, name: s.name, reason: parts.length ? parts.join('; ') : 'pré-requisitos ainda não atendidos dentro do horizonte de planejamento' }
-  })
-})
-
-const electiveCatalog = computed(() => dataService.getElectiveCatalog(selectedCourse.value))
-const electiveCatalogCodes = computed(() => new Set(electiveCatalog.value.map(c => (c.code || '').toUpperCase())))
-
-const usedElectiveCodes = computed(() => {
-  const mandatorySet = new Set(Object.keys(subjectsMap.value).map(c => c.toUpperCase()))
-  const used = new Set()
-  semesters.value.flat().forEach(code => {
-    const upper = code.toUpperCase()
-    if (!ELECTIVE_CODE_RE.test(code) && !mandatorySet.has(upper)) used.add(upper)
-  })
-  return used
-})
-
-function cumulativeCompletedBefore(semIndex) {
-  const set = new Set(dataService.getCompletedCourses().map(c => c.toUpperCase()))
-  for (let i = 0; i < semIndex; i++) {
-    semesters.value[i].forEach(code => {
-      if (!ELECTIVE_CODE_RE.test(code)) set.add(code.toUpperCase())
-    })
-  }
-  return set
-}
-
-function isElectiveEligible(course, cumulativeSet, cumulativeCredits) {
-  if ((course.min_credits_required || 0) > cumulativeCredits) return false
-  const prereqs = course.prerequisites || []
-  return prereqs.every(p => {
-    const upper = (p || '').toUpperCase()
-    if (cumulativeSet.has(upper)) return true
-    // Só ignora o pré-requisito se ele nem existir no catálogo do curso atual (obrigatória ou
-    // eletiva) - ex.: código de grade obrigatória de outro currículo. Se for uma eletiva real
-    // ainda não concluída/planejada, bloqueia (antes só considerava a grade obrigatória, deixando
-    // pré-requisito eletiva->eletiva passar batido - ver dataService.getEligibleCourses).
-    if (!subjectsMap.value[upper] && !electiveCatalogCodes.value.has(upper)) return true
-    return false
-  })
-}
+const unscheduledDetails = computed(() => unscheduled.value.map(s => ({
+  code: s.code,
+  name: s.name,
+  reason: pendingRequirements(s, progress.value).join('; ') || 'pré-requisitos ainda não atendidos dentro do horizonte de planejamento'
+})))
 
 const pickerOpen = ref(false)
 const pickerTarget = ref(null) // { semIndex, subjectIndex }
@@ -123,17 +70,9 @@ const pickerCreditsFilter = ref('all')
 
 const pickerCandidates = computed(() => {
   if (!pickerTarget.value) return []
-  const cumulative = cumulativeCompletedBefore(pickerTarget.value.semIndex)
-  const cumulativeCredits = [...cumulative].reduce((sum, code) => sum + dataService.getCourseCredits(code, selectedCourse.value), 0)
-  const used = usedElectiveCodes.value
-  return electiveCatalog.value.filter(c => {
-    const code = c.code.toUpperCase()
-    if (cumulative.has(code) || used.has(code)) return false
-    if (!isElectiveEligible(c, cumulative, cumulativeCredits)) return false
-    if (pickerCreditsFilter.value !== 'all' && c.credits !== Number(pickerCreditsFilter.value)) return false
-    if (pickerSearch.value.trim() && !matchCourse(c, pickerSearch.value)) return false
-    return true
-  })
+  return getElectiveCandidates(semesters.value, pickerTarget.value.semIndex, selectedCourse.value).filter(c =>
+    (pickerCreditsFilter.value === 'all' || c.credits === Number(pickerCreditsFilter.value)) &&
+    (!pickerSearch.value.trim() || matchCourse(c, pickerSearch.value)))
 })
 
 function openPicker(semIndex, subjectIndex) {
@@ -151,15 +90,6 @@ function selectElective(course) {
   persist()
   clearScheduleChecks()
   pickerOpen.value = false
-}
-
-function resolveSubject(code) {
-  if (subjectsMap.value[code]) return subjectsMap.value[code]
-  const m = ELECTIVE_CODE_RE.exec(code)
-  if (m) return { code, name: 'Eletiva (a escolher)', credits: parseInt(m[1]), isElective: true, isPlaceholder: true }
-  const real = dataService.getCourseByCode(code, selectedCourse.value)
-  if (real) return { ...real, isElective: true }
-  return null
 }
 
 function toggleFrozen(courseCode, semesterIndex) {
@@ -200,79 +130,19 @@ function clearScheduleChecks() {
   Object.keys(scheduleChecks).forEach(k => delete scheduleChecks[k])
 }
 
-function getTurmasForCodes(codes) {
-  const codesSet = new Set(codes.map(c => c.toUpperCase()))
-  return dataService.getTurmas().filter(t => {
-    const code = (t.course_code || t.course_id || '').toUpperCase()
-    return codesSet.has(code) && t.semester === dataService.getCurrentSemester() && curriculumService.matchesSelectedCurriculum(t.curriculums, selectedCourse.value)
-  })
-}
-
-// Códigos com turma cadastrada neste período só pro OUTRO currículo (importador guarda turmas
-// separadas por curso-fonte do HTML - ver importar_turmas_data.py) - usado só pra diferenciar,
-// na mensagem, "sem dado nenhum" (normal pra semestre futuro) de "turma existe mas restrita ao
-// outro currículo neste período" (vale a pena o aluno conferir no Portal do Aluno).
-function getOtherCurriculumOfferedCodes() {
-  const otherCourse = curriculumService.normalizeCurriculumCode(selectedCourse.value) === 'ECP' ? 'CIC' : 'ECP'
-  return new Set(
-    dataService.getTurmas(otherCourse)
-      .filter(t => t.semester === dataService.getCurrentSemester())
-      .map(t => (t.course_code || t.course_id || '').toUpperCase())
-  )
-}
-
-// Predicado injetado no predictionService pra ele adiar disciplinas que colidem entre si nas
-// turmas de hoje. Memoiza por combinação de códigos e tem orçamento próprio de tempo -
-// generateRankedSchedules já tem budget de 1.5s por chamada, mas um recálculo de plano faz
-// várias chamadas (uma por candidato por semestre); sem teto agregado o pior caso trava a UI
-// por minutos. Ao estourar o orçamento, libera sem checar - o efeito é só perder um adiamento,
-// nunca travar o plano.
-function makeCanAdd() {
-  const memo = new Map()
-  const budgetStart = performance.now()
-  const BUDGET_MS = 2000
-  return (chosen, candidate) => {
-    if (performance.now() - budgetStart > BUDGET_MS) return null
-
-    const codes = [...chosen.map(c => c.code), candidate.code].sort()
-    const key = codes.join(',')
-    if (memo.has(key)) return memo.get(key)
-
-    const turmas = getTurmasForCodes(codes)
-    const offeredCodes = new Set(turmas.map(t => (t.course_code || t.course_id || '').toUpperCase()))
-    // Sem turma conhecida pra ela no semestre atual - neutro, nunca bloqueia (senão disciplina de
-    // oferta alternada seria adiada pra sempre até MAX_SEMESTERS).
-    if (!offeredCodes.has(candidate.code.toUpperCase())) {
-      memo.set(key, null)
-      return null
-    }
-
-    const chosenOffered = chosen.filter(c => offeredCodes.has(c.code.toUpperCase()))
-    const results = scheduleGeneratorService.generateRankedSchedules({
-      selectedCourses: [...chosenOffered, candidate],
-      restrictions: dataService.getRestrictions(),
-      turmas,
-      limit: 1
-    })
-    const reason = results.length > 0 ? null : `conflita com as turmas atuais de ${chosenOffered.map(c => c.code).join(', ')}`
-    memo.set(key, reason)
-    return reason
-  }
-}
-
 function checkSemesterSchedule(sem) {
   const courses = sem.subjects.filter(s => !s.isPlaceholder)
   if (courses.length === 0) return
   checkingSemIndex.value = sem.index
   // Adia o trabalho síncrono (pode levar até ~1.5s) um tick, só pra o spinner do botão pintar antes.
   setTimeout(() => {
-    const turmas = getTurmasForCodes(courses.map(c => c.code))
-    const offeredCodes = new Set(turmas.map(t => (t.course_code || t.course_id || '').toUpperCase()))
-    const missing = courses.filter(c => !offeredCodes.has(c.code.toUpperCase()))
+    const turmas = dataService.getOfferedTurmas(selectedCourse.value)
+    const offeredCodes = new Set(turmas.map(t => t.course_code))
+    const missing = courses.filter(c => !offeredCodes.has(c.code))
     if (missing.length > 0) {
-      const otherOfferedCodes = getOtherCurriculumOfferedCodes()
-      const restricted = missing.filter(c => otherOfferedCodes.has(c.code.toUpperCase()))
-      const trulyMissing = missing.filter(c => !otherOfferedCodes.has(c.code.toUpperCase()))
+      const restrictedCodes = dataService.getRestrictedCodes(selectedCourse.value)
+      const restricted = missing.filter(c => restrictedCodes.has(c.code))
+      const trulyMissing = missing.filter(c => !restrictedCodes.has(c.code))
       const parts = []
       if (trulyMissing.length > 0) {
         parts.push(`Ainda sem turma cadastrada para: ${trulyMissing.map(c => c.code).join(', ')}. Normal para semestres futuros - não é um conflito.`)
@@ -319,74 +189,36 @@ function recalculate() {
     showSnackbar('Informe um limite de créditos válido (mínimo 1) antes de recalcular.', 'error')
     return
   }
-  const subjects = Object.values(subjectsMap.value)
-  const completed = dataService.getCompletedCourses()
-  const result = predictionService.generateGraduationPlan({
-    subjects,
-    completedCodes: completed,
-    creditLimit: creditLimit.value,
-    electiveCreditsRemaining: electiveCreditsRemaining.value,
-    electiveCreditsAlreadyPlaced: completedElectiveCredits.value,
-    canAdd: planPrefs.avoidScheduleConflicts ? makeCanAdd() : null,
-    groupByCampus: planPrefs.groupByCampus,
-    maxHardPerSemester: planPrefs.limitHardSubjects ? MAX_HARD_PER_SEMESTER : null,
-    frozenCourses: frozenCourses.value
-  })
-  semesters.value = result.semesters.map(sem => sem.subjects.map(s => s.code))
-  postponedBySemester.value = result.semesters.map(sem => sem.postponed)
   semesterCreditLimits.value = {}
-  unscheduled.value = result.unscheduled
-  persist()
+  regenerateFrom(0)
   staleNotice.value = false
-  clearScheduleChecks()
 }
 
 // Recalcula só a partir de semIndex (inclusive) com um novo limite de créditos para esse
 // semestre; os semestres anteriores ficam como estão, os seguintes usam o limite padrão.
 function recalculateFrom(semIndex, newLimit) {
-  const prefix = semesters.value.slice(0, semIndex)
-  const prefixCodes = []
-  let prefixElectiveCredits = 0
-  prefix.flat().forEach(code => {
-    const m = ELECTIVE_CODE_RE.exec(code)
-    if (m) {
-      prefixElectiveCredits += parseInt(m[1])
-      return
-    }
-    prefixCodes.push(code)
-    if (!subjectsMap.value[code]) {
-      prefixElectiveCredits += dataService.getCourseCredits(code, selectedCourse.value)
-    }
-  })
+  const previousLimits = Object.entries(semesterCreditLimits.value).filter(([index]) => Number(index) < semIndex)
+  semesterCreditLimits.value = { ...Object.fromEntries(previousLimits), [semIndex]: newLimit }
+  regenerateFrom(semIndex, newLimit)
+}
 
-  const subjects = Object.values(subjectsMap.value)
-  const completed = [...dataService.getCompletedCourses(), ...prefixCodes]
-  const remainingElectiveCredits = Math.max(0, electiveCreditsRemaining.value - prefixElectiveCredits)
-
+function regenerateFrom(semIndex, firstSemesterCreditLimit = null) {
+  const start = getProgressAt(semesters.value, semIndex, selectedCourse.value)
   const result = predictionService.generateGraduationPlan({
-    subjects,
-    completedCodes: completed,
+    subjects: Object.values(subjectsMap.value),
+    completedCodes: [...start.completed],
     creditLimit: creditLimit.value,
-    electiveCreditsRemaining: remainingElectiveCredits,
-    firstSemesterCreditLimit: newLimit,
-    electiveCreditsAlreadyPlaced: completedElectiveCredits.value + prefixElectiveCredits,
-    canAdd: planPrefs.avoidScheduleConflicts ? makeCanAdd() : null,
+    firstSemesterCreditLimit,
+    electiveCreditsRemaining: graduationRequirements.value.elective - start.electiveCredits,
+    electiveCreditsAlreadyPlaced: start.electiveCredits,
+    canAdd: planPrefs.avoidScheduleConflicts ? makeScheduleCheck(selectedCourse.value) : null,
     groupByCampus: planPrefs.groupByCampus,
     maxHardPerSemester: planPrefs.limitHardSubjects ? MAX_HARD_PER_SEMESTER : null,
-    frozenCourses: frozenCourses.value
+    // Para o gerador, o primeiro semestre é sempre o 0.
+    frozenCourses: Object.fromEntries(Object.entries(frozenCourses.value).map(([code, index]) => [code, index - semIndex]))
   })
-
-  const tail = result.semesters.map(sem => sem.subjects.map(s => s.code))
-  semesters.value = [...prefix, ...tail]
+  semesters.value = [...semesters.value.slice(0, semIndex), ...result.semesters.map(sem => sem.subjects.map(s => s.code))]
   postponedBySemester.value = [...postponedBySemester.value.slice(0, semIndex), ...result.semesters.map(sem => sem.postponed)]
-
-  const nextLimits = {}
-  Object.entries(semesterCreditLimits.value).forEach(([idx, val]) => {
-    if (Number(idx) < semIndex) nextLimits[idx] = val
-  })
-  nextLimits[semIndex] = newLimit
-  semesterCreditLimits.value = nextLimits
-
   unscheduled.value = result.unscheduled
   persist()
   checkStale()
@@ -394,75 +226,13 @@ function recalculateFrom(semIndex, newLimit) {
 }
 
 function autoCompleteElectives() {
-  const catalog = electiveCatalog.value
-  const mandatoryCodes = new Set(Object.keys(subjectsMap.value).map(c => c.toUpperCase()))
-  const usedElectiveCodes = new Set()
-  let placeholdersFound = 0
-  let placeholdersReplaced = 0
-  let placeholdersBlockedBySchedule = 0
-
-  const canAdd = planPrefs.avoidScheduleConflicts ? makeCanAdd() : null
-  // Códigos com turma neste período só pro outro currículo - reaproveita a mesma checagem
-  // usada em "Verificar disponibilidade de horário" (ver getOtherCurriculumOfferedCodes acima).
-  const otherCurriculumOnlyCodes = planPrefs.avoidRestrictedElectives ? getOtherCurriculumOfferedCodes() : null
-  const ownOfferedCodes = planPrefs.avoidRestrictedElectives ? new Set(getTurmasForCodes(catalog.map(c => c.code)).map(t => (t.course_code || t.course_id || '').toUpperCase())) : null
-
-  const newSemesters = semesters.value.map((semesterCodes, semIndex) => {
-    const cumulative = cumulativeCompletedBefore(semIndex)
-    // Disciplinas já resolvidas deste semestre (obrigatórias + eletivas já preenchidas nesta
-    // mesma passada) - usado como base pro canAdd checar se a próxima eletiva ainda cabe junto.
-    const chosenThisSemester = semesterCodes
-      .filter(code => !ELECTIVE_CODE_RE.test(code))
-      .map(code => resolveSubject(code))
-      .filter(Boolean)
-
-    return semesterCodes.map(code => {
-      const m = ELECTIVE_CODE_RE.exec(code)
-      if (!m) return code
-
-      placeholdersFound++
-      const requiredCredits = parseInt(m[1])
-
-      const eligible = catalog.filter(c => {
-        const codeUpper = c.code.toUpperCase()
-        if (cumulative.has(codeUpper) || usedElectiveCodes.has(codeUpper)) return false
-        if (c.credits !== requiredCredits) return false
-        if (otherCurriculumOnlyCodes && otherCurriculumOnlyCodes.has(codeUpper) && !ownOfferedCodes.has(codeUpper)) return false
-        const prereqs = c.prerequisites || []
-        return prereqs.every(p => {
-          const upper = (p || '').toUpperCase()
-          if (cumulative.has(upper)) return true
-          if (!subjectsMap.value[upper] && !mandatoryCodes.has(upper)) return true
-          return false
-        })
-      })
-
-      const chosen = canAdd ? eligible.find(c => !canAdd(chosenThisSemester, c)) : eligible[0]
-
-      if (chosen) {
-        usedElectiveCodes.add(chosen.code.toUpperCase())
-        cumulative.add(chosen.code.toUpperCase())
-        chosenThisSemester.push(chosen)
-        placeholdersReplaced++
-        return chosen.code
-      }
-      if (canAdd && eligible.length > 0) placeholdersBlockedBySchedule++
-      return code
-    })
-  })
-
-  if (placeholdersFound === 0) {
-    showSnackbar('Nenhuma eletiva a completar nesta previsão.', 'info')
-    return
+  const { semesters: completed, found, replaced, blockedBySchedule } = completeElectives(semesters.value, selectedCourse.value, planPrefs)
+  if (found > 0) {
+    semesters.value = completed
+    persist()
+    clearScheduleChecks()
   }
-
-  semesters.value = newSemesters
-  persist()
-  clearScheduleChecks()
-  const scheduleNote = placeholdersBlockedBySchedule > 0
-    ? ` ${placeholdersBlockedBySchedule} ficaram sem opção compatível com as turmas atuais.`
-    : ''
-  showSnackbar(`${placeholdersReplaced} de ${placeholdersFound} eletiva(s) completada(s) com sucesso!${scheduleNote}`, 'success')
+  showSnackbar(...completionMessage(found, replaced, blockedBySchedule))
 }
 
 function loadOrGenerate() {
@@ -485,17 +255,7 @@ function loadOrGenerate() {
 onMounted(loadOrGenerate)
 watch(selectedCourse, loadOrGenerate)
 
-const semesterCards = computed(() => semesters.value.map((codes, index) => {
-  const subjects = codes.map(code => resolveSubject(code)).filter(Boolean)
-  const totalCredits = subjects.reduce((sum, s) => sum + (s.credits || 0), 0)
-  const difficultyCounts = { medio: 0, dificil: 0 }
-  subjects.forEach(s => {
-    if (s.isPlaceholder) return
-    const level = getCourseDifficulty(s.code)
-    if (level === 'medio' || level === 'dificil') difficultyCounts[level]++
-  })
-  return { index, subjects, totalCredits, difficultyCounts }
-}))
+const semesterCards = computed(() => getSemesterCards(semesters.value, selectedCourse.value))
 
 const totalMandatoryRemaining = computed(() => semesterCards.value.reduce(
   (sum, sem) => sum + sem.subjects.filter(s => !s.isElective).reduce((a, s) => a + (s.credits || 0), 0), 0
@@ -506,33 +266,12 @@ const totalElectiveRemaining = computed(() => semesterCards.value.reduce(
 
 // Percorre o plano em ordem, acumulando o que já teria sido "concluído" até cada semestre,
 // e sinaliza disciplinas que não estariam disponíveis ali - útil depois de mover algo manualmente.
-const violationSet = computed(() => {
-  const violations = new Set()
-  const subjects = Object.values(subjectsMap.value)
-  const mandatoryCodes = new Set(Object.keys(subjectsMap.value).map(c => c.toUpperCase()))
-  const cumulative = [...dataService.getCompletedCourses()]
-  let cumulativeElectiveCredits = completedElectiveCredits.value
-  semesters.value.forEach((codes, semIndex) => {
-    const statuses = calculateSubjectStatuses(subjects, cumulative, cumulativeElectiveCredits)
-    codes.forEach(code => {
-      if (ELECTIVE_CODE_RE.test(code)) return
-      const subj = subjectsMap.value[code]
-      if (subj && statuses[subj.id] !== 'available') {
-        violations.add(`${semIndex}:${code}`)
-      }
-    })
-    codes.forEach(code => {
-      const m = ELECTIVE_CODE_RE.exec(code)
-      if (m) {
-        cumulativeElectiveCredits += parseInt(m[1])
-        return
-      }
-      cumulative.push(code)
-      if (!mandatoryCodes.has(code.toUpperCase())) cumulativeElectiveCredits += dataService.getCourseCredits(code, selectedCourse.value)
-    })
-  })
-  return violations
-})
+const violationSet = computed(() => new Set(semesters.value.flatMap((codes, semIndex) => {
+  const start = getProgressAt(semesters.value, semIndex, selectedCourse.value)
+  return codes
+    .filter(code => subjectsMap.value[code] && (start.completed.has(code) || pendingRequirements(subjectsMap.value[code], start).length > 0))
+    .map(code => `${semIndex}:${code}`)
+})))
 
 function saveCurrentPlan() {
   const saved = dataService.getSavedGraduationPlans()
