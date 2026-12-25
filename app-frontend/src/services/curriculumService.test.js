@@ -48,3 +48,36 @@ describe('getGraduationRequirements', () => {
     expect(curriculumService.getGraduationRequirements('ec')).toEqual({ mandatory: 148, elective: 46, complementary: 6 })
   })
 })
+
+describe('getCourseName', () => {
+  it('drops the acronym, and gives back a course it does not know', () => {
+    expect(curriculumService.getCourseName('cc')).toBe('Ciência da Computação')
+    expect(curriculumService.getCourseName('ECP')).toBe('Engenharia de Computação')
+    expect(curriculumService.getCourseName('XYZ')).toBe('XYZ')
+  })
+})
+
+describe('isElectiveItem', () => {
+  it('trusts the saved mark, and looks at the curriculum for an old schedule without it', () => {
+    expect(curriculumService.isElectiveItem({ course_code: 'INF01202', is_elective: true })).toBe(true)
+    expect(curriculumService.isElectiveItem({ course_code: 'XYZ00000', is_elective: false })).toBe(false)
+    expect(curriculumService.isElectiveItem({ course_code: 'INF01202' })).toBe(false)
+    expect(curriculumService.isElectiveItem({ course_code: 'XYZ00000' })).toBe(true)
+  })
+})
+
+// As matrizes são escritas à mão: um código errado num pré-requisito trancaria a previsão sem aviso.
+describe.each(['CIC', 'ECP'])('curriculum data (%s)', (course) => {
+  const subjects = curriculumService.getCurriculumSubjects(course)
+
+  it('has each course once, adding up to the mandatory credits of the degree', () => {
+    expect(new Set(subjects.map(s => s.code)).size).toBe(subjects.length)
+    expect(subjects.reduce((sum, s) => sum + s.credits, 0)).toBe(curriculumService.getGraduationRequirements(course).mandatory)
+  })
+
+  it('only requires courses from earlier semesters', () => {
+    const semesterOf = new Map(subjects.map(s => [s.code, s.semester]))
+    const wrong = subjects.flatMap(s => s.prerequisites.filter(p => !(semesterOf.get(p) < s.semester)).map(p => `${s.code} <- ${p}`))
+    expect(wrong).toEqual([])
+  })
+})

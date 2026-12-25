@@ -1,8 +1,17 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 
 global.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} }
-// O pdfjs usa DOMMatrix só de carregar; aqui os históricos são HTML.
-global.DOMMatrix ??= class {}
+// O pdfjs não roda no Node; aqui cada página do PDF é a lista dos textos que ele extrairia dela.
+const pdf = vi.hoisted(() => ({ pages: [] }))
+vi.mock('pdfjs-dist', () => ({
+  GlobalWorkerOptions: {},
+  getDocument: () => ({
+    promise: Promise.resolve({
+      numPages: pdf.pages.length,
+      getPage: async number => ({ getTextContent: async () => ({ items: pdf.pages[number - 1].map(str => ({ str })) }) })
+    })
+  })
+}))
 const { pdfParserService } = await import('./pdfParserService.js')
 
 const transcript = (...rows) => new File(
@@ -23,5 +32,37 @@ describe('parseTranscript (HTML)', () => {
 
   it('reports an expired session', async () => {
     expect(await pdfParserService.parseTranscript(transcript('Sua sessão expirou'))).toMatchObject({ error: 'session_expired' })
+  })
+})
+
+describe('parseTranscript (files as the portal saves them)', () => {
+  it('uses the current code of a course that changed it', async () => {
+    const result = await pdfParserService.parseTranscript(transcript('(ENG10031) INTRODUCAO A ENGENHARIA - Aprovado'))
+    expect(result.courses.map(c => c.code)).toEqual(['ECP99002'])
+    expect(result.unrecognized).toEqual([])
+  })
+
+  it('reads a page that is not in UTF-8', async () => {
+    const latin1 = Uint8Array.from('Sua sessão expirou', char => char.charCodeAt(0))
+    expect(await pdfParserService.parseTranscript(new File([latin1], 'historico.html'))).toMatchObject({ error: 'session_expired' })
+  })
+})
+
+describe('parseTranscript (PDF)', () => {
+  const read = (...pages) => {
+    pdf.pages = pages
+    return pdfParserService.parseTranscript(new File(['%PDF'], 'historico.pdf', { type: 'application/pdf' }))
+  }
+
+  it('joins each code to its result, some lines below, on every page', async () => {
+    const { courses, unrecognized } = await read(
+      ['(INF01202)', 'ALGORITMOS E PROGRAMACAO', '6', 'A', 'Aprovado', '(MAT01353)', 'CALCULO I', 'D', 'Reprovado'],
+      ['[MAT01355]', 'ALGEBRA LINEAR', 'Liberação com crédito', '(LET01234)', 'LINGUA INGLESA', 'Aprovado'])
+    expect(courses.map(c => c.code)).toEqual(['INF01202', 'MAT01355'])
+    expect(unrecognized).toEqual(['LET01234'])
+  })
+
+  it('reports a PDF without text, such as a scanned one', async () => {
+    expect(await read([' '], [])).toMatchObject({ courses: [], error: 'empty_pdf' })
   })
 })

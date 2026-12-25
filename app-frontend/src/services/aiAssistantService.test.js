@@ -1,9 +1,10 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 
 // curriculumService reads localStorage at module load time (ref(localStorage.getItem(...))),
 // so it must be stubbed before the dynamic import below runs (static imports are hoisted).
 global.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} }
-const { findMentionedCourseCodes } = await import('./aiAssistantService.js')
+vi.stubEnv('VITE_AI_WORKER_URL', 'https://worker.test') // também lido ao carregar o módulo
+const { aiAssistantService, findMentionedCourseCodes } = await import('./aiAssistantService.js')
 
 const courses = [
   { codigo: 'ENG10001', nome: 'CIRCUITOS ELÉTRICOS I - C' },
@@ -66,5 +67,45 @@ describe('findMentionedCourseCodes with the way students write', () => {
     ['horário da inf 01203', ['INF01203']]
   ])('%s', (question, expected) => {
     expect([...findMentionedCourseCodes(question, catalog)].sort()).toEqual(expected)
+  })
+})
+
+describe('askAssistant', () => {
+  const stubReply = (body, status = 200) => {
+    const fetch = vi.fn(async () => new Response(body, { status }))
+    vi.stubGlobal('fetch', fetch)
+    return fetch
+  }
+  const sentContext = fetch => JSON.parse(fetch.mock.calls[0][1].body).context
+  afterEach(() => vi.unstubAllGlobals())
+
+  // Se esta lista mudar, atualize os avisos de privacidade (Home.vue, AiAssistantModal.vue e README.md).
+  it('sends the question and nothing about the student beyond the completed and desired courses', async () => {
+    const fetch = stubReply('{"answer":"Oi"}')
+    expect(await aiAssistantService.askAssistant('Quem dá INF01202?')).toBe('Oi')
+    expect(fetch.mock.calls[0][0]).toBe('https://worker.test')
+    expect(JSON.parse(fetch.mock.calls[0][1].body).question).toBe('Quem dá INF01202?')
+    expect(new Set(Object.keys(sentContext(fetch)))).toEqual(new Set([
+      'curso', 'disciplinas_curriculo', 'disciplinas_eletivas', 'disciplinas_elegiveis', 'turmas',
+      'disciplinas_concluidas', 'disciplinas_desejadas'
+    ]))
+  })
+
+  it('sends only the sections of the courses in the question', async () => {
+    const mentioned = stubReply('{}')
+    await aiAssistantService.askAssistant('Quem dá INF01202?')
+    expect(new Set(sentContext(mentioned).turmas.map(t => t.codigo))).toEqual(new Set(['INF01202']))
+    const none = stubReply('{}')
+    await aiAssistantService.askAssistant('e agora?')
+    expect(sentContext(none).turmas).toBe(undefined)
+  })
+
+  it('tells a rate limit, with the time to wait, from any other failure', async () => {
+    stubReply('{"error":"Limite","retryAfterSeconds":7}', 429)
+    await expect(aiAssistantService.askAssistant('oi')).rejects.toMatchObject({ message: 'Limite', isRateLimit: true, retryAfterSeconds: 7 })
+    stubReply('{}', 429)
+    await expect(aiAssistantService.askAssistant('oi')).rejects.toMatchObject({ retryAfterSeconds: 20 })
+    stubReply('<html>erro</html>', 502)
+    await expect(aiAssistantService.askAssistant('oi')).rejects.toThrow('Falha ao consultar o assistente de IA.')
   })
 })

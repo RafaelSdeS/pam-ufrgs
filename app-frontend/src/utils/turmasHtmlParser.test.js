@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest'
-import { parseProfessors, parseSchedules } from './turmasHtmlParser.js'
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import { parseProfessors, parseSchedules, parseTurmasHtml } from './turmasHtmlParser.js'
 
 describe('parseSchedules', () => {
   it('splits classes glued together and drops the credit count glued to the room', () => {
@@ -31,5 +31,46 @@ describe('parseProfessors', () => {
     expect(parseProfessors('MARIA SILVA')).toEqual(['MARIA SILVA'])
     expect(parseProfessors('PROFESSOR 2 - Ministrante')).toEqual(['PROFESSOR 2'])
     expect(parseProfessors('')).toEqual([])
+  })
+})
+
+// Os mesmos casos de test_parser_portal.py. O Node não tem DOMParser: aqui a "página" já é a lista
+// das linhas da tabela, cada uma com os textos das células.
+describe('parseTurmasHtml', () => {
+  const cell = data => ({ nodeType: 1, childNodes: [{ nodeType: 3, data }] })
+  const parse = (rows) => {
+    vi.stubGlobal('Node', { TEXT_NODE: 3 })
+    vi.stubGlobal('DOMParser', class {
+      parseFromString() {
+        const table = { querySelectorAll: () => rows.map(cells => ({ querySelectorAll: () => cells.map(cell) })) }
+        return { querySelector: () => rows.length > 0 ? table : null }
+      }
+    })
+    return parseTurmasHtml('', '2027/1')
+  }
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('reads the sections, the ones without a course name being of the course above', () => {
+    const turmas = parse([
+      ['Atividades de Ensino', 'Créditos', 'Turma', 'Vagas', '', '', '', '', 'Horários', 'Professores'],
+      ['(INF01203) ESTRUTURAS DE DADOS - CIC', '4', 'A', '30', '', '', '', '',
+        'Terça 10:30-12:10 2Sala 101 - Campus: Vale Observação: Somente EAD;', 'ANA LIMA - Ministrante'],
+      ['', '', 'B', '-', '', '', '', '', '', ''],
+      ['linha de rodapé']
+    ])
+    expect(turmas).toHaveLength(2)
+    expect(turmas[0]).toMatchObject({
+      course_code: 'INF01203', course_name: 'ESTRUTURAS DE DADOS', section_code: 'A', semester: '2027/1', capacity: 30,
+      observacao: 'Somente EAD', professor_name: 'ANA LIMA', ministrantes: ['ANA LIMA'],
+      schedules: [{ day_of_week: 'Terça-feira', start_time: '10:30:00', end_time: '12:10:00', room: 'Sala 101 - Campus: Vale' }]
+    })
+    expect(turmas[1]).toMatchObject({
+      course_code: 'INF01203', section_code: 'B', capacity: 10, observacao: '',
+      professor_name: 'Professor não definido', ministrantes: [], schedules: []
+    })
+  })
+
+  it('is empty for a page without a table, such as the login one', () => {
+    expect(parse([])).toEqual([])
   })
 })

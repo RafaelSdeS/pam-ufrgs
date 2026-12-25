@@ -11,7 +11,7 @@ global.localStorage = {
 const { dataService } = await import('./dataService.js')
 const { curriculumService } = await import('./curriculumService.js')
 const { predictionService } = await import('./predictionService.js')
-const { completeElectives, getChosenElectives, getElectiveCandidates, getProgressAt, getSemesterCards, isPlanStale, placeholderCredits, regeneratePlan, resolveSubject, semesterLabel, simulateFailure } = await import('./planService.js')
+const { completeElectives, completionMessage, getChosenElectives, getElectiveCandidates, getProgressAt, getSemesterCards, isPlanStale, makeScheduleCheck, placeholderCredits, regeneratePlan, resolveSubject, semesterLabel, simulateFailure, sumPlanCredits } = await import('./planService.js')
 const { pendingRequirements } = await import('../utils/requirements.js')
 
 const codes = list => list.map(c => c.code)
@@ -168,5 +168,49 @@ describe.each(['CIC', 'ECP'])('simulateFailure (%s, real data)', (course) => {
     const code = semesters.at(-1).find(c => !placeholderCredits(c))
     expect(simulateFailure(semesters, code, course, options)).toEqual({ delay: 1, postponed: [] })
     expect(semesters).toEqual(copy)
+  })
+})
+
+describe('sumPlanCredits', () => {
+  it('separates mandatory credits from elective ones, chosen or not', () => {
+    const elective = dataService.getElectiveCatalog('ECP').find(c => c.credits === 4)
+    const cards = getSemesterCards([['INF01202', 'ELETIVA-4'], ['MAT01353', elective.code]], 'ECP')
+    expect(sumPlanCredits(cards)).toEqual({ mandatory: 12, elective: 8 })
+  })
+})
+
+describe('makeScheduleCheck', () => {
+  const section = (course_code, day_of_week) => ({
+    course_code, section_code: 'A', semester: dataService.getCurrentSemester(),
+    schedules: [{ day_of_week, start_time: '08:30:00', end_time: '10:10:00', room: '' }]
+  })
+  const course = code => ({ code, name: code })
+  beforeEach(() => {
+    select('ECP')
+    dataService.saveCustomTurmas([section('AAA', 'Segunda-feira'), section('BBB', 'Segunda-feira'), section('CCC', 'Terça-feira')])
+  })
+
+  it('says which courses a candidate clashes with', () => {
+    const check = makeScheduleCheck('ECP')
+    expect(check([course('AAA')], course('CCC'))).toBe(null)
+    expect(check([course('AAA')], course('BBB'))).toBe('conflita com as turmas atuais de AAA')
+  })
+
+  it('ignores courses without sections today, chosen or candidate', () => {
+    const check = makeScheduleCheck('ECP')
+    expect(check([course('AAA')], course('ZZZ'))).toBe(null)
+    expect(check([course('ZZZ'), course('AAA')], course('BBB'))).toBe('conflita com as turmas atuais de AAA')
+  })
+
+  it('lets everything through once its time is over, instead of freezing the page', () => {
+    expect(makeScheduleCheck('ECP', -1)([course('AAA')], course('BBB'))).toBe(null)
+  })
+})
+
+describe('completionMessage', () => {
+  it('tells how many electives were found, and how many did not fit', () => {
+    expect(completionMessage(0, 0, 0)).toEqual([expect.stringContaining('Nenhuma eletiva'), 'info'])
+    expect(completionMessage(3, 3, 0)).toEqual(['3 de 3 eletiva(s) completada(s) com sucesso!', 'success'])
+    expect(completionMessage(3, 1, 2)[0]).toContain('2 vaga(s) sem opção compatível')
   })
 })
