@@ -154,6 +154,12 @@ const selectPage = (pageName) => {
           @click="emit('clear-browser-data')"
         ></v-list-item>
 
+        <v-list-item
+          prepend-icon="mdi-information-outline"
+          title="Sobre a PAM"
+          @click="selectPage('landing')"
+        ></v-list-item>
+
         <!-- Theme Switcher -->
         <v-list-item
           :prepend-icon="theme.global.current.value.dark ? 'mdi-weather-sunny' : 'mdi-weather-night'"

@@ -16,7 +16,7 @@ const contrast = (a, b) => {
   return (light + 0.05) / (dark + 0.05)
 }
 
-describe.each(['light', 'dark'])('tema %s', (name) => {
+describe.each(['light', 'dark', 'brand'])('tema %s', (name) => {
   const { colors } = createVuetify({ theme }).theme.computedThemes.value[name]
   const names = Object.keys(theme.themes[name].colors).filter(key => !NEUTRAL.includes(key) && !key.startsWith('on-'))
 

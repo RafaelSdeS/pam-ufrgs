@@ -1,4 +1,8 @@
+<img src="app-frontend/public/logo-nome.svg" alt="PAM" height="80">
+
 # PAM - UFRGS (Página Auxiliar à Matrícula)
+
+**Site: https://rafaelsdes.github.io/pam-ufrgs/**
 
 Este é um portal auxiliar ao processo de matrícula de estudantes de graduação da UFRGS, no momento, restrito aos cursos de Ciência da Computação e Engenharia de Computação. Acessas agora uma página estática, tudo o que é feito é processado localmente no seu dispositivo, com uma exceção: ao usar o Assistente de IA, sua pergunta e suas disciplinas concluídas e desejadas são enviadas para serviços externos (Cloudflare e Groq) que geram a resposta. Fora isso, seus dados não saem do navegador.
 

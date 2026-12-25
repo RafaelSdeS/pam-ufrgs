@@ -7,6 +7,7 @@ import { snackbar, undoLastAction } from './composables/useSnackbar'
 import { parseShareHash } from './utils/shareLink'
 
 import SideBar from './components/SideBar.vue'
+import Landing from './pages/Landing.vue'
 import Home from './pages/Home.vue'
 import GenerateSchedules from './pages/GenerateSchedules.vue'
 import GeneratedSchedule from './pages/GeneratedSchedule.vue'
@@ -32,6 +33,7 @@ watch(() => mobile.value, (isMobile) => {
 // A página fica no endereço ("#/previsao"), para Voltar e recarregar funcionarem.
 const ROUTES = {
   home: '',
+  landing: 'sobre',
   curriculum: 'matriz',
   generate_schedules: 'gerar-grade',
   generated_schedule: 'grades-geradas',
@@ -42,8 +44,13 @@ const ROUTES = {
 }
 const hash = ref(window.location.hash)
 window.addEventListener('hashchange', () => { hash.value = window.location.hash })
+const courseChosen = ref(Boolean(localStorage.getItem('ufrgs_course_chosen')))
 const currentPage = computed({
-  get: () => Object.keys(ROUTES).find(page => ROUTES[page] === hash.value.split('/')[1]) || 'home',
+  // Quem ainda não escolheu o curso vê a apresentação no lugar da tela inicial.
+  get: () => {
+    const page = Object.keys(ROUTES).find(page => ROUTES[page] === hash.value.split('/')[1]) || 'home'
+    return page === 'home' && !courseChosen.value ? 'landing' : page
+  },
   set: (page) => {
     window.location.hash = `#/${ROUTES[page]}`
     hash.value = window.location.hash
@@ -70,11 +77,11 @@ const currentCourseName = computed(() => {
   return found ? found.name : 'Ciência da Computação (CIC)'
 })
 
-// Pergunta o curso no primeiro acesso, mas não na frente de uma grade recebida por link: nesse caso
-// só ao sair dela, já com o curso do link marcado.
+// Pergunta o curso a quem chega direto em uma tela que precisa dele. A apresentação já tem a própria
+// pergunta, e uma grade recebida por link espera: só ao sair dela, já com o curso do link marcado.
 watch(currentPage, (page, previous) => {
   if (page === 'shared_schedule') modalSelectedCourse.value = parseShareHash(hash.value)?.courseCode || modalSelectedCourse.value
-  if (page === 'shared_schedule' || localStorage.getItem('ufrgs_course_chosen')) return
+  if (['shared_schedule', 'landing'].includes(page) || courseChosen.value) return
   isChangingCourse.value = false
   if (previous !== 'shared_schedule') modalSelectedCourse.value = selectedCourse.value || 'CIC'
   showCourseModal.value = true
@@ -96,10 +103,20 @@ const openCourseModal = () => {
 const confirmCourseSelection = () => {
   curriculumService.setSelectedCourse(modalSelectedCourse.value)
   localStorage.setItem('ufrgs_course_chosen', 'true')
+  courseChosen.value = true
   showCourseModal.value = false
   if (isChangingCourse.value) {
     window.location.reload()
   }
+}
+
+// Botão da apresentação: entra no app com o curso marcado nela.
+const startWithCourse = (courseCode) => {
+  isChangingCourse.value = courseChosen.value && courseCode !== selectedCourse.value
+  modalSelectedCourse.value = courseCode
+  currentPage.value = 'home'
+  window.scrollTo(0, 0)
+  confirmCourseSelection()
 }
 
 const navigateTo = (pageName) => {
@@ -149,6 +166,7 @@ const importBrowserData = async (event) => {
   <v-app>
     <!-- Barra Lateral Original (SideBar) -->
     <SideBar
+      v-if="currentPage !== 'landing'"
       v-model="drawer"
       :current-page="currentPage"
       :current-course-name="currentCourseName"
@@ -170,7 +188,7 @@ const importBrowserData = async (event) => {
     />
 
     <!-- Barra Superior Global -->
-    <v-app-bar elevation="1" class="px-2 px-md-3" height="68">
+    <v-app-bar v-if="currentPage !== 'landing'" elevation="1" class="px-2 px-md-3" height="68">
       <v-app-bar-nav-icon
         v-if="mobile"
         aria-label="Abrir menu"
@@ -178,7 +196,7 @@ const importBrowserData = async (event) => {
       ></v-app-bar-nav-icon>
 
       <v-toolbar-title class="font-weight-bold d-flex align-center ga-2 mr-2 mr-md-4" :class="mobile ? 'text-title-medium' : 'text-title-large'" style="flex: 0 1 auto;">
-        <span>PAM - UFRGS</span>
+        <span class="d-flex align-center ga-2 brand-name"><img src="/logo.svg" alt="" height="36">PAM - UFRGS</span>
       </v-toolbar-title>
 
       <!-- Botão para Trocar Curso no Topo (Desktop) -->
@@ -238,7 +256,8 @@ const importBrowserData = async (event) => {
 
     <!-- Conteúdo Principal -->
     <v-main>
-      <v-container fluid class="pa-4 pa-md-6">
+      <Landing v-if="currentPage === 'landing'" :returning="courseChosen" @start="startWithCourse" />
+      <v-container v-else fluid class="pa-4 pa-md-6">
         <Home
           v-if="currentPage === 'home'"
           :key="graduationPlanKey"
@@ -359,3 +378,9 @@ const importBrowserData = async (event) => {
     </v-snackbar>
   </v-app>
 </template>
+
+<style scoped>
+.brand-name {
+  font-family: 'Rubik', sans-serif;
+}
+</style>

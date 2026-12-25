@@ -80,7 +80,7 @@ describe('askAssistant', () => {
   const sentContext = fetch => JSON.parse(fetch.mock.calls[0][1].body).context
   afterEach(() => vi.unstubAllGlobals())
 
-  // Se esta lista mudar, atualize os avisos de privacidade (Home.vue, AiAssistantModal.vue e README.md).
+  // Se esta lista mudar, atualize os avisos de privacidade (Landing.vue, AiAssistantModal.vue e README.md).
   it('sends the question and nothing about the student beyond the completed and desired courses', async () => {
     const fetch = stubReply('{"answer":"Oi"}')
     expect(await aiAssistantService.askAssistant('Quem dá INF01202?')).toBe('Oi')

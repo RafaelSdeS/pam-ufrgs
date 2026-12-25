@@ -1,4 +1,5 @@
 // Cores do app. course1 a course8 são as das disciplinas no calendário (courseColors). theme.test.js garante que o texto fica legível em cada uma, cheia ou suave ("tonal").
+// brand é o das faixas azuis da apresentação (pages/Landing.vue), igual no modo claro e no escuro.
 export const theme = {
   themes: {
     light: {
@@ -50,4 +51,9 @@ export const theme = {
       }
     }
   }
+}
+
+theme.themes.brand = {
+  dark: true,
+  colors: { ...theme.themes.dark.colors, background: '#0F4C81', surface: '#0A3459', 'surface-light': '#0A3459' }
 }
