@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { calculateSubjectStatuses, pendingRequirements } from './requirements.js'
+import { calculateSubjectStatuses, pendingRequirements, studentSemester } from './requirements.js'
 
 const subjects = [
   { id: 'A', code: 'A', credits: 4, prerequisites: [] },
@@ -54,5 +54,21 @@ describe('calculateSubjectStatuses', () => {
   it('is case/whitespace-insensitive when matching completed ids', () => {
     const statuses = calculateSubjectStatuses(subjects, [' a '])
     expect(statuses.A).toBe('completed')
+  })
+})
+
+describe('studentSemester', () => {
+  const at = (...semesters) => semesters.map((semester, id) => ({ id, semester }))
+  const available = (...ids) => Object.fromEntries(ids.map(id => [id, 'available']))
+
+  it('is the one with the most available subjects', () => {
+    const subjects = at(1, 1, 3, 4, 4, 5)
+    expect(studentSemester(subjects, available(0, 1))).toBe(1)
+    expect(studentSemester(subjects, available(0, 3, 4, 5))).toBe(4) // uma atrasada do 1º não conta
+  })
+
+  it('is the earliest one on a tie, and the first when nothing is available', () => {
+    expect(studentSemester(at(10, 3), available(0, 1))).toBe(3)
+    expect(studentSemester(at(2, 3), {})).toBe(1)
   })
 })

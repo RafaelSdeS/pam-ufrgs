@@ -29,3 +29,14 @@ export function calculateSubjectStatuses(subjects, completedCodes = [], elective
     isCompleted(s) ? 'completed' : pendingRequirements(s, progress).length === 0 ? 'available' : 'blocked'
   ]))
 }
+
+// Semestre da matriz em que o aluno está: o que tem mais disciplinas disponíveis para ele. Uma
+// disciplina atrasada sozinha não puxa para trás; no empate, vale o menor.
+export function studentSemester(subjects, statuses) {
+  const available = {}
+  for (const s of subjects) {
+    if (statuses[s.id] === 'available') available[s.semester || 1] = (available[s.semester || 1] || 0) + 1
+  }
+  // Object.keys devolve os semestres em ordem crescente, e o sort é estável.
+  return Number(Object.keys(available).sort((a, b) => available[b] - available[a])[0] || 1)
+}
