@@ -696,7 +696,6 @@ const miniViewportRect = computed(() => {
               Salvar
             </v-btn>
             <v-btn
-              color="grey"
               variant="outlined"
               prepend-icon="mdi-close"
               class="rounded-lg font-weight-medium"
