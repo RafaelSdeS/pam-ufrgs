@@ -72,15 +72,19 @@ describe('eligible courses (ECP)', () => {
     expect(eligibleCodes()).toEqual(expect.arrayContaining(['INF01001', 'INF05029']))
   })
 
-  it('unlocks ECP99001 only with every other mandatory course plus 30 elective credits', () => {
+  it('unlocks ECP99001 with 136 mandatory and 20 elective credits, not with less', () => {
+    // 146 créditos sem o próprio ECP99001 e os TGs.
     const mandatory = curriculumService.getCurriculumSubjects('ECP').map(s => s.code)
       .filter(c => !['ECP99001', 'TG-I-ECP', 'TG-II-ECP'].includes(c))
-    dataService.saveCompletedCourses(mandatory)
-    expect(eligibleCodes()).not.toContain('ECP99001')
-
-    const electives = dataService.getElectiveCatalog('ECP').map(c => c.code)
-    dataService.saveCompletedCourses([...mandatory, ...electives])
-    expect(eligibleCodes()).toContain('ECP99001')
+    const canTake = (codes, electiveCredits) => {
+      dataService.saveCompletedCourses(codes)
+      dataService.saveExtraElectiveCredits(electiveCredits)
+      return eligibleCodes().includes('ECP99001')
+    }
+    const with136 = mandatory.filter(c => !['MAT01167', 'INF01203'].includes(c)) // 6 + 4 créditos
+    expect(canTake(mandatory, 19)).toBe(false)
+    expect(canTake(with136, 20)).toBe(true)
+    expect(canTake(with136.filter(c => c !== 'INF01082'), 20)).toBe(false)
   })
 })
 

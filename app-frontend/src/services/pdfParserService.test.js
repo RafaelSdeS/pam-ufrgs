@@ -46,6 +46,18 @@ describe('parseTranscript (files as the portal saves them)', () => {
     expect(result.unrecognized).toEqual([])
   })
 
+  // Tabela "Liberações" da matriz oficial de cada curso, depois da reforma de 2026/1.
+  it.each([
+    ['ECP', { INF01108: ['INF01075'], INF01058: ['INF01086'], INF01124: ['INF05027'], INF05501: ['INF05035'], INF01154: ['INF01082', 'INF01084'], INF01151: ['INF01085'], INF01147: ['INF01083'] }],
+    ['CIC', { INF01107: ['INF01087'], INF01108: ['INF01075'], INF01058: ['INF01086'], INF05512: ['INF05027'], INF05515: ['INF05028'], INF05516: ['INF05029'], INF01154: ['INF01082', 'INF01084'], INF01151: ['INF01085'], INF01147: ['INF01083'] }]
+  ])('gives credit for the courses that %s replaced', async (course, replacements) => {
+    curriculumService.setSelectedCourse(course)
+    for (const [old, current] of Object.entries(replacements)) {
+      const result = await pdfParserService.parseTranscript(transcript(`(${old}) NOME ANTIGO - Aprovado`))
+      expect([old, result.courses.map(c => c.code), result.unrecognized]).toEqual([old, current, []])
+    }
+  })
+
   it('reads a page that is not in UTF-8', async () => {
     const latin1 = Uint8Array.from('Sua sessão expirou', char => char.charCodeAt(0))
     expect(await pdfParserService.parseTranscript(new File([latin1], 'historico.html'))).toMatchObject({ error: 'session_expired' })

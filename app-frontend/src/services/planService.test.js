@@ -164,9 +164,10 @@ describe.each(['CIC', 'ECP'])('simulateFailure (%s, real data)', (course) => {
   const plan = () => regeneratePlan([], 0, course, options).semesters
   const subjects = () => curriculumService.getCurriculumSubjects(course)
 
-  // [curso, reprovada, dependente direta, atraso]: no CIC sobra espaço para refazer INF01202.
+  // [curso, reprovada, o que ela adia, atraso]: no CIC sobra espaço para refazer INF01202. Na ECP, sem
+  // ENG04010 faltam créditos obrigatórios para ECP99001.
   it.each([
-    ['ECP', 'MAT01353', 'MAT01354', 1], ['ECP', 'INF01194', 'TG-II-ECP', 1],
+    ['ECP', 'MAT01353', 'MAT01354', 1], ['ECP', 'ENG04010', 'ECP99001', 1],
     ['CIC', 'INF01100', 'TCC', 1], ['CIC', 'INF01202', 'INF01075', 0]
   ].filter(([c]) => c === course))('%s: failing %s postpones %s and delays graduation by %i', (_, failed, dependent, expected) => {
     const { delay, postponed } = simulateFailure(plan(), failed, course, options)

@@ -20,7 +20,10 @@
         "name": "INTRODUÇÃO À CIÊNCIA DA COMPUTAÇÃO",
         "credits": 4,
         "min_credits_required": 0,
-        "prerequisites": []
+        "prerequisites": [],
+        "synonyms": [
+          "INF01107"
+        ]
       },
       "INF05508": {
         "code": "INF05508",
@@ -44,6 +47,9 @@
         "prerequisites": [
           "INF01087",
           "INF01202"
+        ],
+        "synonyms": [
+          "INF01108"
         ]
       },
       "MAT01354": {
@@ -116,6 +122,9 @@
         "min_credits_required": 0,
         "prerequisites": [
           "INF01075"
+        ],
+        "synonyms": [
+          "INF01058"
         ]
       },
       "INF05027": {
@@ -127,6 +136,9 @@
           "INF01203",
           "MAT01353",
           "MAT01375"
+        ],
+        "synonyms": [
+          "INF05512"
         ]
       },
       "INF05005": {
@@ -182,6 +194,9 @@
         "min_credits_required": 0,
         "prerequisites": [
           "INF05027"
+        ],
+        "synonyms": [
+          "INF05515"
         ]
       },
       "INF05501": {
@@ -266,6 +281,9 @@
         "prerequisites": [
           "INF01203",
           "INF05005"
+        ],
+        "synonyms": [
+          "INF05516"
         ]
       },
       "INF01046": {
@@ -295,6 +313,9 @@
         "min_credits_required": 0,
         "prerequisites": [
           "INF01075"
+        ],
+        "synonyms": [
+          "INF01154"
         ]
       },
       "INF01045": {
@@ -316,6 +337,9 @@
         "prerequisites": [
           "INF01075",
           "INF05029"
+        ],
+        "synonyms": [
+          "INF01147"
         ]
       },
       "INF05010": {
@@ -345,6 +369,9 @@
         "min_credits_required": 0,
         "prerequisites": [
           "INF01142"
+        ],
+        "synonyms": [
+          "INF01151"
         ]
       },
       "INF99004": {
@@ -390,6 +417,9 @@
         "min_credits_required": 0,
         "prerequisites": [
           "INF01075"
+        ],
+        "synonyms": [
+          "INF01154"
         ]
       },
       "INF01194": {
@@ -1274,6 +1304,9 @@
         "prerequisites": [
           "INF01087",
           "INF01202"
+        ],
+        "synonyms": [
+          "INF01108"
         ]
       },
       "MAT01354": {
@@ -1336,6 +1369,9 @@
         "min_credits_required": 0,
         "prerequisites": [
           "INF01075"
+        ],
+        "synonyms": [
+          "INF01058"
         ]
       },
       "INF05027": {
@@ -1347,6 +1383,9 @@
           "INF01203",
           "MAT01353",
           "MAT01375"
+        ],
+        "synonyms": [
+          "INF01124"
         ]
       },
       "MAT01355": {
@@ -1465,6 +1504,9 @@
         "min_credits_required": 0,
         "prerequisites": [
           "INF01075"
+        ],
+        "synonyms": [
+          "INF01154"
         ]
       },
       "INF01045": {
@@ -1485,6 +1527,9 @@
         "prerequisites": [
           "INF01075",
           "INF05029"
+        ],
+        "synonyms": [
+          "INF01147"
         ]
       },
       "INF01085": {
@@ -1494,6 +1539,9 @@
         "min_credits_required": 0,
         "prerequisites": [
           "INF01142"
+        ],
+        "synonyms": [
+          "INF01151"
         ]
       },
       "FIS01181": {
@@ -1570,6 +1618,9 @@
         "prerequisites": [
           "INF05508",
           "MAT01375"
+        ],
+        "synonyms": [
+          "INF05501"
         ]
       },
       "ENG10002": {
@@ -1634,7 +1685,10 @@
         "credits": 2,
         "min_credits_required": 0,
         "prerequisites": [
-          "INF01075"
+          "INF01084"
+        ],
+        "synonyms": [
+          "INF01154"
         ]
       },
       "INF01194": {
@@ -1651,7 +1705,7 @@
         "code": "ECP99001",
         "name": "PROJETO DE FINAL DE CURSO DE ENGENHARIA DE COMPUTAÇÃO",
         "credits": 2,
-        "min_credits_required": 150,
+        "min_credits_required": 136,
         "prerequisites": [
           "Créditos Eletivos"
         ]
@@ -1660,7 +1714,7 @@
         "code": "TG-I-ECP",
         "name": "TRABALHO DE GRADUAÇÃO I - ECP",
         "credits": 0,
-        "min_credits_required": 150,
+        "min_credits_required": 136,
         "prerequisites": [
           "Créditos Eletivos"
         ]

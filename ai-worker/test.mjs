@@ -46,7 +46,7 @@ const ecpSubjects = [
   { code: 'ECP99002', name: 'INTRODUÇÃO À ENGENHARIA DE COMPUTAÇÃO', semester: 1, credits: 2, prerequisites: [] },
   { code: 'INF05508', name: 'LÓGICA PARA COMPUTAÇÃO', semester: 1, credits: 4, prerequisites: [] },
   { code: 'MAT01355', name: 'ÁLGEBRA LINEAR I - A', semester: 2, credits: 4, prerequisites: ['MAT01353'] },
-  { code: 'INF01075', name: 'ARQUITETURA DE COMPUTADORES', semester: 2, credits: 4, prerequisites: ['INF01202'] },
+  { code: 'INF01075', name: 'ARQUITETURA DE COMPUTADORES', semester: 2, credits: 4, prerequisites: ['INF01202', 'ECP99002'] },
   { code: 'MAT01354', name: 'CÁLCULO E GEOMETRIA ANALÍTICA II - A', semester: 2, credits: 6, prerequisites: ['MAT01353'] },
   { code: 'INF01203', name: 'ESTRUTURAS DE DADOS', semester: 2, credits: 4, prerequisites: ['INF01202'] },
   { code: 'FIS01182', name: 'FÍSICA GERAL - ELETROMAGNETISMO', semester: 2, credits: 6, prerequisites: ['FIS01181', 'MAT01353'] },
@@ -68,13 +68,13 @@ const ecpSubjects = [
   { code: 'ENG04077', name: 'CIRCUITOS ELETRÔNICOS I', semester: 6, credits: 6, prerequisites: ['ENG10002'] },
   { code: 'INF01185', name: 'CONCEPÇÃO DE CIRCUITOS INTEGRADOS I', semester: 6, credits: 4, prerequisites: ['ENG10001', 'INF01086'] },
   { code: 'ENG10003', name: 'LABORATÓRIO DE CIRCUITOS ELÉTRICOS', semester: 6, credits: 2, prerequisites: ['ENG10002'] },
-  { code: 'INF01082', name: 'LABORATÓRIO DE REDES DE COMPUTADORES', semester: 6, credits: 2, prerequisites: ['INF01075'] },
   { code: 'INF01084', name: 'REDES DE COMPUTADORES E INTERNET', semester: 6, credits: 4, prerequisites: ['INF01075'] },
   { code: 'INF01194', name: 'CONCEPÇÃO DE CIRCUITOS INTEGRADOS II', semester: 7, credits: 4, prerequisites: ['INF01175', 'INF01185'] },
+  { code: 'INF01082', name: 'LABORATÓRIO DE REDES DE COMPUTADORES', semester: 7, credits: 2, prerequisites: ['INF01084'] },
   { code: 'INF01085', name: 'SISTEMAS DISTRIBUÍDOS E TOLERANTES A FALHAS', semester: 7, credits: 4, prerequisites: ['INF01142'] },
   { code: 'MAT02219', name: 'PROBABILIDADE E ESTATÍSTICA', semester: 4, credits: 4, prerequisites: ['MAT01353'] },
-  { code: 'ECP99001', name: 'PROJETO DE FINAL DE CURSO DE ENGENHARIA DE COMPUTAÇÃO', semester: 9, credits: 2, prerequisites: [], min_credits_required: 146, min_elective_credits_required: 30 },
-  { code: 'TG-I-ECP', name: 'TRABALHO DE GRADUAÇÃO I - ECP', semester: 9, credits: 0, prerequisites: [], min_credits_required: 146, min_elective_credits_required: 30 },
+  { code: 'ECP99001', name: 'PROJETO DE FINAL DE CURSO DE ENGENHARIA DE COMPUTAÇÃO', semester: 9, credits: 2, prerequisites: [], min_credits_required: 136, min_elective_credits_required: 20 },
+  { code: 'TG-I-ECP', name: 'TRABALHO DE GRADUAÇÃO I - ECP', semester: 9, credits: 0, prerequisites: [], min_credits_required: 136, min_elective_credits_required: 20 },
   { code: 'TG-II-ECP', name: 'TRABALHO DE GRADUAÇÃO II - ECP', semester: 10, credits: 0, prerequisites: ['ECP99001', 'TG-I-ECP'] }
 ]
 
@@ -195,7 +195,7 @@ const cases = [
     label: '[ECP] Regra especial de créditos mínimos (Projeto de Final de Curso)',
     question: 'Quantos créditos obrigatórios e eletivos eu preciso ter concluído pra cursar o Projeto de Final de Curso de Engenharia de Computação (ECP99001)?',
     context: { curso: 'ECP', disciplinas_curriculo: ecpCurriculum, disciplinas_concluidas: [], disciplinas_desejadas: [], disciplinas_elegiveis: [] },
-    mustContain: ['146', '30']
+    mustContain: ['136', '20']
   },
   {
     label: '[ELETIVA-ECP] Pré-requisito de uma eletiva (Bancos de Dados, fora da grade obrigatória de ECP)',
