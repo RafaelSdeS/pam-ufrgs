@@ -89,7 +89,7 @@ Para atualizar as disciplinas e vagas com os dados do Portal do Aluno da UFRGS, 
    ```
    Se faltar uma decisão, ele para e diz qual: dar um código a uma atividade que não tem (`own_codes`) ou escolher a sugerida entre disciplinas alternativas (`equivalents`).
 4. Importe as turmas, como na seção anterior.
-5. Curso novo: classifique as disciplinas em `courseDifficulty.js` e confira os prefixos em `courseCampus.js`. O `npm test` diz quais faltam na dificuldade. Enquanto ninguém do curso tiver conferido os dados, deixe `"beta": true`.
+5. Curso novo: classifique as disciplinas em `courseDifficulty.js` e confira os prefixos em `courseCampus.js`. O `npm test` diz quais faltam na dificuldade. Acrescente também o grupo aos sugeridos em `coletar_turmas.js`, os nomes curtos das disciplinas da 2ª etapa em `Landing.vue` (`SHORT_NAMES`) e o nome do curso nos textos deste README e do `app-frontend/index.html`. Enquanto ninguém do curso tiver conferido os dados, deixe `"beta": true`.
 
 ---
 
