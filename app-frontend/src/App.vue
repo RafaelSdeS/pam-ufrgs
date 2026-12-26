@@ -14,6 +14,7 @@ import GeneratedSchedule from './pages/GeneratedSchedule.vue'
 import CurriculumCanvas from './pages/CurriculumCanvas.vue'
 import TurmasModal from './components/TurmasModal.vue'
 import ElectivesModal from './components/ElectivesModal.vue'
+import BetaNotice from './components/BetaNotice.vue'
 import EntrySemesterSelect from './components/EntrySemesterSelect.vue'
 import AiAssistantModal from './components/AiAssistantModal.vue'
 import SavedSchedules from './pages/SavedSchedules.vue'
@@ -334,6 +335,7 @@ const importBrowserData = async (event) => {
               </v-card-text>
             </v-card>
           </v-radio-group>
+          <BetaNotice :course-code="modalSelectedCourse" />
           <EntrySemesterSelect v-model="modalEntrySemester" :course-code="modalSelectedCourse" />
         </v-card-text>
         <v-card-actions class="px-6 pb-5 pt-0 justify-end">

@@ -92,14 +92,15 @@ describe('SharedSchedule', () => {
 })
 
 describe('Landing', () => {
-  it.each(['CIC', 'ECP'])('shows a real schedule and the whole course, semester by semester (%s)', async (course) => {
+  it.each([['CIC', 'TCC'], ['ECP', 'ENG10001'], ['ELE', 'Estágio']])('shows a real schedule and the whole course, semester by semester (%s)', async (course, label) => {
     curriculumService.setSelectedCourse(course)
     const html = await render(await pages['./Landing.vue']())
     // Toda disciplina do exemplo tem nome curto; sem ele, apareceria o código.
     const names = [...html.matchAll(/<strong[^>]*>([^<]*)<\/strong><span[^>]*>\d\d:\d\d</g)].map(m => m[1])
     expect(names).toContain('Cálculo II')
     expect(names.filter(name => /\d{5}/.test(name))).toEqual([])
-    expect(html).toContain(course === 'CIC' ? 'TCC' : 'ENG10001')
+    expect(html).toContain(label)
+    expect(html.includes('está em teste')).toBe(course === 'ELE')
     expect(html).toContain('Cloudflare e Groq')
   })
 })

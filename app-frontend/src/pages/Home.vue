@@ -4,6 +4,7 @@ import { dataService } from '../services/dataService'
 import { curriculumService } from '../services/curriculumService'
 import { isPlanStale, semesterLabel } from '../services/planService'
 import { DAY_NAMES, dayIndex, formatRoom, sortItems } from '../utils/schedule'
+import BetaNotice from '../components/BetaNotice.vue'
 import CampusChip from '../components/CampusChip.vue'
 import EntrySemesterPrompt from '../components/EntrySemesterPrompt.vue'
 
@@ -65,6 +66,7 @@ function getNextStep({ semester, plan, isStale, mySchedule }) {
 
     <v-divider class="mb-6"></v-divider>
 
+    <BetaNotice :course-code="curriculumService.getSelectedCourse()" class="mb-4" />
     <EntrySemesterPrompt @saved="entryAnswers++" />
 
     <v-card class="pa-4 pa-md-6 mb-6" elevation="2" rounded="lg">

@@ -115,7 +115,7 @@ describe('courses waived by entry semester (CIC)', () => {
   })
 
   it('asks for the whole curriculum when nothing is waived', () => {
-    for (const course of ['CIC', 'ECP']) {
+    for (const course of ['CIC', 'ECP', 'ELE']) {
       const subjects = dataService.getStudentSubjects(course)
       expect(subjects.reduce((sum, s) => sum + s.credits, 0)).toBe(curriculumService.getGraduationRequirements(course).mandatory)
       expect(subjects).toMatchObject(curriculumService.getCurriculumSubjects(course))
@@ -438,13 +438,13 @@ describe('sections', () => {
 })
 
 describe('getElectiveCatalog', () => {
-  it.each(['CIC', 'ECP'])('has no graduation project, of either course (%s)', (course) => {
+  it.each(['CIC', 'ECP', 'ELE'])('has no graduation project, of any course (%s)', (course) => {
     const codes = dataService.getElectiveCatalog(course).map(c => c.code)
-    expect(codes.filter(c => ['ECP99001', 'TG-I-ECP', 'TG-II-ECP', 'TCC-CIC'].includes(c))).toEqual([])
+    expect(codes.filter(c => ['ECP99001', 'TG-I-ECP', 'TG-II-ECP', 'TCC-CIC', 'PD1-ELE', 'ELE99001'].includes(c))).toEqual([])
   })
 
   // Total de eletivas na matriz oficial de 2027/1 (sem as VAERE, de validação de créditos).
-  it.each([['CIC', 105], ['ECP', 80]])('has the electives of the official curriculum (%s)', (course, total) => {
+  it.each([['CIC', 105], ['ECP', 80], ['ELE', 63]])('has the electives of the official curriculum (%s)', (course, total) => {
     expect(dataService.getElectiveCatalog(course)).toHaveLength(total)
   })
 
@@ -456,7 +456,7 @@ describe('getElectiveCatalog', () => {
     expect(cic).not.toContain('ENG10026')
   })
 
-  it.each(['CIC', 'ECP'])('only requires courses the app knows, or the requirement would be ignored (%s)', (course) => {
+  it.each(['CIC', 'ECP', 'ELE'])('only requires courses the app knows, or the requirement would be ignored (%s)', (course) => {
     const { known } = dataService.getProgress(course)
     const unknown = dataService.getElectiveCatalog(course).flatMap(c => c.prerequisites.filter(p => !known.has(p)).map(p => `${c.code}: ${p}`))
     expect(unknown).toEqual([])

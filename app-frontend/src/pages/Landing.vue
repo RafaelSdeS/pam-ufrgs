@@ -6,6 +6,7 @@ import { dataService } from '../services/dataService'
 import { curriculumService } from '../services/curriculumService'
 import { predictionService } from '../services/predictionService'
 import { scheduleGeneratorService } from '../services/scheduleGeneratorService'
+import BetaNotice from '../components/BetaNotice.vue'
 import { courseColors, dayIndex, formatDuration, layoutSchedule, scheduleStats, sectionToItems, SHIFTS, sortItems, timeToMinutes } from '../utils/schedule'
 
 defineProps({ returning: Boolean }) // já escolheu o curso antes
@@ -18,7 +19,8 @@ const course = ref(curriculumService.getSelectedCourse())
 const STAGE = 2
 // Nomes curtos, que cabem no bloco. Se a etapa mudar, a disciplina nova aparece pelo código.
 const SHORT_NAMES = {
-  FIS01182: 'Física II', INF01075: 'Arquitetura de Computadores', INF01088: 'Teste de Software', INF01203: 'Estruturas de Dados',
+  FIS01182: 'Física II', FIS01183: 'Física III', INF01075: 'Arquitetura de Computadores', INF01088: 'Teste de Software',
+  INF01202: 'Algoritmos e Programação', INF01203: 'Estruturas de Dados', QUI01121: 'Química',
   MAT01354: 'Cálculo II', MAT01355: 'Álgebra Linear', MAT01375: 'Matemática Discreta', MAT02219: 'Probabilidade'
 }
 const DAY_SHIFTS = SHIFTS.slice(0, 2) // à noite quase não há turmas
@@ -83,14 +85,14 @@ const defaultCreditLimit = computed(() => curriculumService.getCourseInfo(course
 const creditLimits = computed(() => [-8, -4, 0, 4].map(difference => defaultCreditLimit.value + difference))
 const creditLimit = ref(defaultCreditLimit.value)
 watch(defaultCreditLimit, limit => { creditLimit.value = limit })
-const AREA_COLORS = { INF: 'course1', MAT: 'course2', FIS: 'course3', ENG: 'course7', ECP: 'course6' }
+const AREA_COLORS = { INF: 'course1', MAT: 'course2', FIS: 'course3', ENG: 'course7', ECP: 'course6', ELE: 'course6' }
 const forecast = computed(() => predictionService.generateGraduationPlan({
   subjects: curriculumService.getCurriculumSubjects(course.value),
   electiveCreditsRemaining: curriculumService.getGraduationRequirements(course.value).elective,
   creditLimit: creditLimit.value
 }).semesters.map(({ subjects }) => subjects.map(({ code, name, credits }) => ({
   name,
-  label: code.startsWith('ELETIVA') ? 'Eletiva' : /^(TCC|TG)/.test(code) ? 'TCC' : code,
+  label: code.startsWith('ELETIVA') ? 'Eletiva' : code.startsWith('ESTAGIO') ? 'Estágio' : /^(TCC|TG|PD)/.test(code) ? 'TCC' : code,
   color: `bg-${AREA_COLORS[code.slice(0, 3)] || 'course8'}`,
   height: `${Math.max(4, credits) * 9}px`
 }))))
@@ -132,6 +134,7 @@ const FEATURES = [
               <span>{{ title }}</span>
             </label>
           </fieldset>
+          <BetaNotice :course-code="course" class="beta" />
           <v-btn color="course2" size="x-large" class="text-none cta" @click="emit('start', course)">
             {{ returning ? 'Voltar ao app' : 'Montar minha grade' }}
           </v-btn>
@@ -292,6 +295,10 @@ a {
 }
 .small {
   font-size: 0.9375rem;
+}
+.beta {
+  margin-top: 16px;
+  max-width: 34rem;
 }
 .cta {
   margin: 24px 0 12px;

@@ -22,7 +22,7 @@ const select = (course) => {
   curriculumService.setSelectedCourse(course)
 }
 
-describe.each(['CIC', 'ECP'])('completeElectives (%s, real data)', (course) => {
+describe.each(['CIC', 'ECP', 'ELE'])('completeElectives (%s, real data)', (course) => {
   beforeEach(() => select(course))
 
   const generate = () => predictionService.generateGraduationPlan({
@@ -177,9 +177,9 @@ describe('isPlanStale', () => {
   })
 })
 
-describe.each(['CIC', 'ECP'])('simulateFailure (%s, real data)', (course) => {
+describe.each(['CIC', 'ECP', 'ELE'])('simulateFailure (%s, real data)', (course) => {
   beforeEach(() => select(course))
-  const options = { creditLimit: 24 }
+  const options = { creditLimit: curriculumService.getCourseInfo(course).credit_limit }
   const plan = () => regeneratePlan([], 0, course, options).semesters
   const subjects = () => curriculumService.getCurriculumSubjects(course)
 
@@ -187,7 +187,8 @@ describe.each(['CIC', 'ECP'])('simulateFailure (%s, real data)', (course) => {
   // ENG04010 faltam créditos obrigatórios para ECP99001.
   it.each([
     ['ECP', 'MAT01353', 'MAT01354', 1], ['ECP', 'ENG04010', 'ECP99001', 1],
-    ['CIC', 'INF01100', 'TCC', 1], ['CIC', 'INF01202', 'INF01075', 0]
+    ['CIC', 'INF01100', 'TCC', 1], ['CIC', 'INF01202', 'INF01075', 0],
+    ['ELE', 'ENG04076', 'ENG04032', 1]
   ].filter(([c]) => c === course))('%s: failing %s postpones %s and delays graduation by %i', (_, failed, dependent, expected) => {
     const { delay, postponed } = simulateFailure(plan(), failed, course, options)
     expect(delay).toBe(expected)

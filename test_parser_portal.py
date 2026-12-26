@@ -77,7 +77,7 @@ class ParserPortalTest(unittest.TestCase):
     def test_curso_pelo_nome_exato_do_grupo_ou_pelo_nome_do_arquivo(self):
         for grupo, curso in {
             'CIÊNCIA DA COMPUTAÇÃO': 'cic', 'ENGENHARIA DA COMPUTAÇÃO': 'ecp',
-            'ENGENHARIA ELÉTRICA': None, 'CIÊNCIA DE DADOS - SERRA': None, 'ANÁLISES CLÍNICAS - FAR': None,
+            'ENGENHARIA CIVIL': None, 'CIÊNCIA DE DADOS - SERRA': None, 'ANÁLISES CLÍNICAS - FAR': None,
         }.items():
             self.assertEqual(identificar_curriculo(f'Grupo de Matrícula: <b>{grupo}</b>', 'cic.html'), (curso, grupo))
         self.assertEqual(identificar_curriculo('', 'ecp_27_1.html')[0], 'ecp')

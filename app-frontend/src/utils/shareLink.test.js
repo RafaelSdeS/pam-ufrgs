@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import courses from '../data/courses.json'
 import { buildShareHash, parseShareHash } from './shareLink.js'
 
 const item = (course_code, section_code) => ({ course_code, section_code })
@@ -10,6 +11,10 @@ describe('share link', () => {
     expect(parseShareHash(hash)).toEqual({
       courseCode: 'ECP', semester: '2026/2', sections: [item('INF01202', 'A'), item('MAT01353', 'B2')]
     })
+  })
+
+  it('opens a schedule of any course of the app', () => {
+    Object.keys(courses).forEach(code => expect(parseShareHash(`#/grade/${code}/2026-2/INF01202.A`)?.courseCode).toBe(code))
   })
 
   it.each([

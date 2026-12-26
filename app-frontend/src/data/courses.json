@@ -16,5 +16,19 @@
     "credit_limit": 24,
     "equivalents": [["MAT02219", "MAT02050"]],
     "own_codes": { "TRABALHO DE GRADUAÇÃO I - ECP": "TG-I-ECP", "TRABALHO DE GRADUAÇÃO II - ECP": "TG-II-ECP" }
+  },
+  "ELE": {
+    "name": "Engenharia Elétrica",
+    "aliases": [],
+    "portal_group": "ENGENHARIA ELÉTRICA",
+    "report": "https://www1.ufrgs.br/PortalEnsino/GraduacaoCurriculos/plone.php?r=relatorio&curso=323&habilitacao=76&curriculo=212",
+    "credit_limit": 30,
+    "beta": true,
+    "equivalents": [["FIS01181", "FIS01080"], ["ENG03055", "ENG09044", "MED05011"], ["BIO11010", "ENG03010", "ENG09028"]],
+    "own_codes": {
+      "ESTÁGIO SUPERVISIONADO - ELE": "ESTAGIO-ELE",
+      "PROJETO DE DIPLOMAÇÃO I - ELE (PD1)": "PD1-ELE",
+      "PROJETO DE DIPLOMAÇÃO II - ELE (PD2)": "PD2-ELE"
+    }
   }
 }

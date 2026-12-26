@@ -1,4 +1,4 @@
-// Estimativa de dificuldade por reputação geral entre alunos do CIC/ECP - não é uma medida oficial.
+// Estimativa de dificuldade, não uma medida oficial. Em CIC e ECP, pela reputação geral entre os alunos.
 // Chaves ausentes caem no fallback 'medio' em getCourseDifficulty.
 // Classificação revisada a partir das súmulas/planos de ensino oficiais (Portal de Ensino UFRGS,
 // dep.ina/planos) baixados para ementas_ufrgs/{cic,ecp,comum}/ na raiz do repo - não só reputação de corredor.
@@ -156,6 +156,86 @@ export const COURSE_DIFFICULTY = {
   ENG10018: 'dificil',
   ENG10026: 'dificil',
 
+  // Engenharia Elétrica: opinião de quem fez o app, pelo assunto, pelos pré-requisitos e pela comparação com
+  // as de cima. Nenhum aluno do curso conferiu ainda.
+  ENG04079: 'facil', // Aprendizagem Autônoma I: métodos de estudo e adaptação ao curso
+  ENG04080: 'facil', // Introdução à Engenharia Elétrica: ambientação, como a ECP99002
+  ARQ03318: 'facil', // desenho técnico: muitas pranchas, pouca teoria
+  ARQ03319: 'facil',
+  ADM01135: 'facil', // Engenharia Econômica: matemática financeira, 2 créditos
+  DIR04423: 'facil',
+  ENG03055: 'facil', // segurança do trabalho, como as duas abaixo: legislação e normas
+  ENG09044: 'facil',
+  MED05011: 'facil',
+  BIO11010: 'facil', // ambiente e ecologia, como as duas abaixo: leitura e trabalhos
+  ENG03010: 'facil',
+  ENG09028: 'facil',
+  FIS02009: 'facil', // divulgação científica, sem cálculo
+  ELE99003: 'facil', // seminário e relatório do estágio
+  'ESTAGIO-ELE': 'facil',
+  ARQ03317: 'medio', // Geometria Descritiva: exige visão espacial
+  QUI01121: 'medio',
+  ENG02213: 'medio', // Materiais Elétricos: conteúdo extenso, mais descritivo que as físicas
+  IPH01111: 'medio',
+  IPH02009: 'medio',
+  ENG04075: 'medio', // Eletrônica Digital I: portas lógicas, Karnaugh e circuitos sequenciais
+  ENG04475: 'medio', // Microprocessadores I: programação em baixo nível, com laboratório
+  ENG04460: 'medio', // Aplicações Industriais da Eletrônica: retificadores e conversores
+  ENG04466: 'medio', // Instalações Elétricas: normas e projeto
+  ENG04053: 'medio',
+  ENG10023: 'medio',
+  ENG04421: 'medio', // centrais, redes e subestações, como as cinco abaixo: aplicação de Conversão de Energia
+  ENG04422: 'medio',
+  ENG04070: 'medio',
+  ENG10039: 'medio',
+  ENG10040: 'medio',
+  ENG04071: 'medio',
+  ENG10014: 'medio',
+  ENG04462: 'medio',
+  ENG04458: 'medio',
+  ENG04478: 'medio',
+  ENG03049: 'medio',
+  ENG03050: 'medio',
+  ENG03052: 'medio',
+  ENG03062: 'medio',
+  ENG03063: 'medio',
+  ENG03066: 'medio',
+  INF01057: 'medio',
+  INF01126: 'medio',
+  INF01212: 'medio',
+  ELE99001: 'medio', // projeto de diplomação, como os trabalhos de conclusão acima
+  ELE99002: 'medio',
+  'PD1-ELE': 'medio',
+  'PD2-ELE': 'medio',
+  FIS01080: 'dificil', // Física I, como a FIS01181
+  FIS01184: 'dificil', // continua a Física III (FIS01183)
+  ENG01156: 'dificil', // Mecânica: estática e dinâmica, com Física I e Cálculo II
+  ENG01140: 'dificil', // Resistência dos Materiais: continua a Mecânica
+  ENG04074: 'dificil', // a sequência de circuitos, base do resto do curso, como as duas abaixo
+  ENG04076: 'dificil',
+  ENG04032: 'dificil',
+  ENG04454: 'dificil', // eletromagnetismo com cálculo vetorial, como a ENG04010 e as sete abaixo
+  ENG04404: 'dificil',
+  ENG04436: 'dificil',
+  ENG04438: 'dificil',
+  ENG04439: 'dificil',
+  ENG04001: 'dificil',
+  ENG04039: 'dificil',
+  ENG04040: 'dificil',
+  ENG04407: 'dificil', // Conversão de Energia: transformadores e máquinas elétricas
+  ENG04408: 'dificil',
+  ENG04073: 'dificil', // Sistemas de Controle: continua Sistemas e Sinais (ENG10017)
+  ENG04444: 'dificil', // Sistemas de Potência: fluxo de carga e curto-circuito, com métodos numéricos
+  ENG10016: 'dificil', // continuam Sistemas de Potência
+  ENG10041: 'dificil',
+  ENG04461: 'dificil', // vale por Sistemas Digitais para Computadores (INF01175) na ECP
+  ENG04003: 'dificil', // Eletrônica das Comunicações: eletrônica analógica em alta frequência
+  ENG04014: 'dificil', // probabilidade e sinais, como as duas abaixo
+  ENG04067: 'dificil',
+  ENG04068: 'dificil',
+  ENG03064: 'dificil', // física de reatores
+  ENG03065: 'dificil',
+
   // Tópicos Especiais: o assunto muda a cada semestre. Classificados pelo que foi oferecido em 2026/2
   // (observação da turma e plano de ensino); revisar quando importar as turmas de outro semestre. Os
   // sem turma não têm assunto e ficam no fallback.
@@ -169,7 +249,11 @@ export const COURSE_DIFFICULTY = {
   INF01080: 'dificil', // Aprendizado por Reforço: três provas teóricas, laboratórios, seminário e projeto
   INF05030: 'medio', // Interpretabilidade de Aprendizado de Máquina: questionário, projetos e laboratórios
   INF05032: 'dificil', // Computação Quântica: espaços de Hilbert e algoritmos quânticos, listas, dois projetos e prova final
-  INF05033: 'facil' // espelho de INF99003 (Projeto em Ciência e Inovação)
+  INF05033: 'facil', // espelho de INF99003 (Projeto em Ciência e Inovação)
+  ENG04015: 'medio', // as quatro da Elétrica não trazem o assunto; as aulas são em laboratório
+  ENG04019: 'medio',
+  ENG04081: 'medio',
+  ENG04471: 'medio'
 }
 
 const LABELS = { facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' }

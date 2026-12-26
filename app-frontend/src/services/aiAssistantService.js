@@ -9,6 +9,9 @@ const WORKER_URL = import.meta.env.VITE_AI_WORKER_URL
 const NICKNAMES = {
   ECP99002: ['Introdução à Engenharia'],
   EDU03071: ['Libras'],
+  ENG04032: ['Circuitos III'],
+  ENG04074: ['Circuitos I'],
+  ENG04076: ['Circuitos II'],
   ENG10003: ['Laboratório de Circuitos'],
   FIS01182: ['Eletromagnetismo'],
   INF01043: ['Interação Humano-Computador'],
@@ -126,7 +129,7 @@ export const aiAssistantService = {
     const listedCodes = new Set([...disciplinasCurriculo, ...disciplinasEletivas].map(c => c.codigo))
 
     const context = {
-      curso: courseCode,
+      curso: `${courseCode} (${curriculumService.getCourseName(courseCode)})`,
       disciplinas_curriculo: disciplinasCurriculo,
       disciplinas_eletivas: disciplinasEletivas,
       disciplinas_concluidas: completed,

@@ -95,14 +95,14 @@ class ImportacaoTest(unittest.TestCase):
             pagina = PAGINA.replace('ENGENHARIA DA COMPUTAÇÃO', grupo)
             return f'<section class="pam-grupo"><select><option selected>{semestre}</option></select>{pagina}</section>'
 
-        self.salvar('turmas_2027_1.html', secao('ENGENHARIA ELÉTRICA') + secao('CIÊNCIA DA COMPUTAÇÃO'))
+        self.salvar('turmas_2027_1.html', secao('ENGENHARIA CIVIL') + secao('CIÊNCIA DA COMPUTAÇÃO'))
         base, saida = self.importar()
         self.assertEqual([t['section_code'] for t in base['turmas']['cic']], ['A', 'B'])
         self.assertEqual(base['turmas']['cic'][0]['curriculums'], ['CIC'])
         # A Elétrica já foi lida como ECP: só entra quem tem curso no app.
         self.assertEqual(base['turmas']['ecp'], self.base['turmas']['ecp'])
         self.assertEqual(set(base['turmas']), {'cic', 'ecp'})
-        self.assertIn('1 grupo(s) sem curso no app, ignorado(s): ENGENHARIA ELÉTRICA', saida)
+        self.assertIn('1 grupo(s) sem curso no app, ignorado(s): ENGENHARIA CIVIL', saida)
 
         self.salvar('ecp.html', secao('ENGENHARIA DA COMPUTAÇÃO', semestre='2026/2'))
         depois, saida = self.importar()

@@ -36,7 +36,7 @@
   const semestre = prompt('Semestre:', `${daquiADoisMeses.getFullYear()}/${daquiADoisMeses.getMonth() < 6 ? 1 : 2}`)?.trim()
   if (!semestre) return
   if (!/^\d{4}\/[12]$/.test(semestre)) return alert(`Semestre inválido: ${semestre}. Use o formato 2027/1.`)
-  const escolha = prompt('Grupos, separados por ponto e vírgula (vazio = todos):', 'CIÊNCIA DA COMPUTAÇÃO; ENGENHARIA DA COMPUTAÇÃO')
+  const escolha = prompt('Grupos, separados por ponto e vírgula (vazio = todos):', 'CIÊNCIA DA COMPUTAÇÃO; ENGENHARIA DA COMPUTAÇÃO; ENGENHARIA ELÉTRICA')
   if (escolha === null) return
   const pedidos = escolha.split(';').map(nome => nome.trim().toUpperCase()).filter(Boolean)
   const nomeDe = opcao => opcao.textContent.trim()
