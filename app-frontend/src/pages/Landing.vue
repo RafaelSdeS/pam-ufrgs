@@ -11,7 +11,7 @@ import { courseColors, dayIndex, formatDuration, layoutSchedule, scheduleStats, 
 defineProps({ returning: Boolean }) // já escolheu o curso antes
 const emit = defineEmits(['start'])
 
-const COURSES = [{ value: 'CIC', title: 'Ciência da Computação' }, { value: 'ECP', title: 'Engenharia de Computação' }]
+const COURSES = curriculumService.getCoursesList().map(({ code }) => ({ value: code, title: curriculumService.getCourseName(code) }))
 const course = ref(curriculumService.getSelectedCourse())
 
 // O exemplo é a 2ª etapa, a primeira em que o aluno escolhe as turmas.
@@ -79,8 +79,10 @@ const hours = computed(() => {
   return Array.from({ length: endHour - startHour }, (_, i) => ({ hour: startHour + i, top: `${i / (endHour - startHour) * 100}%` }))
 })
 
-const CREDIT_LIMITS = [16, 20, 24, 28]
-const creditLimit = ref(24)
+const defaultCreditLimit = computed(() => curriculumService.getCourseInfo(course.value).credit_limit)
+const creditLimits = computed(() => [-8, -4, 0, 4].map(difference => defaultCreditLimit.value + difference))
+const creditLimit = ref(defaultCreditLimit.value)
+watch(defaultCreditLimit, limit => { creditLimit.value = limit })
 const AREA_COLORS = { INF: 'course1', MAT: 'course2', FIS: 'course3', ENG: 'course7', ECP: 'course6' }
 const forecast = computed(() => predictionService.generateGraduationPlan({
   subjects: curriculumService.getCurriculumSubjects(course.value),
@@ -175,7 +177,7 @@ const FEATURES = [
           </p>
           <fieldset>
             <legend>Créditos por semestre</legend>
-            <label v-for="limit in CREDIT_LIMITS" :key="limit" class="choice">
+            <label v-for="limit in creditLimits" :key="limit" class="choice">
               <input v-model="creditLimit" type="radio" name="creditos" :value="limit">
               <span>{{ limit }}</span>
             </label>

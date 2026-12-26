@@ -311,7 +311,7 @@ export const scheduleGeneratorService = {
       const secs = sectionsByCourse[code] || []
       if (secs.length === 0) {
         if (otherCurriculumCodes.has(String(code).toUpperCase())) {
-          const msg = `A disciplina "${c.name || code}" tem turma neste semestre, mas só aberta para o outro currículo. Confirme no Portal do Aluno se abre vaga para o seu currículo também.`
+          const msg = `A disciplina "${c.name || code}" tem turma neste semestre, mas só aberta para outro currículo. Confirme no Portal do Aluno se abre vaga para o seu currículo também.`
           reasons.push(msg)
           restrictedReasons.push(msg)
         } else {

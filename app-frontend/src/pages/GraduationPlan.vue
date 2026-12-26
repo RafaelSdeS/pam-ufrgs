@@ -140,7 +140,7 @@ function checkSemesterSchedule(sem) {
         parts.push(`Ainda sem turma cadastrada para: ${trulyMissing.map(c => c.code).join(', ')}. Normal para semestres futuros - não é um conflito.`)
       }
       if (restricted.length > 0) {
-        parts.push(`Tem turma neste período, mas só aberta para o outro currículo: ${restricted.map(c => c.code).join(', ')}. Confirme no Portal do Aluno se abre vaga para o seu currículo também.`)
+        parts.push(`Tem turma neste período, mas só aberta para outro currículo: ${restricted.map(c => c.code).join(', ')}. Confirme no Portal do Aluno se abre vaga para o seu currículo também.`)
       }
       scheduleChecks[sem.index] = { status: restricted.length > 0 ? 'restricted' : 'unavailable', detail: parts.join(' ') }
     } else {

@@ -66,8 +66,10 @@ describe('isElectiveItem', () => {
   })
 })
 
-// As matrizes são escritas à mão: um código errado num pré-requisito trancaria a previsão sem aviso.
-describe.each(['CIC', 'ECP'])('curriculum data (%s)', (course) => {
+// Um código errado num pré-requisito trancaria a previsão sem aviso.
+const COURSES = curriculumService.getCoursesList().map(c => c.code)
+
+describe.each(COURSES)('curriculum data (%s)', (course) => {
   const subjects = curriculumService.getCurriculumSubjects(course)
 
   it('has each course once, adding up to the mandatory credits of the degree', () => {

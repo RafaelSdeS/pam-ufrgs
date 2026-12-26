@@ -10,7 +10,7 @@ describe('course difficulty', () => {
   })
 
   it('rates every course by name, except the special topics without sections, which have no subject', () => {
-    const missing = ['cic', 'ecp'].flatMap(course => {
+    const missing = Object.keys(academicData.courses).flatMap(course => {
       const semester = academicData.turmas[course].map(t => t.semester).sort().at(-1)
       const offered = new Set(academicData.turmas[course].filter(t => t.semester === semester).map(t => t.course_code))
       return Object.values(academicData.courses[course])

@@ -1,45 +1,33 @@
 import { ref } from 'vue'
-import ufrgsData from '../data/ufrgs_data.json'
-import { ecpSubjects } from '../data/ecpCurriculum'
+import courses from '../data/courses.json'
 
 const currentCourseRef = ref(localStorage.getItem('ufrgs_selected_course') || 'CIC')
 
-// Fonte: https://www.ufrgs.br/site/ensino/graduacao/{ciencia-da-computacao,engenharia-de-computacao}/
-// (aba "Grade Curricular" -> "Dados Currículo")
-const graduationRequirements = {
-  CIC: { mandatory: 166, elective: 16, complementary: 6 },
-  ECP: { mandatory: 148, elective: 46, complementary: 6 }
-}
+// data/courses.json é a lista de cursos do app. A matriz de cada um fica em data/curriculums/<curso>.json:
+// créditos exigidos, disciplinas obrigatórias e, em `entry_waivers`, as obrigatórias de que está
+// dispensado quem entrou no curso até o semestre indicado.
+const curriculums = Object.fromEntries(
+  Object.entries(import.meta.glob('../data/curriculums/*.json', { eager: true, import: 'default' }))
+    .map(([path, data]) => [path.match(/(\w+)\.json$/)[1].toUpperCase(), data])
+)
 
-// Obrigatórias de que está dispensado quem entrou no curso até o semestre indicado. Fonte: tabela
-// "Liberações" do relatório oficial da matriz ("Ingresso até 2023/2"). Falta de propósito INF05008,
-// que só dispensa quem entrou até 2005/2. A ECP não tem dispensa por ingresso.
-const entryWaivers = {
-  CIC: {
-    INF01088: '2025/2',
-    INF99003: '2024/1',
-    INF01008: '2023/2',
-    INF01017: '2023/2',
-    INF01045: '2023/1',
-    INF01100: '2023/1',
-    INF99004: '2022/2'
-  }
-}
+const withoutAccents = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
 export const curriculumService = {
   selectedCourseRef: currentCourseRef,
 
   getCoursesList() {
-    return [
-      { code: 'CIC', name: 'Ciência da Computação (CIC)' },
-      { code: 'ECP', name: 'Engenharia de Computação (ECP)' }
-    ]
+    return Object.entries(courses).map(([code, { name }]) => ({ code, name: `${name} (${code})` }))
+  },
+
+  // O que courses.json diz do curso; CIC se ele não existe no app.
+  getCourseInfo(courseCode) {
+    return courses[this.normalizeCurriculumCode(courseCode)] || courses.CIC
   },
 
   // Sem a sigla: "Engenharia de Computação".
   getCourseName(courseCode) {
-    const code = this.normalizeCurriculumCode(courseCode)
-    return this.getCoursesList().find(c => c.code === code)?.name.replace(/ \(.*\)$/, '') || courseCode
+    return courses[this.normalizeCurriculumCode(courseCode)]?.name || courseCode
   },
 
   getSelectedCourse() {
@@ -51,46 +39,21 @@ export const curriculumService = {
     currentCourseRef.value = courseCode
   },
 
+  _getCurriculum(courseCode) {
+    return curriculums[this.normalizeCurriculumCode(courseCode)] || curriculums.CIC
+  },
+
   getCurriculumSubjects(courseCode) {
-    if (courseCode === 'ECP') {
-      return ecpSubjects.map(item => ({
-        id: item.code,
-        code: item.code,
-        name: item.name,
-        semester: item.semester,
-        carga_horaria: item.credits * 15,
-        credits: item.credits,
-        prerequisites: item.prerequisites,
-        min_credits_required: item.min_credits_required || 0,
-        min_elective_credits_required: item.min_elective_credits_required || 0
-      }))
-    }
+    return this._getCurriculum(courseCode).subjects.map(s => ({
+      min_credits_required: 0, min_elective_credits_required: 0, ...s, id: s.code
+    }))
+  },
 
-    // Default: Ciência da Computação (CIC)
-    const list = []
-    if (ufrgsData && ufrgsData.curriculum) {
-      ufrgsData.curriculum.forEach(item => {
-        const semesterNum = parseInt(item.etapa.replace(/\D/g, '')) || 1
-        const creditReq = (item.pre_requisitos || []).find(pre => pre.startsWith('Créditos'))
-        const minCreditsRequired = creditReq ? (parseInt(creditReq.split(' - ')[1]) || 0) : 0
-        const prereqCodes = (item.pre_requisitos || [])
-          .filter(pre => !pre.startsWith('Créditos'))
-          .map(pre => pre.split(' - ')[0].trim())
-
-        const code = item.codigo === "" ? "TCC" : item.codigo
-        list.push({
-          id: code,
-          code: code,
-          name: item.nome,
-          semester: semesterNum,
-          carga_horaria: parseInt(item.carga_horaria) || (parseInt(item.creditos) * 15),
-          credits: parseInt(item.creditos),
-          prerequisites: prereqCodes,
-          min_credits_required: minCreditsRequired
-        })
-      })
-    }
-    return list
+  // As outras disciplinas que cumprem a mesma exigência do curso (`equivalents` em courses.json, com a
+  // da matriz primeiro): Probabilidade presencial ou EAD, por exemplo. Concluir uma dispensa as outras.
+  getEquivalentCourses(code, courseCode = this.getSelectedCourse()) {
+    const group = this.getCourseInfo(courseCode).equivalents.find(codes => codes.includes(code)) || []
+    return group.filter(c => c !== code)
   },
 
   // Grades salvas antigas não têm is_elective; nesse caso vale a matriz do curso selecionado.
@@ -100,20 +63,19 @@ export const curriculumService = {
   },
 
   getGraduationRequirements(courseCode) {
-    const key = this.normalizeCurriculumCode(courseCode) || 'CIC'
-    return graduationRequirements[key] || graduationRequirements.CIC
+    return this._getCurriculum(courseCode).requirements
   },
 
   getEntryWaivers(courseCode) {
-    return entryWaivers[this.normalizeCurriculumCode(courseCode)] || {}
+    return this._getCurriculum(courseCode).entry_waivers
   },
 
   normalizeCurriculumCode(code) {
     if (!code) return ''
-    const c = String(code).toUpperCase().trim()
-    if (c === 'CIC' || c === 'CC' || c === 'CIC-UFRGS' || c === 'CIÊNCIA DA COMPUTAÇÃO' || c === 'CIENCIA DA COMPUTACAO') return 'CIC'
-    if (c === 'ECP' || c === 'EC' || c === 'ENG_COMP' || c === 'ENGCOMP' || c === 'ENGENHARIA DE COMPUTAÇÃO' || c === 'ENGENHARIA DE COMPUTACAO' || c === 'ENG') return 'ECP'
-    return c
+    const c = withoutAccents(String(code).toUpperCase().trim())
+    const found = Object.entries(courses).find(([key, { name, aliases }]) =>
+      [key, withoutAccents(name.toUpperCase()), ...aliases].includes(c))
+    return found ? found[0] : c
   },
 
   matchesSelectedCurriculum(curriculumsList, selectedCourseCode) {

@@ -5,6 +5,7 @@ As mesmas regras existem em JavaScript em app-frontend/src/utils/turmasHtmlParse
 turmas pelo usuário): se o formato do portal mudar, os dois mudam juntos.
 """
 
+import json
 import os
 import re
 
@@ -42,8 +43,10 @@ GRUPO_DE_MATRICULA = re.compile(r'Grupo de Matr[íi]cula:\s*(?:<[^>]+>)*\s*([^<&
 PERIODO_LETIVO = re.compile(r'<option[^>]*\sselected[^>]*>\s*(\d{4}/[12])\s*<', re.IGNORECASE)
 
 # Cursos que o app tem, pelo nome exato do grupo de matrícula. Os outros grupos não são importados:
-# "ENGENHARIA ELÉTRICA" e "CIÊNCIA DE DADOS - SERRA" não podem cair em ECP e CIC.
-CURSO_POR_GRUPO = {'CIÊNCIA DA COMPUTAÇÃO': 'cic', 'ENGENHARIA DA COMPUTAÇÃO': 'ecp'}
+# "CIÊNCIA DE DADOS - SERRA" não pode cair em CIC.
+CURSOS_DO_APP = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'app-frontend/src/data/courses.json')
+with open(CURSOS_DO_APP, encoding='utf-8') as f:
+    CURSO_POR_GRUPO = {curso['portal_group']: codigo.lower() for codigo, curso in json.load(f).items()}
 
 
 def ler_arquivo(caminho):

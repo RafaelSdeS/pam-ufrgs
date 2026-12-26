@@ -5,7 +5,7 @@ Atualiza app-frontend/src/data/academic_data.json com os HTMLs do Portal do Alun
 Para cada pasta turmas_data/<semestre>/ (ex.: 26_2):
 1. Lê os .html novos da pasta (ou os de imported/, com --reimport_from_imported): o arquivo baixado
    por coletar_turmas.js, com um ou mais grupos de matrícula, ou páginas salvas à mão.
-2. Compara com o que já está no JSON e mostra o que mudou, separado por curso (CIC e ECP).
+2. Compara com o que já está no JSON e mostra o que mudou, separado por curso.
 3. Grava as turmas do semestre no JSON e move os HTMLs lidos para imported/.
 """
 
@@ -236,7 +236,7 @@ def main():
             atualizar_curso(base, curriculo, semestre, curso)
 
         situacoes = base['last_updated_by_curriculum']
-        base['last_updated'] = situacoes.get('CIC') or situacoes.get('ECP') or datetime.now().strftime('%d/%m/%y - %H:%M')
+        base['last_updated'] = next(iter(situacoes.values()), None) or datetime.now().strftime('%d/%m/%y - %H:%M')
         with open(args.json_path, 'w', encoding='utf-8') as f:
             json.dump(base, f, ensure_ascii=False, indent=2)
         print(f'\n[OK] Arquivo atualizado: {args.json_path}')

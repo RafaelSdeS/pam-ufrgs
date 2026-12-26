@@ -224,7 +224,7 @@ function selectOption(option) {
       <v-alert v-if="result.restrictedReasons.length > 0" type="warning" variant="tonal" icon="mdi-account-alert-outline" class="rounded-xl pa-5 border-thin">
         <div class="text-title-large font-weight-bold mb-2">Turma existe, mas restrita a outro currículo</div>
         <div class="text-body-large mb-3">
-          Essas disciplinas têm turma aberta neste período, mas só para o outro currículo. Confirme no Portal do Aluno se também há vaga para o seu currículo:
+          Essas disciplinas têm turma aberta neste período, mas só para outro currículo. Confirme no Portal do Aluno se também há vaga para o seu currículo:
         </div>
         <ul class="pl-5 mb-4">
           <li v-for="(reason, rIdx) in result.restrictedReasons" :key="rIdx" class="mb-2 text-body-large" style="white-space: pre-line;">

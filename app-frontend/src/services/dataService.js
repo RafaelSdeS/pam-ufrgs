@@ -3,17 +3,9 @@ import { curriculumService } from './curriculumService'
 import { pendingRequirements } from '../utils/requirements'
 import { sectionKey } from '../utils/schedule'
 
-// Disciplinas equivalentes (mesma matéria, ofertada em modalidades diferentes) - concluir uma
-// dispensa a outra. Único caso hoje: Probabilidade e Estatística presencial (MAT02219, matriz
-// obrigatória) e EAD (MAT02050, aparece no catálogo como eletiva).
-const EQUIVALENT_COURSE_CODES = {
-  MAT02219: ['MAT02050'],
-  MAT02050: ['MAT02219']
-}
-
-const withEquivalents = (codes) => [...new Set(codes.flatMap(code => {
+const withEquivalents = (codes, courseCode) => [...new Set(codes.flatMap(code => {
   const upper = String(code).toUpperCase()
-  return [upper, ...(EQUIVALENT_COURSE_CODES[upper] || [])]
+  return [upper, ...curriculumService.getEquivalentCourses(upper, courseCode || undefined)]
 }))]
 
 const STORAGE_KEYS = {
@@ -37,7 +29,7 @@ const STORAGE_KEYS = {
 
 const DEFAULT_PLAN_PREFERENCES = { avoidScheduleConflicts: true, groupByCampus: false, limitHardSubjects: false, maxHardSubjects: 2, avoidRestrictedElectives: false }
 
-// Semestre mais recente importado, por curso (CIC e ECP podem ser importados em dias diferentes).
+// Semestre mais recente importado, por curso (os cursos podem ser importados em dias diferentes).
 // 'YYYY/S' ordena certo como string.
 const LATEST_SEMESTER = Object.fromEntries(
   Object.entries(academicData.turmas).map(([course, turmas]) => [course, turmas.map(t => t.semester).sort().at(-1)])
@@ -217,12 +209,13 @@ export const dataService = {
       curriculumService.matchesSelectedCurriculum(t.curriculums, courseCode))
   },
 
-  // Disciplinas com turma neste semestre só para o outro currículo. Separa "sem turma cadastrada"
+  // Disciplinas com turma neste semestre só para outro currículo. Separa "sem turma cadastrada"
   // (normal para semestre futuro) de "tem turma, mas restrita" (vale conferir no Portal do Aluno).
   getRestrictedCodes(courseCode = curriculumService.getSelectedCourse()) {
-    const other = curriculumService.normalizeCurriculumCode(courseCode) === 'ECP' ? 'CIC' : 'ECP'
+    const others = curriculumService.getCoursesList().map(c => c.code)
+      .filter(c => c !== curriculumService.normalizeCurriculumCode(courseCode))
     const own = new Set(this.getOfferedTurmas(courseCode).map(t => t.course_code))
-    return new Set(this.getOfferedTurmas(other).map(t => t.course_code).filter(code => !own.has(code)))
+    return new Set(others.flatMap(c => this.getOfferedTurmas(c)).map(t => t.course_code).filter(code => !own.has(code)))
   },
 
   getTurmasSourceInfo(courseCode = curriculumService.getSelectedCourse()) {
@@ -260,11 +253,10 @@ export const dataService = {
     return [equivalentNote, creditsNote, turmaObs].filter(Boolean).join('\n\n') || null
   },
 
-  // Nota fixa (independente das turmas importadas) para disciplinas com equivalência de
-  // modalidade cadastrada em EQUIVALENT_COURSE_CODES.
+  // Nota fixa, que não depende das turmas importadas.
   _getEquivalentCourseNote(courseCode) {
-    const equivalents = EQUIVALENT_COURSE_CODES[String(courseCode).toUpperCase()]
-    if (!equivalents || equivalents.length === 0) return null
+    const equivalents = curriculumService.getEquivalentCourses(String(courseCode).toUpperCase())
+    if (equivalents.length === 0) return null
     const names = equivalents.map(code => {
       const course = this.getCourseByCode(code)
       return course ? `${code} - ${course.name}` : code
@@ -329,7 +321,7 @@ export const dataService = {
   // Tira a disciplina e as equivalentes: se uma ficasse, getCompletedCourses traria a outra de volta.
   withoutCompletedCourse(codes, code) {
     const upper = code.toUpperCase()
-    const removed = [upper, ...(EQUIVALENT_COURSE_CODES[upper] || [])]
+    const removed = [upper, ...curriculumService.getEquivalentCourses(upper)]
     return codes.filter(c => !removed.includes(c.toUpperCase()))
   },
 
@@ -344,7 +336,7 @@ export const dataService = {
 
   // Créditos obrigatórios x eletivos já concluídos, para os limiares min_credits_required/
   // min_elective_credits_required (que são sobre "Créditos Obrigatórios"/"Créditos Eletivos" da
-  // grade oficial - ver comentário em data/ecpCurriculum.js - não sobre créditos concluídos em geral).
+  // grade oficial, não sobre créditos concluídos em geral).
   // Equivalente de uma obrigatória (MAT02050 p/ MAT02219) não soma como eletiva: getCompletedCourses
   // devolve as duas quando o aluno cursou só uma, e os créditos já entram como obrigatórios.
   getCompletedCreditsByType(courseCode = null, completedCodes = this.getCompletedCourses()) {
@@ -407,14 +399,14 @@ export const dataService = {
   countsAsElective(code, courseCode = null, mandatoryCodes = this._getMandatoryCodes(courseCode)) {
     const course = this.getCourseByCode(code, courseCode)
     return Boolean(course) && course.counts_as_elective !== false &&
-      ![code, ...(EQUIVALENT_COURSE_CODES[code] || [])].some(c => mandatoryCodes.has(c))
+      ![code, ...curriculumService.getEquivalentCourses(code, courseCode || undefined)].some(c => mandatoryCodes.has(c))
   },
 
   // Situação do aluno para pendingRequirements (utils/requirements.js).
   getProgress(courseCode = null, completedCodes = this.getCompletedCourses()) {
     const { mandatory, elective } = this.getCompletedCreditsByType(courseCode, completedCodes)
     return {
-      completed: new Set([...withEquivalents(completedCodes), ...this.getWaivedCourses(courseCode, completedCodes)]),
+      completed: new Set([...withEquivalents(completedCodes, courseCode), ...this.getWaivedCourses(courseCode, completedCodes)]),
       known: new Set([...this._getMandatoryCodes(courseCode), ...Object.keys(this.getCoursesMap(courseCode))]),
       mandatoryCredits: mandatory,
       electiveCredits: elective
@@ -510,7 +502,7 @@ export const dataService = {
   getCreditLimit() {
     const raw = this._getItemScoped(STORAGE_KEYS.CREDIT_LIMIT)
     const n = parseInt(raw, 10)
-    return Number.isFinite(n) && n > 0 ? n : 24
+    return Number.isFinite(n) && n > 0 ? n : curriculumService.getCourseInfo(curriculumService.getSelectedCourse()).credit_limit
   },
 
   saveCreditLimit(limit) {
