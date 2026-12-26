@@ -41,7 +41,8 @@ Aqui estão alguns outros projetos similares que merecem destaque, embora nenhum
 
 - `app-frontend/`: Código do aplicativo web.
 - `turmas_data/`: Pasta onde ficam armazenadas as informações das turmas separadas por semestre.
-- `importar_turmas_data.py`: Script Python que lê os arquivos HTML salvos do Portal do Aluno e atualiza a base de dados do aplicativo. A leitura do HTML fica em `parser_portal.py`.
+- `coletar_turmas.js`: Script que o navegador roda no Portal do Aluno para baixar as turmas.
+- `importar_turmas_data.py`: Script Python que lê os arquivos HTML do Portal do Aluno e atualiza a base de dados do aplicativo. A leitura do HTML fica em `parser_portal.py`.
 - `ai-worker/`: Worker (Cloudflare) que faz a ponte entre o Assistente de IA e a Groq.
 
 ---
@@ -50,9 +51,13 @@ Aqui estão alguns outros projetos similares que merecem destaque, embora nenhum
 
 Para atualizar as disciplinas e vagas com os dados do Portal do Aluno da UFRGS, siga estes passos:
 
-1. Salve as páginas do Portal do Aluno:
-   - Acesse o Portal do Aluno da UFRGS e salve a página com o horário das turmas de Ciência da Computação (`cic_...html`) e de Engenharia de Computação (`ecp_...html`).
-   - Coloque esses arquivos HTML dentro da pasta do semestre correspondente em `turmas_data/` (por exemplo: `turmas_data/26_2/`).
+1. Baixe as turmas do Portal do Aluno:
+   - Entre no Portal do Aluno da UFRGS e abra **Matrícula → Horários e Vagas por Grupo de Matrícula**.
+   - Abra o console do navegador (F12, aba **Console**), cole o conteúdo de `coletar_turmas.js` e aperte Enter. Se o Firefox bloquear a colagem, digite `allow pasting` (sem Enter) e cole de novo.
+   - Confirme o semestre e os grupos. Os sugeridos são os cursos que o app tem; vazio baixa todos, com uma pausa entre um e outro. O script usa o login que já está aberto, não vê a senha e não leva dados do aluno.
+   - Coloque o arquivo baixado (`turmas_2027_1.html`) na pasta do semestre em `turmas_data/` (por exemplo: `turmas_data/27_1/`).
+
+   Também dá para salvar à mão a página de cada grupo (Ctrl+S) e colocar na mesma pasta. Confira antes o **Período Letivo**: páginas de outro semestre são ignoradas.
 
 2. Instale a dependência do script (só na primeira vez):
    ```bash

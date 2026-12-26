@@ -3,7 +3,8 @@
 Atualiza app-frontend/src/data/academic_data.json com os HTMLs do Portal do Aluno.
 
 Para cada pasta turmas_data/<semestre>/ (ex.: 26_2):
-1. Lê os .html novos da pasta (ou os de imported/, com --reimport_from_imported).
+1. Lê os .html novos da pasta (ou os de imported/, com --reimport_from_imported): o arquivo baixado
+   por coletar_turmas.js, com um ou mais grupos de matrícula, ou páginas salvas à mão.
 2. Compara com o que já está no JSON e mostra o que mudou, separado por curso (CIC e ECP).
 3. Grava as turmas do semestre no JSON e move os HTMLs lidos para imported/.
 """
@@ -16,7 +17,8 @@ import shutil
 import sys
 from datetime import datetime
 
-from parser_portal import SEM_PROFESSOR, parse_html_portal
+from parser_portal import (
+    PERIODO_LETIVO, SEM_PROFESSOR, identificar_curriculo, ler_arquivo, parse_html_portal, separar_grupos)
 
 
 def nome_do_semestre(pasta):
@@ -62,34 +64,57 @@ def juntar_turma(turma, repetida):
     turma['observacao'] = turma['observacao'] or repetida['observacao']
 
 
+def paginas_do_app(arquivo, semestre):
+    """Gera (curriculo, grupo, html) das páginas do semestre cujo curso o app tem, e avisa das outras."""
+    fora_do_app = []
+    for html in separar_grupos(ler_arquivo(arquivo)):
+        curriculo, grupo = identificar_curriculo(html, os.path.basename(arquivo))
+        periodo = PERIODO_LETIVO.search(html)
+        if periodo and periodo[1] != semestre:
+            # O portal abre no semestre atual: é fácil esquecer de trocar antes de salvar.
+            print(f'     [AVISO] {grupo}: a página é de {periodo[1]}, não de {semestre}; ignorada.')
+        elif curriculo:
+            yield curriculo, grupo, html
+        else:
+            fora_do_app.append(grupo)
+    if fora_do_app:
+        print(f"     [INFO] {len(fora_do_app)} grupo(s) sem curso no app, ignorado(s): {'; '.join(fora_do_app)}")
+
+
 def ler_htmls(arquivos, semestre):
     """Devolve ({curriculo: {turmas, disciplinas, situacao}}, arquivos lidos)."""
     cursos = {}
     lidos = []
     for arquivo in arquivos:
         print(f'  -> Extraindo dados de: {arquivo} ...')
-        turmas, disciplinas, curriculo, situacao = parse_html_portal(arquivo, semestre)
-        if not turmas:
-            # Página de erro ou de login salva por engano: seguir apagaria as turmas do semestre.
-            print('     [AVISO] Nenhuma turma encontrada; arquivo ignorado.')
-            continue
-        lidos.append(arquivo)
-        curso = cursos.setdefault(curriculo, {'turmas': {}, 'disciplinas': {}, 'situacao': None})
-        if situacao:
-            print(f'     [TIMESTAMP] Situação em: {situacao}')
-            curso['situacao'] = situacao
-        curso['disciplinas'].update(disciplinas)
-        for turma in turmas:
-            chave = (turma['course_code'], turma['section_code'])
-            if chave in curso['turmas']:
-                juntar_turma(curso['turmas'][chave], turma)
-            else:
-                curso['turmas'][chave] = turma
+        for curriculo, grupo, html in paginas_do_app(arquivo, semestre):
+            turmas, disciplinas, situacao = parse_html_portal(html, semestre, curriculo)
+            if not turmas:
+                # Página de erro ou de login salva por engano: seguir apagaria as turmas do semestre.
+                print(f'     [AVISO] {grupo}: nenhuma turma encontrada; página ignorada.')
+                continue
+            if arquivo not in lidos:
+                lidos.append(arquivo)
+            juntar_pagina(cursos, curriculo, turmas, disciplinas, situacao)
 
     for curso in cursos.values():
         for turma in curso['turmas'].values():
             turma['course_name'] = curso['disciplinas'][turma['course_code']]['name']
     return cursos, lidos
+
+
+def juntar_pagina(cursos, curriculo, turmas, disciplinas, situacao):
+    curso = cursos.setdefault(curriculo, {'turmas': {}, 'disciplinas': {}, 'situacao': None})
+    if situacao:
+        print(f'     [TIMESTAMP] {curriculo.upper()}: situação em {situacao}')
+        curso['situacao'] = situacao
+    curso['disciplinas'].update(disciplinas)
+    for turma in turmas:
+        chave = (turma['course_code'], turma['section_code'])
+        if chave in curso['turmas']:
+            juntar_turma(curso['turmas'][chave], turma)
+        else:
+            curso['turmas'][chave] = turma
 
 
 # ---------- relatório

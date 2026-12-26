@@ -39,6 +39,7 @@ export function parseSchedules(text) {
 
 // "FULANO - Ministrante de 10/08/2026 a 19/12/2026 - Responsável pelo conceito..." -> ['FULANO', ...]
 export function parseProfessors(text) {
+  if (/^professor não definido\.?$/i.test(text.trim())) return []
   const byRole = { ministrante: [], regente: [], responsavel: [] }
   for (const [, rawName, rawRole] of text.matchAll(PROFESSOR)) {
     const name = rawName.trim().replace(LEFTOVER_ROLE, '').replace(/^[-\s]+|[-\s]+$/g, '')

@@ -31,6 +31,7 @@ describe('parseProfessors', () => {
     expect(parseProfessors('MARIA SILVA')).toEqual(['MARIA SILVA'])
     expect(parseProfessors('PROFESSOR 2 - Ministrante')).toEqual(['PROFESSOR 2'])
     expect(parseProfessors('')).toEqual([])
+    expect(parseProfessors('Professor não definido.')).toEqual([])
   })
 })
 

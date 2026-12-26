@@ -39,6 +39,11 @@ OBSERVACAO = re.compile(r'Observa[çc][ãa]o(?:es)?:\s*(.*)', re.IGNORECASE | re
 SITUACAO = re.compile(
     r'Situa\w*\s+em\s+(\d{1,2}/\d{1,2}/\d{2,4}\s*(?:-\s*|às\s*|as\s*|\s+)\d{1,2}:\d{2})', re.IGNORECASE)
 GRUPO_DE_MATRICULA = re.compile(r'Grupo de Matr[íi]cula:\s*(?:<[^>]+>)*\s*([^<&]+)', re.IGNORECASE)
+PERIODO_LETIVO = re.compile(r'<option[^>]*\sselected[^>]*>\s*(\d{4}/[12])\s*<', re.IGNORECASE)
+
+# Cursos que o app tem, pelo nome exato do grupo de matrícula. Os outros grupos não são importados:
+# "ENGENHARIA ELÉTRICA" e "CIÊNCIA DE DADOS - SERRA" não podem cair em ECP e CIC.
+CURSO_POR_GRUPO = {'CIÊNCIA DA COMPUTAÇÃO': 'cic', 'ENGENHARIA DA COMPUTAÇÃO': 'ecp'}
 
 
 def ler_arquivo(caminho):
@@ -84,6 +89,8 @@ def parse_horarios(texto):
 
 def parse_professores(texto):
     """'FULANO - Ministrante de 10/08/2026 a 19/12/2026 - Responsável pelo conceito...' -> (['FULANO', ...], 'FULANO')"""
+    if texto.strip(' .').lower() == SEM_PROFESSOR.lower():  # o portal escreve com ponto final
+        return [], ''
     por_papel = {'ministrante': [], 'regente': [], 'responsavel': []}
     for nome, papel, tambem_responsavel in PROFESSOR.findall(texto):
         nome = re.sub(r'^[-\s]+|[-\s]+$', '', RESTO_DE_PAPEL.sub('', nome.strip()))
@@ -104,24 +111,29 @@ def parse_professores(texto):
     return [nome for nome in ministrantes if nome], responsavel
 
 
-def identificar_curriculo(html, caminho):
-    """'cic' ou 'ecp', pelo grupo de matrícula escrito na página ou, na falta dele, pelo nome do arquivo."""
+def separar_grupos(html):
+    """O arquivo de coletar_turmas.js traz vários grupos; a página salva à mão, um só."""
+    return re.split(r'(?=<section class="pam-grupo">)', html)[1:] or [html]
+
+
+def identificar_curriculo(html, nome_do_arquivo):
+    """
+    Devolve (curso, grupo): o curso sai do grupo de matrícula escrito na página ou, na falta dele, do
+    nome do arquivo (cic*.html, ecp*.html). É None quando o app não tem o curso.
+    """
     grupo = GRUPO_DE_MATRICULA.search(html)
-    texto = (grupo[1] if grupo else os.path.basename(caminho)).strip().upper()
-    if any(sigla in texto for sigla in ('CIÊNCIA', 'CIENCIA', 'CIC', 'CC')):
-        return 'cic'
-    if 'ENG' in texto or 'ECP' in texto:
-        return 'ecp'
-    return re.sub(r'[^a-z0-9_]', '_', texto.lower()).strip('_') if grupo else 'geral'
+    if grupo:
+        nome = grupo[1].strip()
+        return CURSO_POR_GRUPO.get(nome.upper()), nome
+    return next((curso for curso in CURSO_POR_GRUPO.values() if curso in nome_do_arquivo.lower()), None), nome_do_arquivo
 
 
-def parse_html_portal(caminho, semestre):
+def parse_html_portal(html, semestre, curriculo):
     """
-    Devolve (turmas, disciplinas, curriculo, situacao): turmas no formato de academic_data.json,
-    disciplinas {codigo: {code, name, credits}} e situacao a data em que o portal gerou a página.
+    Devolve (turmas, disciplinas, situacao) de um grupo de matrícula: turmas no formato de
+    academic_data.json, disciplinas {codigo: {code, name, credits}} e situacao a data em que o portal
+    gerou a página.
     """
-    html = ler_arquivo(caminho)
-    curriculo = identificar_curriculo(html, caminho)
     situacao = SITUACAO.search(html)
     turmas = []
     disciplinas = {}
@@ -162,4 +174,4 @@ def parse_html_portal(caminho, semestre):
             'curriculums': [curriculo.upper()],
         })
 
-    return turmas, disciplinas, curriculo, situacao[1].strip() if situacao else None
+    return turmas, disciplinas, situacao[1].strip() if situacao else None

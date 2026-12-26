@@ -1,10 +1,11 @@
 """python3 test_parser_portal.py — os mesmos casos de app-frontend/src/utils/turmasHtmlParser.test.js."""
 
-import os
 import tempfile
 import unittest
 
-from parser_portal import SEM_PROFESSOR, parse_horarios, parse_html_portal, parse_professores
+from parser_portal import (
+    PERIODO_LETIVO, SEM_PROFESSOR, identificar_curriculo, ler_arquivo, parse_horarios, parse_html_portal,
+    parse_professores, separar_grupos)
 
 
 def linha(*celulas):
@@ -12,7 +13,7 @@ def linha(*celulas):
 
 
 PAGINA = (
-    '<p>Grupo de Matrícula: <b>ENGENHARIA DE COMPUTAÇÃO</b></p><p>Situação em 10/02/27 - 06:52</p><table class="modelo1">'
+    '<p>Grupo de Matrícula: <b>ENGENHARIA DA COMPUTAÇÃO</b></p><p>Situação em 10/02/27 - 06:52</p><table class="modelo1">'
     + linha('Atividades de Ensino', 'Créditos', 'Turma', 'Vagas', '', '', '', '', 'Horários', 'Professores')
     + linha('(INF01203) ESTRUTURAS DE DADOS - CIC', '4', 'A', '30', '', '', '', '',
             'Terça 10:30-12:10 2Sala 101 - Campus: Vale Observação: Somente EAD;', 'ANA LIMA - Ministrante')
@@ -43,21 +44,20 @@ class ParserPortalTest(unittest.TestCase):
             'MARIA SILVA': (['MARIA SILVA'], 'MARIA SILVA'),
             'PROFESSOR 2 - Ministrante': (['PROFESSOR 2'], 'PROFESSOR 2'),
             '': ([], ''),
+            'Professor não definido.': ([], ''),
         }
         for texto, esperado in casos.items():
             self.assertEqual(parse_professores(texto), esperado, texto)
 
-    def ler(self, html, nome='pagina.html', codificacao='windows-1252'):
-        with tempfile.TemporaryDirectory() as pasta:
-            caminho = os.path.join(pasta, nome)
-            with open(caminho, 'w', encoding=codificacao) as f:
-                f.write(html)
-            return parse_html_portal(caminho, '2027/1')
-
     def test_pagina_do_portal_nas_duas_codificacoes(self):
         for codificacao in ('windows-1252', 'utf-8'):
-            turmas, disciplinas, curriculo, situacao = self.ler(PAGINA, codificacao=codificacao)
-            self.assertEqual((curriculo, situacao), ('ecp', '10/02/27 - 06:52'))
+            with tempfile.NamedTemporaryFile('w', encoding=codificacao, suffix='.html') as f:
+                f.write(PAGINA)
+                f.flush()
+                html = ler_arquivo(f.name)
+            self.assertEqual(html, PAGINA)
+            turmas, disciplinas, situacao = parse_html_portal(html, '2027/1', 'ecp')
+            self.assertEqual(situacao, '10/02/27 - 06:52')
             self.assertEqual(disciplinas, {'INF01203': {'code': 'INF01203', 'name': 'ESTRUTURAS DE DADOS', 'credits': 4}})
             a, b = turmas
             self.assertEqual(a, {
@@ -71,8 +71,24 @@ class ParserPortalTest(unittest.TestCase):
             self.assertEqual((b['course_code'], b['section_code'], b['capacity']), ('INF01203', 'B', 10))
             self.assertEqual((b['professor_name'], b['ministrantes'], b['schedules']), (SEM_PROFESSOR, [], []))
 
-    def test_curso_pelo_nome_do_arquivo_e_pagina_sem_turmas(self):
-        self.assertEqual(self.ler('<p>Faça login</p>', nome='cic_27_1.html'), ([], {}, 'cic', None))
+    def test_pagina_sem_turmas(self):
+        self.assertEqual(parse_html_portal('<p>Faça login</p>', '2027/1', 'cic'), ([], {}, None))
+
+    def test_curso_pelo_nome_exato_do_grupo_ou_pelo_nome_do_arquivo(self):
+        for grupo, curso in {
+            'CIÊNCIA DA COMPUTAÇÃO': 'cic', 'ENGENHARIA DA COMPUTAÇÃO': 'ecp',
+            'ENGENHARIA ELÉTRICA': None, 'CIÊNCIA DE DADOS - SERRA': None, 'ANÁLISES CLÍNICAS - FAR': None,
+        }.items():
+            self.assertEqual(identificar_curriculo(f'Grupo de Matrícula: <b>{grupo}</b>', 'cic.html'), (curso, grupo))
+        self.assertEqual(identificar_curriculo('', 'ecp_27_1.html')[0], 'ecp')
+        self.assertIsNone(identificar_curriculo('', 'pagina.html')[0])
+
+    def test_separa_os_grupos_do_coletor_e_le_o_periodo(self):
+        secoes = ['<section class="pam-grupo">um</section>\n', '<section class="pam-grupo">dois</section>']
+        self.assertEqual(separar_grupos('<meta charset="utf-8">\n' + ''.join(secoes)), secoes)
+        self.assertEqual(separar_grupos(PAGINA), [PAGINA])
+        opcoes = '<option value="2027012">2027/1</option><option value="2026022" selected="selected">2026/2</option>'
+        self.assertEqual(PERIODO_LETIVO.search(opcoes)[1], '2026/2')
 
 
 if __name__ == '__main__':

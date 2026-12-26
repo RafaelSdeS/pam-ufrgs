@@ -86,8 +86,29 @@ class ImportacaoTest(unittest.TestCase):
         self.salvar('ecp.html', '<p>Faça login</p>')
         base, saida = self.importar()
         self.assertEqual(base, self.base)
-        self.assertIn('[AVISO] Nenhuma turma encontrada', saida)
+        self.assertIn('[AVISO] ecp.html: nenhuma turma encontrada', saida)
         self.assertEqual(os.listdir(self.semestre), ['ecp.html'])
+
+
+    def test_arquivo_do_coletor_com_varios_grupos(self):
+        def secao(grupo, semestre='2027/1'):
+            pagina = PAGINA.replace('ENGENHARIA DA COMPUTAÇÃO', grupo)
+            return f'<section class="pam-grupo"><select><option selected>{semestre}</option></select>{pagina}</section>'
+
+        self.salvar('turmas_2027_1.html', secao('ENGENHARIA ELÉTRICA') + secao('CIÊNCIA DA COMPUTAÇÃO'))
+        base, saida = self.importar()
+        self.assertEqual([t['section_code'] for t in base['turmas']['cic']], ['A', 'B'])
+        self.assertEqual(base['turmas']['cic'][0]['curriculums'], ['CIC'])
+        # A Elétrica já foi lida como ECP: só entra quem tem curso no app.
+        self.assertEqual(base['turmas']['ecp'], self.base['turmas']['ecp'])
+        self.assertEqual(set(base['turmas']), {'cic', 'ecp'})
+        self.assertIn('1 grupo(s) sem curso no app, ignorado(s): ENGENHARIA ELÉTRICA', saida)
+
+        self.salvar('ecp.html', secao('ENGENHARIA DA COMPUTAÇÃO', semestre='2026/2'))
+        depois, saida = self.importar()
+        self.assertEqual(depois, base)
+        self.assertIn('a página é de 2026/2, não de 2027/1', saida)
+        self.assertIn('ecp.html', os.listdir(self.semestre))
 
 
 class RegrasTest(unittest.TestCase):
