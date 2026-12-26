@@ -6,14 +6,22 @@
         "name": "ALGORÍTMOS E PROGRAMAÇÃO",
         "credits": 6,
         "min_credits_required": 0,
-        "prerequisites": []
+        "prerequisites": [],
+        "synonyms": [
+          "CPD01123",
+          "INF01123"
+        ]
       },
       "MAT01353": {
         "code": "MAT01353",
         "name": "CÁLCULO E GEOMETRIA ANALÍTICA I",
         "credits": 6,
         "min_credits_required": 0,
-        "prerequisites": []
+        "prerequisites": [],
+        "synonyms": [
+          "MAT01166",
+          "MAT01157"
+        ]
       },
       "INF01087": {
         "code": "INF01087",
@@ -59,6 +67,11 @@
         "min_credits_required": 0,
         "prerequisites": [
           "MAT01353"
+        ],
+        "synonyms": [
+          "MAT01007",
+          "MAT01103",
+          "MAT01360"
         ]
       },
       "INF01203": {
@@ -76,7 +89,10 @@
         "name": "MATEMÁTICA DISCRETA B",
         "credits": 4,
         "min_credits_required": 0,
-        "prerequisites": []
+        "prerequisites": [],
+        "synonyms": [
+          "MAT01326"
+        ]
       },
       "MAT02219": {
         "code": "MAT02219",
@@ -85,6 +101,11 @@
         "min_credits_required": 0,
         "prerequisites": [
           "MAT01353"
+        ],
+        "synonyms": [
+          "MAT02204",
+          "MAT02211",
+          "MAT02215"
         ]
       },
       "INF01088": {
@@ -104,6 +125,9 @@
         "min_credits_required": 0,
         "prerequisites": [
           "INF01203"
+        ],
+        "synonyms": [
+          "INF01133"
         ]
       },
       "INF01120": {
@@ -158,6 +182,11 @@
         "min_credits_required": 0,
         "prerequisites": [
           "MAT01353"
+        ],
+        "synonyms": [
+          "MAT01007",
+          "MAT01360",
+          "MAT01155"
         ]
       },
       "INF01127": {
@@ -167,6 +196,10 @@
         "min_credits_required": 0,
         "prerequisites": [
           "INF01120"
+        ],
+        "synonyms": [
+          "CPD01132",
+          "INF01132"
         ]
       },
       "INF01043": {
@@ -176,6 +209,9 @@
         "min_credits_required": 0,
         "prerequisites": [
           "INF01120"
+        ],
+        "synonyms": [
+          "INF01141"
         ]
       },
       "INF01113": {
@@ -216,6 +252,12 @@
         "prerequisites": [
           "INF01202",
           "MAT01355"
+        ],
+        "synonyms": [
+          "INF05513",
+          "CPD01127",
+          "CPD01174",
+          "INF05574"
         ]
       },
       "INF01047": {
@@ -227,6 +269,10 @@
           "INF01203",
           "MAT01354",
           "MAT01355"
+        ],
+        "synonyms": [
+          "INF01044",
+          "INF01122"
         ]
       },
       "INF01048": {
@@ -237,6 +283,9 @@
         "prerequisites": [
           "INF05027",
           "MAT02219"
+        ],
+        "synonyms": [
+          "INF05517"
         ]
       },
       "INF99003": {
@@ -259,6 +308,10 @@
         "prerequisites": [
           "INF01075",
           "INF01203"
+        ],
+        "synonyms": [
+          "CPD01129",
+          "INF01129"
         ]
       },
       "INF01017": {
@@ -295,6 +348,10 @@
           "INF01203",
           "MAT01354",
           "MAT01355"
+        ],
+        "synonyms": [
+          "INF01044",
+          "INF01122"
         ]
       },
       "INF01008": {
@@ -351,6 +408,9 @@
           "INF05027",
           "INF05501",
           "MAT01355"
+        ],
+        "synonyms": [
+          "ADM01120"
         ]
       },
       "INF01100": {
@@ -478,6 +538,9 @@
         "min_credits_required": 0,
         "prerequisites": [
           "MAT02219"
+        ],
+        "synonyms": [
+          "INF01139"
         ]
       },
       "INF05018": {
@@ -540,6 +603,9 @@
         "min_credits_required": 0,
         "prerequisites": [
           "INF99003"
+        ],
+        "synonyms": [
+          "INF01032"
         ]
       },
       "INF01216": {
@@ -694,10 +760,10 @@
         "code": "INF01217",
         "name": "TENDÊNCIAS EM ENGENHARIA DE SOFTWARE",
         "credits": 4,
+        "min_credits_required": 0,
         "prerequisites": [
           "INF01127"
-        ],
-        "min_credits_required": 0
+        ]
       },
       "EDU03071": {
         "code": "EDU03071",
@@ -713,6 +779,10 @@
         "min_credits_required": 0,
         "prerequisites": [
           "INF01084"
+        ],
+        "synonyms": [
+          "CPD01183",
+          "INF01183"
         ]
       },
       "INF01009": {
@@ -722,6 +792,9 @@
         "min_credits_required": 0,
         "prerequisites": [
           "INF01047"
+        ],
+        "synonyms": [
+          "INF01104"
         ]
       },
       "INF01014": {
@@ -749,6 +822,11 @@
         "min_credits_required": 0,
         "prerequisites": [
           "INF01085"
+        ],
+        "synonyms": [
+          "CPD01151",
+          "CPD01184",
+          "INF01184"
         ]
       },
       "INF01021": {
@@ -767,6 +845,10 @@
         "min_credits_required": 0,
         "prerequisites": [
           "INF01145"
+        ],
+        "synonyms": [
+          "CPD01137",
+          "INF01137"
         ]
       },
       "INF01034": {
@@ -787,6 +869,9 @@
         "min_credits_required": 0,
         "prerequisites": [
           "INF01048"
+        ],
+        "synonyms": [
+          "INF01011"
         ]
       },
       "INF01038": {
@@ -1004,6 +1089,9 @@
         "min_credits_required": 0,
         "prerequisites": [
           "INF01075"
+        ],
+        "synonyms": [
+          "INF01149"
         ]
       },
       "INF01121": {
@@ -1022,6 +1110,10 @@
         "min_credits_required": 0,
         "prerequisites": [
           "INF01203"
+        ],
+        "synonyms": [
+          "CPD01130",
+          "INF01130"
         ]
       },
       "INF01179": {
@@ -1029,7 +1121,11 @@
         "name": "TÓPICOS ESPECIAIS EM COMPUTAÇÃO I",
         "credits": 2,
         "min_credits_required": 94,
-        "prerequisites": []
+        "prerequisites": [],
+        "synonyms": [
+          "CPD01142",
+          "CPD01179"
+        ]
       },
       "INF01182": {
         "code": "INF01182",
@@ -1059,6 +1155,9 @@
         "min_credits_required": 0,
         "prerequisites": [
           "INF01142"
+        ],
+        "synonyms": [
+          "INF01206"
         ]
       },
       "INF01213": {
@@ -1077,6 +1176,9 @@
         "min_credits_required": 0,
         "prerequisites": [
           "INF01127"
+        ],
+        "synonyms": [
+          "INF01003"
         ]
       },
       "INF01215": {
@@ -1116,6 +1218,9 @@
         "min_credits_required": 0,
         "prerequisites": [
           "INF01048"
+        ],
+        "synonyms": [
+          "INF05587"
         ]
       },
       "INF05003": {
@@ -1143,6 +1248,9 @@
         "min_credits_required": 0,
         "prerequisites": [
           "INF05501"
+        ],
+        "synonyms": [
+          "INF05518"
         ]
       },
       "INF05009": {
@@ -1280,7 +1388,10 @@
         "name": "ALGORÍTMOS E PROGRAMAÇÃO",
         "credits": 6,
         "min_credits_required": 0,
-        "prerequisites": []
+        "prerequisites": [],
+        "synonyms": [
+          "CPD01123"
+        ]
       },
       "MAT01353": {
         "code": "MAT01353",
@@ -1294,7 +1405,10 @@
         "name": "LÓGICA PARA COMPUTAÇÃO",
         "credits": 4,
         "min_credits_required": 0,
-        "prerequisites": []
+        "prerequisites": [],
+        "synonyms": [
+          "HUM01155"
+        ]
       },
       "INF01075": {
         "code": "INF01075",
@@ -1302,7 +1416,7 @@
         "credits": 4,
         "min_credits_required": 0,
         "prerequisites": [
-          "INF01087",
+          "ECP99002",
           "INF01202"
         ],
         "synonyms": [
@@ -1316,6 +1430,9 @@
         "min_credits_required": 0,
         "prerequisites": [
           "MAT01353"
+        ],
+        "synonyms": [
+          "MAT01103"
         ]
       },
       "INF01203": {
@@ -1324,8 +1441,11 @@
         "credits": 4,
         "min_credits_required": 0,
         "prerequisites": [
-          "INF01202",
-          "INF05008"
+          "INF01202"
+        ],
+        "synonyms": [
+          "CPD01126",
+          "INF01126"
         ]
       },
       "MAT01375": {
@@ -1333,7 +1453,10 @@
         "name": "MATEMÁTICA DISCRETA B",
         "credits": 4,
         "min_credits_required": 0,
-        "prerequisites": []
+        "prerequisites": [],
+        "synonyms": [
+          "MAT01326"
+        ]
       },
       "MAT02219": {
         "code": "MAT02219",
@@ -1342,6 +1465,12 @@
         "min_credits_required": 0,
         "prerequisites": [
           "MAT01353"
+        ],
+        "synonyms": [
+          "MAT02204",
+          "MAT02211",
+          "MAT02215",
+          "ADM01102"
         ]
       },
       "INF01145": {
@@ -1360,6 +1489,10 @@
         "min_credits_required": 0,
         "prerequisites": [
           "INF01203"
+        ],
+        "synonyms": [
+          "INF01132",
+          "CPD01132"
         ]
       },
       "INF01086": {
@@ -1395,6 +1528,9 @@
         "min_credits_required": 0,
         "prerequisites": [
           "MAT01353"
+        ],
+        "synonyms": [
+          "MAT01155"
         ]
       },
       "INF01127": {
@@ -1404,6 +1540,10 @@
         "min_credits_required": 0,
         "prerequisites": [
           "INF01120"
+        ],
+        "synonyms": [
+          "CPD01132",
+          "INF01132"
         ]
       },
       "INF01113": {
@@ -1433,6 +1573,10 @@
           "INF01203",
           "MAT01354",
           "MAT01355"
+        ],
+        "synonyms": [
+          "INF01044",
+          "INF01122"
         ]
       },
       "INF01048": {
@@ -1453,6 +1597,10 @@
         "prerequisites": [
           "INF01075",
           "INF01203"
+        ],
+        "synonyms": [
+          "CPD01129",
+          "INF01129"
         ]
       },
       "INF01017": {
@@ -1465,6 +1613,9 @@
           "MAT01354",
           "MAT01355",
           "MAT02219"
+        ],
+        "synonyms": [
+          "INF01036"
         ]
       },
       "INF05029": {
@@ -1486,6 +1637,10 @@
           "INF01203",
           "MAT01354",
           "MAT01355"
+        ],
+        "synonyms": [
+          "INF01044",
+          "INF01122"
         ]
       },
       "INF01008": {
@@ -1549,7 +1704,12 @@
         "name": "FÍSICA I-C",
         "credits": 6,
         "min_credits_required": 0,
-        "prerequisites": []
+        "prerequisites": [],
+        "synonyms": [
+          "FIS01102",
+          "FIS01200",
+          "FIS01002"
+        ]
       },
       "ECP99002": {
         "code": "ECP99002",
@@ -1570,6 +1730,10 @@
         "prerequisites": [
           "FIS01181",
           "MAT01353"
+        ],
+        "synonyms": [
+          "FIS01103",
+          "FIS01202"
         ]
       },
       "MAT01167": {
@@ -1589,6 +1753,9 @@
         "min_credits_required": 0,
         "prerequisites": [
           "FIS01182"
+        ],
+        "synonyms": [
+          "FIS01104"
         ]
       },
       "ENG10001": {
@@ -1599,6 +1766,9 @@
         "prerequisites": [
           "FIS01182",
           "MAT01167"
+        ],
+        "synonyms": [
+          "ENG10036"
         ]
       },
       "MAT01168": {
@@ -1631,6 +1801,9 @@
         "prerequisites": [
           "ENG10001",
           "MAT01168"
+        ],
+        "synonyms": [
+          "ENG10037"
         ]
       },
       "INF01175": {
@@ -1640,6 +1813,9 @@
         "min_credits_required": 0,
         "prerequisites": [
           "INF01086"
+        ],
+        "synonyms": [
+          "ENG04461"
         ]
       },
       "ENG04010": {
@@ -1650,6 +1826,9 @@
         "prerequisites": [
           "FIS01183",
           "MAT01168"
+        ],
+        "synonyms": [
+          "ENG04404"
         ]
       },
       "ENG04077": {
@@ -1667,6 +1846,7 @@
         "credits": 4,
         "min_credits_required": 0,
         "prerequisites": [
+          "ENG10001",
           "INF01086"
         ]
       },
@@ -1677,6 +1857,9 @@
         "min_credits_required": 0,
         "prerequisites": [
           "ENG10002"
+        ],
+        "synonyms": [
+          "ENG10036"
         ]
       },
       "INF01082": {
@@ -1706,9 +1889,8 @@
         "name": "PROJETO DE FINAL DE CURSO DE ENGENHARIA DE COMPUTAÇÃO",
         "credits": 2,
         "min_credits_required": 136,
-        "prerequisites": [
-          "Créditos Eletivos"
-        ]
+        "min_elective_credits_required": 20,
+        "prerequisites": []
       },
       "TG-I-ECP": {
         "code": "TG-I-ECP",
@@ -1765,6 +1947,9 @@
         "min_credits_required": 0,
         "prerequisites": [
           "MAT02219"
+        ],
+        "synonyms": [
+          "CPD01139"
         ]
       },
       "INF01205": {
@@ -1809,7 +1994,10 @@
         "name": "INTRODUÇÃO AO EMPREENDEDORISMO E INOVAÇÃO",
         "credits": 4,
         "min_credits_required": 100,
-        "prerequisites": []
+        "prerequisites": [],
+        "synonyms": [
+          "INF01032"
+        ]
       },
       "INF01216": {
         "code": "INF01216",
@@ -1946,6 +2134,9 @@
           "ENG04077",
           "ENG10017",
           "ENG04010"
+        ],
+        "synonyms": [
+          "ENG04007"
         ]
       },
       "MAT02050": {
@@ -1973,6 +2164,9 @@
         "min_credits_required": 0,
         "prerequisites": [
           "ENG10017"
+        ],
+        "synonyms": [
+          "ENG10033"
         ]
       },
       "ENG10055": {
@@ -1982,6 +2176,9 @@
         "min_credits_required": 0,
         "prerequisites": [
           "INF01113"
+        ],
+        "synonyms": [
+          "ENG04008"
         ]
       },
       "ENG10017": {
@@ -1991,6 +2188,9 @@
         "min_credits_required": 0,
         "prerequisites": [
           "MAT01168"
+        ],
+        "synonyms": [
+          "ENG04455"
         ]
       },
       "EDU03071": {
@@ -2120,6 +2320,9 @@
         "min_credits_required": 0,
         "prerequisites": [
           "ENG10004"
+        ],
+        "synonyms": [
+          "ENG10033"
         ]
       },
       "ENG10018": {
@@ -2149,6 +2352,9 @@
         "prerequisites": [
           "ENG04077",
           "INF01075"
+        ],
+        "synonyms": [
+          "ENG04475"
         ]
       },
       "ENG10052": {
@@ -2207,6 +2413,10 @@
         "min_credits_required": 0,
         "prerequisites": [
           "INF01084"
+        ],
+        "synonyms": [
+          "CPD01183",
+          "INF01183"
         ]
       },
       "INF01018": {
@@ -2216,6 +2426,10 @@
         "min_credits_required": 0,
         "prerequisites": [
           "INF01085"
+        ],
+        "synonyms": [
+          "CPD01184",
+          "CPD01151"
         ]
       },
       "INF01034": {
@@ -2272,7 +2486,10 @@
         "name": "INTRODUÇÃO À ARQUITETURA DE COMPUTADORES",
         "credits": 4,
         "min_credits_required": 0,
-        "prerequisites": []
+        "prerequisites": [],
+        "synonyms": [
+          "CPD01170"
+        ]
       },
       "INF01112": {
         "code": "INF01112",
@@ -2281,6 +2498,9 @@
         "min_credits_required": 0,
         "prerequisites": [
           "INF01075"
+        ],
+        "synonyms": [
+          "INF01149"
         ]
       },
       "INF01121": {
@@ -2290,6 +2510,9 @@
         "min_credits_required": 0,
         "prerequisites": [
           "INF05027"
+        ],
+        "synonyms": [
+          "CPD01125"
         ]
       },
       "INF01209": {

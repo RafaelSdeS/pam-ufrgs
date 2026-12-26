@@ -1,6 +1,6 @@
 {
   "requirements": {"mandatory": 166, "elective": 16, "complementary": 6},
-  "entry_waivers": {"INF01088": "2025/2", "INF99003": "2024/1", "INF01008": "2023/2", "INF01017": "2023/2", "INF01045": "2023/1", "INF01100": "2023/1", "INF99004": "2022/2"},
+  "entry_waivers": {"INF01088": "2025/2", "INF99003": "2024/1", "INF01017": "2023/2", "INF01008": "2023/2", "INF01045": "2023/1", "INF01100": "2023/1", "INF99004": "2022/2"},
   "subjects": [
     {"code": "INF01202", "name": "ALGORÍTMOS E PROGRAMAÇÃO - CIC", "semester": 1, "credits": 6, "carga_horaria": 90, "prerequisites": []},
     {"code": "MAT01353", "name": "CÁLCULO E GEOMETRIA ANALÍTICA I - A", "semester": 1, "credits": 6, "carga_horaria": 90, "prerequisites": []},

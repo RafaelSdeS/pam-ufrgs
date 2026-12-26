@@ -5,7 +5,8 @@
     "portal_group": "CIÊNCIA DA COMPUTAÇÃO",
     "report": "https://www1.ufrgs.br/PortalEnsino/GraduacaoCurriculos/plone.php?r=relatorio&curso=305&habilitacao=36&curriculo=95",
     "credit_limit": 24,
-    "equivalents": [["MAT02219", "MAT02050"]]
+    "equivalents": [["MAT02219", "MAT02050"]],
+    "own_codes": { "TRABALHO DE CONCLUSÃO DE CURSO - CIÊNCIA DA COMPUTAÇÃO": "TCC" }
   },
   "ECP": {
     "name": "Engenharia de Computação",
@@ -13,6 +14,7 @@
     "portal_group": "ENGENHARIA DA COMPUTAÇÃO",
     "report": "https://www1.ufrgs.br/PortalEnsino/GraduacaoCurriculos/plone.php?r=relatorio&curso=318&habilitacao=72&curriculo=207",
     "credit_limit": 24,
-    "equivalents": [["MAT02219", "MAT02050"]]
+    "equivalents": [["MAT02219", "MAT02050"]],
+    "own_codes": { "TRABALHO DE GRADUAÇÃO I - ECP": "TG-I-ECP", "TRABALHO DE GRADUAÇÃO II - ECP": "TG-II-ECP" }
   }
 }
