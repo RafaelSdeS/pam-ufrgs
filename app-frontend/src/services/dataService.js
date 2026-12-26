@@ -261,7 +261,7 @@ export const dataService = {
       const course = this.getCourseByCode(code)
       return course ? `${code} - ${course.name}` : code
     })
-    return `Equivalente a: ${names.join(', ')}. Cursar uma dispensa a outra.`
+    return `Equivalente a: ${names.join(', ')}. Cursar uma dispensa ${names.length > 1 ? 'as outras' : 'a outra'}.`
   },
 
   getSectionObservation(courseCode, sectionCode) {
@@ -346,7 +346,7 @@ export const dataService = {
     new Set(completedCodes.map(code => String(code).toUpperCase())).forEach(code => {
       const credits = this.getCourseCredits(code, courseCode)
       if (mandatoryCodes.has(code)) mandatory += credits
-      else if (this.countsAsElective(code, courseCode, mandatoryCodes)) elective += credits
+      else if (this.countsAsElective(code, courseCode)) elective += credits
     })
     return { mandatory, elective }
   },
@@ -396,10 +396,10 @@ export const dataService = {
 
   // Fora da matriz do curso não conta. `counts_as_elective: false` marca as que o app precisa conhecer
   // mesmo assim: as de caráter "Adicional" e as que só têm turma aberta para o curso.
-  countsAsElective(code, courseCode = null, mandatoryCodes = this._getMandatoryCodes(courseCode)) {
+  countsAsElective(code, courseCode = null) {
     const course = this.getCourseByCode(code, courseCode)
     return Boolean(course) && course.counts_as_elective !== false &&
-      ![code, ...curriculumService.getEquivalentCourses(code, courseCode || undefined)].some(c => mandatoryCodes.has(c))
+      !curriculumService.getMandatorySubject(code, courseCode || undefined)
   },
 
   // Situação do aluno para pendingRequirements (utils/requirements.js).
@@ -562,9 +562,8 @@ export const dataService = {
   },
 
   getElectiveCatalog(courseCode = null) {
-    const mandatoryCodes = this._getMandatoryCodes(courseCode)
     // Sem crédito é o trabalho de conclusão, nunca eletiva.
-    return this.getAllCourses(courseCode).filter(c => c.credits > 0 && this.countsAsElective(c.code, courseCode, mandatoryCodes))
+    return this.getAllCourses(courseCode).filter(c => c.credits > 0 && this.countsAsElective(c.code, courseCode))
   },
 
   setElectiveSemester(code, credits, semIndex = null) {

@@ -463,6 +463,32 @@ describe('getElectiveCatalog', () => {
   })
 })
 
+// Gestão Ambiental, Ecologia Aplicada ou Ciência, Tecnologia e Ambiente: a Elétrica pede uma das três.
+describe('mandatory courses with a choice', () => {
+  beforeEach(() => { store.clear(); curriculumService.setSelectedCourse('ELE') })
+  afterEach(() => curriculumService.setSelectedCourse('CIC'))
+
+  it('are fulfilled by any of them, only once', () => {
+    dataService.saveCompletedCourses(['ENG09028'])
+    expect(dataService.getCompletedCourses().sort()).toEqual(['BIO11010', 'ENG03010', 'ENG09028'])
+    expect(dataService.getCompletedCreditsByType()).toEqual({ mandatory: 2, elective: 0 })
+    expect(dataService.toggleCompletedCourse('BIO11010')).toEqual([])
+  })
+
+  it('are never electives, and belong to the same semester', () => {
+    for (const code of ['BIO11010', 'ENG03010', 'ENG09028']) {
+      expect(dataService.countsAsElective(code)).toBe(false)
+      expect(curriculumService.getMandatorySubject(code)).toMatchObject({ code: 'BIO11010', semester: 7 })
+    }
+    expect(dataService.getCourseObservation('ENG09028')).toContain('Cursar uma dispensa as outras.')
+  })
+
+  it('only exist in the course that has them', () => {
+    expect(curriculumService.getEquivalentCourses('MAT02219', 'ELE')).toEqual([])
+    expect(curriculumService.getEquivalentCourses('MAT02219', 'CIC')).toEqual(['MAT02050'])
+  })
+})
+
 describe('courses that do not count as elective credits', () => {
   beforeEach(() => store.clear())
   afterEach(() => curriculumService.setSelectedCourse('CIC'))

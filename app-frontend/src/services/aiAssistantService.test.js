@@ -6,6 +6,7 @@ global.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () =
 vi.stubEnv('VITE_AI_WORKER_URL', 'https://worker.test') // também lido ao carregar o módulo
 const { aiAssistantService, findMentionedCourseCodes } = await import('./aiAssistantService.js')
 const { dataService } = await import('./dataService.js')
+const { curriculumService } = await import('./curriculumService.js')
 
 const courses = [
   { codigo: 'ENG10001', nome: 'CIRCUITOS ELÉTRICOS I - C' },
@@ -127,6 +128,20 @@ describe('askAssistant', () => {
     const fetch = stubReply('{}')
     await aiAssistantService.askAssistant('Quem dá Concepção de Circuitos Integrados II?')
     expect(sentContext(fetch).turmas.map(t => t.codigo)).toContain('INF01194')
+  })
+
+  it('knows the courses that can replace a mandatory one, and when they are open', async () => {
+    curriculumService.setSelectedCourse('ELE')
+    const completed = vi.spyOn(dataService, 'getCompletedCourses').mockReturnValue(curriculumService.getCurriculumSubjects('ELE').filter(s => s.semester < 6).map(s => s.code))
+    const fetch = stubReply('{}')
+    await aiAssistantService.askAssistant('Posso fazer Gestão Ambiental?')
+    completed.mockRestore()
+    curriculumService.setSelectedCourse('CIC')
+    const context = sentContext(fetch)
+    expect(context.curso).toBe('ELE (Engenharia Elétrica)')
+    expect(context.disciplinas_curriculo.find(c => c.codigo === 'BIO11010').equivalentes.map(c => c.codigo)).toEqual(['ENG03010', 'ENG09028'])
+    expect(context.disciplinas_elegiveis).toContain('ENG09028')
+    expect(context.turmas.map(t => t.codigo)).toContain('ENG09028')
   })
 
   it('tells a rate limit, with the time to wait, from any other failure', async () => {

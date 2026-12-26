@@ -33,13 +33,12 @@ export const scheduleOptionsService = {
       return { ...result, ...scheduleGeneratorService.diagnoseConflicts(essential.length ? essential : selectedCourses, turmas, restrictions, dataService.getRestrictedCodes()) }
     }
 
-    const mandatoryCodes = new Set(curriculumService.getCurriculumSubjects(curriculumService.getSelectedCourse()).map(s => s.code))
     result.options = raw.map(option => ({
       score: option.score,
       skipped: option.skipped,
       items: option.schedule.flatMap(section => sectionToItems(section, {
         courseName: section.course_name || dataService.getCourseByCode(section.course_code)?.name,
-        isElective: !mandatoryCodes.has(section.course_code)
+        isElective: !curriculumService.getMandatorySubject(section.course_code)
       }))
     }))
     return result

@@ -4,7 +4,7 @@
 
 **Site: https://rafaelsdes.github.io/pam-ufrgs/**
 
-Este é um portal auxiliar ao processo de matrícula de estudantes de graduação da UFRGS, no momento, restrito aos cursos de Ciência da Computação e Engenharia de Computação. Acessas agora uma página estática, tudo o que é feito é processado localmente no seu dispositivo, com uma exceção: ao usar o Assistente de IA, sua pergunta e suas disciplinas concluídas, dispensadas e desejadas são enviadas para serviços externos (Cloudflare e Groq) que geram a resposta. Fora isso, seus dados não saem do navegador.
+Este é um portal auxiliar ao processo de matrícula de estudantes de graduação da UFRGS, no momento, restrito aos cursos de Ciência da Computação, Engenharia de Computação e Engenharia Elétrica (esta em teste: nenhum aluno do curso conferiu os dados ainda). Acessas agora uma página estática, tudo o que é feito é processado localmente no seu dispositivo, com uma exceção: ao usar o Assistente de IA, sua pergunta e suas disciplinas concluídas, dispensadas e desejadas são enviadas para serviços externos (Cloudflare e Groq) que geram a resposta. Fora isso, seus dados não saem do navegador.
 
 A **PAM - UFRGS** nasceu para anestesiar a dor que o indivíduo que vos escreve sentia (e projetava em seus colegas) ao tentar montar uma grade de horários razoável numa virada de semestre. A opção de geração oferecida pelo portal de serviços oficial deixava a desejar em usabilidade, o que forçava alguém interessado a montar *manualmente* suas grades, tendo que alternar constantemente entre a página de turmas oferecidas e o seu editor de planilhas de preferência.
 
@@ -43,6 +43,7 @@ Aqui estão alguns outros projetos similares que merecem destaque, embora nenhum
 - `turmas_data/`: Pasta onde ficam armazenadas as informações das turmas separadas por semestre.
 - `coletar_turmas.js`: Script que o navegador roda no Portal do Aluno para baixar as turmas.
 - `importar_turmas_data.py`: Script Python que lê os arquivos HTML do Portal do Aluno e atualiza a base de dados do aplicativo. A leitura do HTML fica em `parser_portal.py`.
+- `importar_matriz.py`: Script Python que lê o relatório oficial da matriz de um curso e atualiza obrigatórias, eletivas e pré-requisitos.
 - `ai-worker/`: Worker (Cloudflare) que faz a ponte entre o Assistente de IA e a Groq.
 
 ---
@@ -75,6 +76,20 @@ Para atualizar as disciplinas e vagas com os dados do Portal do Aluno da UFRGS, 
    O script lerá os arquivos HTML, mostrará na tela o que mudou e atualizará o arquivo `app-frontend/src/data/academic_data.json`. Os HTMLs processados serão movidos para a pasta `imported/`. O app passa a usar o semestre mais recente importado automaticamente.
 
 4. **Informe o período de aulas (opcional):** acrescente o início e o fim do semestre, do [calendário oficial](https://www.ufrgs.br/prograd/datas-academicas/), em `OFFICIAL_SEMESTER_DATES`, no arquivo `app-frontend/src/services/dataService.js`. Com isso, a tela inicial sabe quando não há aula e o .ics já vem com as datas.
+
+---
+
+## Como atualizar a matriz de um curso ou acrescentar outro
+
+1. Curso novo: acrescente a entrada dele em `app-frontend/src/data/courses.json`, com o nome do grupo de matrícula como o Portal escreve (`portal_group`) e o endereço do relatório da matriz (`report`).
+2. Abra o endereço de `report` com `&periodo=2027012` no fim (o exemplo é 2027/1) e salve a página (Ctrl+S).
+3. Rode o importador da matriz e confira na tela o que mudou:
+   ```bash
+   python3 importar_matriz.py ELE ~/Downloads/relatorio.html
+   ```
+   Se faltar uma decisão, ele para e diz qual: dar um código a uma atividade que não tem (`own_codes`) ou escolher a sugerida entre disciplinas alternativas (`equivalents`).
+4. Importe as turmas, como na seção anterior.
+5. Curso novo: classifique as disciplinas em `courseDifficulty.js` e confira os prefixos em `courseCampus.js`. O `npm test` diz quais faltam na dificuldade. Enquanto ninguém do curso tiver conferido os dados, deixe `"beta": true`.
 
 ---
 

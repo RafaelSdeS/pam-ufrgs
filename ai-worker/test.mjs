@@ -17,6 +17,7 @@ const toContext = curriculum => curriculum.subjects.map(s => ({
 }))
 const fullCurriculum = toContext(readData('curriculums/cic.json'))
 const ecpCurriculum = toContext(readData('curriculums/ecp.json'))
+const eleCurriculum = toContext(readData('curriculums/ele.json'))
 
 // Mesma lógica de dataService.getEligibleCourses(): pré-requisitos todos cumpridos e ainda não concluída
 function eligibleCourses(curriculum, completed) {
@@ -70,27 +71,27 @@ const cases = [
   {
     label: 'Pré-requisitos diretos de Estruturas de Dados (contexto completo)',
     question: 'Quais são os pré-requisitos de Estruturas de Dados (INF01203)?',
-    context: { curso: 'CIC', disciplinas_curriculo: fullCurriculum, disciplinas_concluidas: [], disciplinas_desejadas: [], disciplinas_elegiveis: [] },
+    context: { curso: 'CIC (Ciência da Computação)', disciplinas_curriculo: fullCurriculum, disciplinas_concluidas: [], disciplinas_desejadas: [], disciplinas_elegiveis: [] },
     mustContain: ['INF01202', 'ALGORÍTMOS E PROGRAMAÇÃO', 'INF05008', 'PENSAMENTO COMPUTACIONAL']
   },
   {
     label: 'Elegibilidade: faltando 1 pré-requisito (não deveria poder cursar)',
     question: 'Eu já cursei INF01202. Posso cursar Estruturas de Dados (INF01203) agora?',
-    context: { curso: 'CIC', disciplinas_curriculo: fullCurriculum, disciplinas_concluidas: ['INF01202'], disciplinas_desejadas: [], disciplinas_elegiveis: eligibleCourses(fullCurriculum, ['INF01202']) },
+    context: { curso: 'CIC (Ciência da Computação)', disciplinas_curriculo: fullCurriculum, disciplinas_concluidas: ['INF01202'], disciplinas_desejadas: [], disciplinas_elegiveis: eligibleCourses(fullCurriculum, ['INF01202']) },
     mustContain: ['INF05008', 'PENSAMENTO COMPUTACIONAL'],
     mustNotContainRegex: [/\bsim\b.{0,40}pode cursar/i, /pode cursar.{0,10}agora/i]
   },
   {
     label: 'Elegibilidade: todos pré-requisitos cumpridos (deveria poder cursar)',
     question: 'Eu já cursei INF01202 e INF05008. Posso cursar Estruturas de Dados (INF01203) agora?',
-    context: { curso: 'CIC', disciplinas_curriculo: fullCurriculum, disciplinas_concluidas: ['INF01202', 'INF05008'], disciplinas_desejadas: [], disciplinas_elegiveis: eligibleCourses(fullCurriculum, ['INF01202', 'INF05008']) },
+    context: { curso: 'CIC (Ciência da Computação)', disciplinas_curriculo: fullCurriculum, disciplinas_concluidas: ['INF01202', 'INF05008'], disciplinas_desejadas: [], disciplinas_elegiveis: eligibleCourses(fullCurriculum, ['INF01202', 'INF05008']) },
     mustContain: ['INF01203']
   },
   {
     label: 'GROUNDING: contexto incompleto (só lista INF01202 como matéria existente) — não deveria inventar INF05008',
     question: 'Quais são os pré-requisitos de Estruturas de Dados (INF01203)?',
     context: {
-      curso: 'CIC',
+      curso: 'CIC (Ciência da Computação)',
       disciplinas_curriculo: [
         { codigo: 'INF01202', nome: 'ALGORÍTMOS E PROGRAMAÇÃO - CIC', semestre: 1, creditos: 6, pre_requisitos: [] },
         { codigo: 'INF01203', nome: 'ESTRUTURAS DE DADOS', semestre: 2, creditos: 4, pre_requisitos: ['INF01202'] }
@@ -103,14 +104,14 @@ const cases = [
   {
     label: 'Créditos de uma disciplina',
     question: 'Quantos créditos tem Estruturas de Dados (INF01203)?',
-    context: { curso: 'CIC', disciplinas_curriculo: fullCurriculum, disciplinas_concluidas: [], disciplinas_desejadas: [], disciplinas_elegiveis: [] },
+    context: { curso: 'CIC (Ciência da Computação)', disciplinas_curriculo: fullCurriculum, disciplinas_concluidas: [], disciplinas_desejadas: [], disciplinas_elegiveis: [] },
     mustContain: ['4']
   },
   {
     label: '[ELETIVA-CIC] Pré-requisito de uma eletiva (Laboratório de Redes de Computadores, fora da grade obrigatória)',
     question: 'Quais são os pré-requisitos da eletiva Laboratório de Redes de Computadores (INF01082)?',
     context: {
-      curso: 'CIC',
+      curso: 'CIC (Ciência da Computação)',
       disciplinas_curriculo: fullCurriculum,
       disciplinas_eletivas: electiveCatalog(fullCurriculum, 'cic').map(c => ({ codigo: c.code, nome: c.name, creditos: c.credits, pre_requisitos: c.prerequisites })),
       disciplinas_concluidas: [], disciplinas_desejadas: [], disciplinas_elegiveis: []
@@ -121,7 +122,7 @@ const cases = [
     label: '[ELETIVA-CIC] Créditos de eletiva',
     question: 'Quantos créditos tem a eletiva Laboratório de Redes de Computadores (INF01082)?',
     context: {
-      curso: 'CIC',
+      curso: 'CIC (Ciência da Computação)',
       disciplinas_curriculo: fullCurriculum,
       disciplinas_eletivas: electiveCatalog(fullCurriculum, 'cic').map(c => ({ codigo: c.code, nome: c.name, creditos: c.credits, pre_requisitos: c.prerequisites })),
       disciplinas_concluidas: [], disciplinas_desejadas: [], disciplinas_elegiveis: []
@@ -132,7 +133,7 @@ const cases = [
     label: 'Obrigatória dispensada pelo semestre de ingresso (Aprendizado de Máquina)',
     question: 'Ainda preciso cursar Aprendizado de Máquina (INF01017) pra me formar?',
     context: {
-      curso: 'CIC',
+      curso: 'CIC (Ciência da Computação)',
       disciplinas_curriculo: fullCurriculum.map(c => c.codigo === 'INF01017' ? { ...c, dispensada: true } : c),
       disciplinas_concluidas: [], disciplinas_desejadas: [], disciplinas_elegiveis: eligibleCourses(fullCurriculum, []).filter(code => code !== 'INF01017')
     },
@@ -141,25 +142,31 @@ const cases = [
   {
     label: '[ECP] Pré-requisito de disciplina obrigatória (Circuitos Eletrônicos I)',
     question: 'Quais são os pré-requisitos de Circuitos Eletrônicos I (ENG04077)?',
-    context: { curso: 'ECP', disciplinas_curriculo: ecpCurriculum, disciplinas_concluidas: [], disciplinas_desejadas: [], disciplinas_elegiveis: [] },
+    context: { curso: 'ECP (Engenharia de Computação)', disciplinas_curriculo: ecpCurriculum, disciplinas_concluidas: [], disciplinas_desejadas: [], disciplinas_elegiveis: [] },
     mustContain: ['ENG10002']
   },
   {
     label: '[ECP] Regra especial de créditos mínimos (Projeto de Final de Curso)',
     question: 'Quantos créditos obrigatórios e eletivos eu preciso ter concluído pra cursar o Projeto de Final de Curso de Engenharia de Computação (ECP99001)?',
-    context: { curso: 'ECP', disciplinas_curriculo: ecpCurriculum, disciplinas_concluidas: [], disciplinas_desejadas: [], disciplinas_elegiveis: [] },
+    context: { curso: 'ECP (Engenharia de Computação)', disciplinas_curriculo: ecpCurriculum, disciplinas_concluidas: [], disciplinas_desejadas: [], disciplinas_elegiveis: [] },
     mustContain: ['136', '20']
   },
   {
     label: '[ELETIVA-ECP] Pré-requisito de uma eletiva (Bancos de Dados, fora da grade obrigatória de ECP)',
     question: 'Quais são os pré-requisitos da eletiva Bancos de Dados (INF01145) pro curso de Engenharia de Computação?',
     context: {
-      curso: 'ECP',
+      curso: 'ECP (Engenharia de Computação)',
       disciplinas_curriculo: ecpCurriculum,
       disciplinas_eletivas: electiveCatalog(ecpCurriculum, 'ecp').map(c => ({ codigo: c.code, nome: c.name, creditos: c.credits, pre_requisitos: c.prerequisites })),
       disciplinas_concluidas: [], disciplinas_desejadas: [], disciplinas_elegiveis: []
     },
     mustContain: ['INF01203']
+  },
+  {
+    label: '[ELE] Pré-requisito de disciplina obrigatória (Teoria de Circuitos II)',
+    question: 'O que eu preciso ter feito antes de Teoria de Circuitos II?',
+    context: { curso: 'ELE (Engenharia Elétrica)', disciplinas_curriculo: eleCurriculum, disciplinas_concluidas: [], disciplinas_desejadas: [], disciplinas_elegiveis: [] },
+    mustContain: ['ENG04074', 'MAT01167']
   }
 ]
 

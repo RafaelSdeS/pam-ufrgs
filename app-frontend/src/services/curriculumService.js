@@ -56,10 +56,16 @@ export const curriculumService = {
     return group.filter(c => c !== code)
   },
 
+  // A obrigatória que a disciplina cumpre, ela mesma ou uma equivalente. Sem nenhuma, é eletiva.
+  getMandatorySubject(code, courseCode = this.getSelectedCourse()) {
+    const codes = [code, ...this.getEquivalentCourses(code, courseCode)]
+    return this._getCurriculum(courseCode).subjects.find(s => codes.includes(s.code))
+  },
+
   // Grades salvas antigas não têm is_elective; nesse caso vale a matriz do curso selecionado.
   isElectiveItem(item) {
     if (item.is_elective !== undefined) return Boolean(item.is_elective)
-    return !this.getCurriculumSubjects(this.getSelectedCourse()).some(s => s.code === item.course_code)
+    return !this.getMandatorySubject(item.course_code)
   },
 
   getGraduationRequirements(courseCode) {

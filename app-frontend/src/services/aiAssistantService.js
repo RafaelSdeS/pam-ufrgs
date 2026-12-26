@@ -12,6 +12,11 @@ const NICKNAMES = {
   ENG04032: ['Circuitos III'],
   ENG04074: ['Circuitos I'],
   ENG04076: ['Circuitos II'],
+  ENG04077: ['Eletrônica I'],
+  ENG04078: ['Eletrônica II'],
+  ENG04407: ['Conversão I'],
+  ENG04408: ['Conversão II'],
+  ENG04444: ['Potência'],
   ENG10003: ['Laboratório de Circuitos'],
   FIS01182: ['Eletromagnetismo'],
   INF01043: ['Interação Humano-Computador'],
@@ -108,12 +113,14 @@ export const aiAssistantService = {
 
     const courseCode = curriculumService.getSelectedCourse() || 'CIC'
     const waived = new Set(dataService.getWaivedCourses(courseCode))
+    const equivalentsOf = code => curriculumService.getEquivalentCourses(code, courseCode)
     const disciplinasCurriculo = curriculumService.getCurriculumSubjects(courseCode)
       .map(s => ({
         codigo: s.code, nome: s.name, semestre: s.semester, creditos: s.credits, pre_requisitos: s.prerequisites,
         ...(s.min_credits_required ? { min_creditos_obrigatorios_requeridos: s.min_credits_required } : {}),
         ...(s.min_elective_credits_required ? { min_creditos_eletivos_requeridos: s.min_elective_credits_required } : {}),
-        ...(waived.has(s.code) ? { dispensada: true } : {})
+        ...(waived.has(s.code) ? { dispensada: true } : {}),
+        ...(equivalentsOf(s.code).length ? { equivalentes: equivalentsOf(s.code).map(code => ({ codigo: code, nome: dataService.getCourseByCode(code, courseCode)?.name })) } : {})
       }))
     const catalogoEletivas = dataService.getElectiveCatalog(courseCode)
       .map(c => ({ codigo: c.code, nome: c.name, creditos: c.credits, pre_requisitos: c.prerequisites }))
@@ -126,7 +133,7 @@ export const aiAssistantService = {
     const completed = dataService.getCompletedCourses()
     const relevantCodes = new Set([...dataService.getOfferedTurmas(courseCode).map(t => t.course_code), ...mentionedCodes, ...completed])
     const disciplinasEletivas = catalogoEletivas.filter(c => relevantCodes.has(c.codigo))
-    const listedCodes = new Set([...disciplinasCurriculo, ...disciplinasEletivas].map(c => c.codigo))
+    const listedCodes = new Set([...disciplinasCurriculo, ...disciplinasCurriculo.flatMap(c => c.equivalentes || []), ...disciplinasEletivas].map(c => c.codigo))
 
     const context = {
       curso: `${courseCode} (${curriculumService.getCourseName(courseCode)})`,

@@ -22,7 +22,6 @@ const semester = dataService.getCurrentSemester()
 
 const groupBy = (list, keyOf) => list.reduce((map, item) => map.set(keyOf(item), [...(map.get(keyOf(item)) || []), item]), new Map())
 const sectionsByCode = groupBy(dataService.getOfferedTurmas(), section => section.course_code)
-const semesterByCode = new Map(curriculumService.getCurriculumSubjects(curriculumService.getSelectedCourse()).map(s => [s.code, s.semester]))
 const eligibleCodes = new Set(dataService.getEligibleCourses().map(course => course.code))
 const hasHistory = dataService.getCompletedCourses().length > 0
 
@@ -31,7 +30,7 @@ const offered = dataService.getAllCourses().filter(course => sectionsByCode.has(
   return {
     course,
     isEligible: eligibleCodes.has(course.code),
-    semester: semesterByCode.get(course.code),
+    semester: curriculumService.getMandatorySubject(course.code)?.semester,
     details: `${course.code} · ${course.credits} créditos · ${sections.length} turma${sections.length === 1 ? '' : 's'}`,
     campuses: campusDays(sections.flatMap(section => sectionToItems(section, {}))).map(({ campus }) => campus),
     observation: dataService.getCourseObservation(course.code)

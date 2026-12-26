@@ -16,11 +16,10 @@ const shared = computed(() => {
   if (!parsed) return null
   const { courseCode, semester, sections } = parsed
   const turmas = new Map(dataService.getTurmas(courseCode, semester).map(t => [sectionKey(t), t]))
-  const mandatory = new Set(curriculumService.getCurriculumSubjects(courseCode).map(s => s.code))
   const nameOf = code => dataService.getCourseByCode(code, courseCode)?.name
   const items = sections.filter(s => turmas.has(sectionKey(s))).flatMap(s => sectionToItems(turmas.get(sectionKey(s)), {
     courseName: nameOf(s.course_code),
-    isElective: !mandatory.has(s.course_code)
+    isElective: !curriculumService.getMandatorySubject(s.course_code, courseCode)
   }))
   return {
     courseCode,

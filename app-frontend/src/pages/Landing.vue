@@ -296,7 +296,8 @@ a {
 .small {
   font-size: 0.9375rem;
 }
-.beta {
+.landing .beta {
+  font-family: inherit !important; /* o v-alert e as classes de texto trazem a do resto do app */
   margin-top: 16px;
   max-width: 34rem;
 }

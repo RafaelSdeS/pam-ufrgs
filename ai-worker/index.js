@@ -50,6 +50,9 @@ Disciplina com "dispensada": true em "disciplinas_curriculo": o aluno está disp
 semestre em que entrou no curso. Ele não precisa nem pode cursá-la: não a conte entre as que faltam
 nem como pré-requisito pendente.
 
+O campo "equivalentes" de uma disciplina de "disciplinas_curriculo" lista as que cumprem a mesma
+exigência: o aluno cursa só uma delas, a que preferir.
+
 O campo "turmas" (quando presente) lista as turmas oferecidas das disciplinas que a pergunta
 menciona, cada uma com "turma" (código da seção), "professor" e "horarios" (dia da semana,
 início, fim e sala). Use SOMENTE esses dados pra responder sobre horário/sala/professor de
