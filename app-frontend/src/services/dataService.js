@@ -31,7 +31,8 @@ const STORAGE_KEYS = {
   FROZEN_COURSES: 'ufrgs_pma_frozen_courses',
   EXTRA_ELECTIVE_CREDITS: 'ufrgs_pma_extra_elective_credits',
   SEMESTER_DATES: 'ufrgs_pma_semester_dates',
-  PLAN_START: 'ufrgs_pma_plan_start'
+  PLAN_START: 'ufrgs_pma_plan_start',
+  ENTRY_SEMESTER: 'ufrgs_pma_entry_semester'
 }
 
 const DEFAULT_PLAN_PREFERENCES = { avoidScheduleConflicts: true, groupByCampus: false, limitHardSubjects: false, maxHardSubjects: 2, avoidRestrictedElectives: false }
@@ -367,6 +368,36 @@ export const dataService = {
     this._setItemScoped(STORAGE_KEYS.EXTRA_ELECTIVE_CREDITS, String(Math.max(0, parseInt(credits, 10) || 0)))
   },
 
+  // Semestre em que o aluno entrou no curso ("2023/1"), ou null se ele ainda não informou.
+  getEntrySemester(courseCode = null) {
+    const saved = this._getItemScoped(STORAGE_KEYS.ENTRY_SEMESTER, courseCode)
+    return /^\d{4}\/[12]$/.test(saved) ? saved : null
+  },
+
+  saveEntrySemester(semester, courseCode = null) {
+    this._setItemScoped(STORAGE_KEYS.ENTRY_SEMESTER, semester, courseCode)
+  },
+
+  // Obrigatórias de que o aluno está dispensado pelo semestre de ingresso. Valem como cumpridas, mas
+  // não dão créditos. Se ele cursou uma delas, ela é uma concluída como as outras.
+  getWaivedCourses(courseCode = null, completedCodes = this.getCompletedCourses()) {
+    const entry = this.getEntrySemester(courseCode)
+    if (!entry) return []
+    return Object.entries(curriculumService.getEntryWaivers(courseCode || curriculumService.getSelectedCourse()))
+      .filter(([code, limit]) => entry <= limit && !completedCodes.includes(code))
+      .map(([code]) => code)
+  },
+
+  // A matriz que o aluno tem de cumprir: sem as dispensadas. Uma disciplina também não pode exigir mais
+  // créditos do que as outras somam: o TCC da CIC exige os 166 da matriz inteira.
+  getStudentSubjects(courseCode = null, completedCodes = this.getCompletedCourses()) {
+    const course = courseCode || curriculumService.getSelectedCourse()
+    const waived = this.getWaivedCourses(course, completedCodes)
+    const subjects = curriculumService.getCurriculumSubjects(course).filter(s => !waived.includes(s.code))
+    const total = subjects.reduce((sum, s) => sum + s.credits, 0)
+    return subjects.map(s => ({ ...s, min_credits_required: Math.min(s.min_credits_required || 0, total - s.credits) }))
+  },
+
   _getMandatoryCodes(courseCode = null) {
     return new Set(curriculumService.getCurriculumSubjects(courseCode || curriculumService.getSelectedCourse()).map(s => s.code))
   },
@@ -383,7 +414,7 @@ export const dataService = {
   getProgress(courseCode = null, completedCodes = this.getCompletedCourses()) {
     const { mandatory, elective } = this.getCompletedCreditsByType(courseCode, completedCodes)
     return {
-      completed: new Set(withEquivalents(completedCodes)),
+      completed: new Set([...withEquivalents(completedCodes), ...this.getWaivedCourses(courseCode, completedCodes)]),
       known: new Set([...this._getMandatoryCodes(courseCode), ...Object.keys(this.getCoursesMap(courseCode))]),
       mandatoryCredits: mandatory,
       electiveCredits: elective
@@ -395,7 +426,7 @@ export const dataService = {
     // Disciplina da matriz: requisitos vêm da grade oficial (curriculumService). O
     // academic_data.json mistura requisitos de CIC em ECP (ex.: INF01075 exigindo INF01087)
     // e só vale pras eletivas.
-    const subjects = new Map(curriculumService.getCurriculumSubjects(courseCode).map(s => [s.code, s]))
+    const subjects = new Map(this.getStudentSubjects(courseCode).map(s => [s.code, s]))
     return this.getAllCourses(courseCode).filter(course =>
       !progress.completed.has(course.code) &&
       pendingRequirements(subjects.get(course.code) || course, progress).length === 0)

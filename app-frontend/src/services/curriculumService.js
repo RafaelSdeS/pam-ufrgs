@@ -11,6 +11,21 @@ const graduationRequirements = {
   ECP: { mandatory: 148, elective: 46, complementary: 6 }
 }
 
+// Obrigatórias de que está dispensado quem entrou no curso até o semestre indicado. Fonte: tabela
+// "Liberações" do relatório oficial da matriz ("Ingresso até 2023/2"). Falta de propósito INF05008,
+// que só dispensa quem entrou até 2005/2. A ECP não tem dispensa por ingresso.
+const entryWaivers = {
+  CIC: {
+    INF01088: '2025/2',
+    INF99003: '2024/1',
+    INF01008: '2023/2',
+    INF01017: '2023/2',
+    INF01045: '2023/1',
+    INF01100: '2023/1',
+    INF99004: '2022/2'
+  }
+}
+
 export const curriculumService = {
   selectedCourseRef: currentCourseRef,
 
@@ -87,6 +102,10 @@ export const curriculumService = {
   getGraduationRequirements(courseCode) {
     const key = this.normalizeCurriculumCode(courseCode) || 'CIC'
     return graduationRequirements[key] || graduationRequirements.CIC
+  },
+
+  getEntryWaivers(courseCode) {
+    return entryWaivers[this.normalizeCurriculumCode(courseCode)] || {}
   },
 
   normalizeCurriculumCode(code) {

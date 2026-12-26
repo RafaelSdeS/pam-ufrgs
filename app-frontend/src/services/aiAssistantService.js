@@ -104,11 +104,13 @@ export const aiAssistantService = {
     }
 
     const courseCode = curriculumService.getSelectedCourse() || 'CIC'
+    const waived = new Set(dataService.getWaivedCourses(courseCode))
     const disciplinasCurriculo = curriculumService.getCurriculumSubjects(courseCode)
       .map(s => ({
         codigo: s.code, nome: s.name, semestre: s.semester, creditos: s.credits, pre_requisitos: s.prerequisites,
         ...(s.min_credits_required ? { min_creditos_obrigatorios_requeridos: s.min_credits_required } : {}),
-        ...(s.min_elective_credits_required ? { min_creditos_eletivos_requeridos: s.min_elective_credits_required } : {})
+        ...(s.min_elective_credits_required ? { min_creditos_eletivos_requeridos: s.min_elective_credits_required } : {}),
+        ...(waived.has(s.code) ? { dispensada: true } : {})
       }))
     const catalogoEletivas = dataService.getElectiveCatalog(courseCode)
       .map(c => ({ codigo: c.code, nome: c.name, creditos: c.credits, pre_requisitos: c.prerequisites }))

@@ -88,6 +88,58 @@ describe('eligible courses (ECP)', () => {
   })
 })
 
+describe('courses waived by entry semester (CIC)', () => {
+  beforeEach(() => {
+    store.clear()
+    curriculumService.setSelectedCourse('CIC')
+  })
+  const waivedFor = semester => {
+    dataService.saveEntrySemester(semester)
+    return dataService.getWaivedCourses().sort()
+  }
+
+  it('follows the official limits, and waives nothing before the student answers', () => {
+    expect(dataService.getWaivedCourses()).toEqual([])
+    expect(waivedFor('2026/1')).toEqual([])
+    expect(waivedFor('2025/2')).toEqual(['INF01088'])
+    expect(waivedFor('2024/1')).toEqual(['INF01088', 'INF99003'])
+    expect(waivedFor('2023/2')).toEqual(['INF01008', 'INF01017', 'INF01088', 'INF99003'])
+    expect(waivedFor('2023/1')).toEqual(['INF01008', 'INF01017', 'INF01045', 'INF01088', 'INF01100', 'INF99003'])
+    expect(waivedFor('2022/2')).toEqual(['INF01008', 'INF01017', 'INF01045', 'INF01088', 'INF01100', 'INF99003', 'INF99004'])
+    expect(dataService.getWaivedCourses('ECP')).toEqual([])
+  })
+
+  it('only waives courses of the curriculum', () => {
+    const mandatory = curriculumService.getCurriculumSubjects('CIC').map(s => s.code)
+    expect(mandatory).toEqual(expect.arrayContaining(Object.keys(curriculumService.getEntryWaivers('CIC'))))
+  })
+
+  it('asks for the whole curriculum when nothing is waived', () => {
+    for (const course of ['CIC', 'ECP']) {
+      const subjects = dataService.getStudentSubjects(course)
+      expect(subjects.reduce((sum, s) => sum + s.credits, 0)).toBe(curriculumService.getGraduationRequirements(course).mandatory)
+      expect(subjects).toMatchObject(curriculumService.getCurriculumSubjects(course))
+    }
+  })
+
+  it('unlocks what depends on a waived course, without offering it or giving its credits', () => {
+    const eligible = () => dataService.getEligibleCourses().map(c => c.code)
+    expect(eligible()).not.toContain('INF01091') // exige INF01008
+    dataService.saveEntrySemester('2023/2')
+    expect(eligible()).toContain('INF01091')
+    expect(eligible()).not.toContain('INF01008')
+    expect(dataService.getProgress().mandatoryCredits).toBe(0)
+  })
+
+  it('counts a waived course that the student took anyway as any other', () => {
+    dataService.saveEntrySemester('2023/2')
+    dataService.saveCompletedCourses(['INF01017'])
+    expect(dataService.getWaivedCourses()).not.toContain('INF01017')
+    expect(dataService.getProgress().mandatoryCredits).toBe(4)
+    expect(dataService.getCompletedCourses()).toEqual(['INF01017']) // as dispensadas não são gravadas como cursadas
+  })
+})
+
 describe('user data backup', () => {
   beforeEach(() => store.clear())
 

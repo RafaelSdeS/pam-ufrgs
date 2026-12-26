@@ -85,7 +85,7 @@ const ask = async () => {
       />
 
       <p class="text-body-small text-medium-emphasis mb-3">
-        Ao perguntar, sua pergunta e suas disciplinas concluídas e desejadas são enviadas para serviços externos (Cloudflare e Groq). Evite incluir dados pessoais.
+        Ao perguntar, sua pergunta e suas disciplinas concluídas, dispensadas e desejadas são enviadas para serviços externos (Cloudflare e Groq). Evite incluir dados pessoais.
       </p>
 
       <v-btn

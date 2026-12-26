@@ -69,6 +69,8 @@ function getStatusConfig(status) {
       return { color: 'success', icon: 'mdi-check-circle', border: 'rgba(var(--v-theme-success), 0.6)', bg: 'bg-emerald', badge: 'Concluída', borderClass: '' }
     case 'available':
       return { color: 'info', icon: 'mdi-star-circle', border: 'rgba(var(--v-theme-info), 0.6)', bg: 'bg-available', badge: 'Disponível', borderClass: '' }
+    case 'waived':
+      return { color: 'course8', icon: 'mdi-minus-circle-outline', border: 'rgba(var(--v-theme-course8), 0.6)', bg: 'bg-waived', badge: 'Dispensada', borderClass: '' }
     case 'blocked':
     default:
       return { color: 'error', icon: 'mdi-lock-outline', border: 'rgba(var(--v-theme-error), 0.5)', bg: 'bg-error-suttle', badge: 'Bloqueada', borderClass: '' }
@@ -77,12 +79,9 @@ function getStatusConfig(status) {
 
 // 1. Process local data from selected curriculum
 const localSubjectsMap = computed(() => {
-  const subjects = curriculumService.getCurriculumSubjects(selectedCourse.value)
-  const map = {}
-  subjects.forEach(item => {
-    map[item.code] = item
-  })
-  return map
+  // As dispensadas também aparecem; nas outras, vale o limiar de créditos do aluno.
+  const subjects = [...curriculumService.getCurriculumSubjects(selectedCourse.value), ...dataService.getStudentSubjects(selectedCourse.value)]
+  return Object.fromEntries(subjects.map(item => [item.code, item]))
 })
 
 // 2. Load Local Data
@@ -199,8 +198,14 @@ const completedMandatoryCredits = (completedList) => {
 const currentMandatoryCredits = computed(() => completedMandatoryCredits(isEditMode.value ? tempCompletedSubjectIds.value : completedSubjectIds.value))
 const currentElectiveCreditsTotal = computed(() => completedElectiveCredits(isEditMode.value ? tempCompletedSubjectIds.value : completedSubjectIds.value))
 
+const getStatuses = (completedList) => ({
+  ...Object.fromEntries(dataService.getWaivedCourses(null, completedList).map(code => [code, 'waived'])),
+  ...calculateSubjectStatuses(dataService.getStudentSubjects(null, completedList), completedList, completedElectiveCredits(completedList))
+})
+const hasWaived = computed(() => subjectsWithCoords.value.some(s => s.status === 'waived'))
+
 const updateGridStatuses = (completedList) => {
-  const statuses = calculateSubjectStatuses(rawSubjects.value, completedList, completedElectiveCredits(completedList))
+  const statuses = getStatuses(completedList)
   subjectsWithCoords.value = subjectsWithCoords.value.map(s => {
     const st = statuses[s.id] || 'blocked'
     return {
@@ -241,7 +246,7 @@ const setupLayout = () => {
     semestersGroups[sem].push(subject)
   })
 
-  const statuses = calculateSubjectStatuses(rawSubjects.value, completedSubjectIds.value, completedElectiveCredits(completedSubjectIds.value))
+  const statuses = getStatuses(completedSubjectIds.value)
   maxSemester.value = maxSem
 
   let maxRows = 0
@@ -638,6 +643,10 @@ const miniViewportRect = computed(() => {
           <div class="d-flex align-center mr-4">
             <span class="legend-color legend-blocked mr-2"></span>
             <span class="text-body-small font-weight-medium">Bloqueada</span>
+          </div>
+          <div v-if="hasWaived" class="d-flex align-center mr-4">
+            <span class="legend-color legend-waived mr-2"></span>
+            <span class="text-body-small font-weight-medium">Dispensada pelo semestre de ingresso</span>
           </div>
         </v-col>
 
@@ -1395,6 +1404,9 @@ const miniViewportRect = computed(() => {
 .bg-available {
   background: linear-gradient(135deg, rgba(var(--v-theme-info), 0.05) 0%, rgba(var(--v-theme-info), 0.02) 100%) !important;
 }
+.bg-waived {
+  background: linear-gradient(135deg, rgba(var(--v-theme-course8), 0.08) 0%, rgba(var(--v-theme-course8), 0.03) 100%) !important;
+}
 /* Glow effect for active elements */
 .active-border {
   box-shadow: 0 0 12px rgba(var(--v-theme-primary), 0.4) !important;
@@ -1442,6 +1454,10 @@ const miniViewportRect = computed(() => {
 .legend-blocked {
   background-color: rgb(var(--v-theme-error));
   box-shadow: 0 0 5px rgba(var(--v-theme-error), 0.4);
+}
+
+.legend-waived {
+  background-color: rgb(var(--v-theme-course8));
 }
 
 /* Tipografia Monospace e Limitadores */

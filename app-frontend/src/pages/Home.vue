@@ -1,18 +1,22 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { dataService } from '../services/dataService'
 import { curriculumService } from '../services/curriculumService'
 import { isPlanStale, semesterLabel } from '../services/planService'
 import { DAY_NAMES, dayIndex, formatRoom, sortItems } from '../utils/schedule'
 import CampusChip from '../components/CampusChip.vue'
+import EntrySemesterPrompt from '../components/EntrySemesterPrompt.vue'
 
 const emit = defineEmits(['change-page'])
 
+// O localStorage não é reativo: muda quando o aluno informa o semestre de ingresso.
+const entryAnswers = ref(0)
+
 const summary = computed(() => {
+  entryAnswers.value
   const course = curriculumService.selectedCourseRef.value
   const semester = dataService.getCurrentSemester()
   const done = dataService.getCompletedCreditsByType(course)
-  const required = curriculumService.getGraduationRequirements(course)
   const plan = dataService.getGraduationPlan()
   const isStale = isPlanStale(plan, course)
   const mySchedule = dataService.getMySchedule()
@@ -25,8 +29,8 @@ const summary = computed(() => {
   return {
     semester,
     credits: [
-      { label: 'Obrigatórios', done: done.mandatory, required: required.mandatory },
-      { label: 'Eletivos', done: done.elective, required: required.elective }
+      { label: 'Obrigatórios', done: done.mandatory, required: dataService.getStudentSubjects(course).reduce((sum, s) => sum + s.credits, 0) },
+      { label: 'Eletivos', done: done.elective, required: curriculumService.getGraduationRequirements(course).elective }
     ],
     graduation: plan.length && !isStale ? semesterLabel(dataService.getPlanStart(), plan.length - 1) : null,
     mySchedule,
@@ -48,7 +52,7 @@ function getNextStep({ semester, plan, isStale, mySchedule }) {
     return { text: 'Marque a grade em que você se matriculou, para ver aqui as aulas do dia e contar suas faltas.', button: 'Ver grades salvas', page: 'saved_schedules' }
   }
   if (!plan.length) return { text: 'Veja em que semestre você deve se formar.', button: 'Ver previsão', page: 'graduation_plan' }
-  if (isStale) return { text: 'Suas disciplinas cursadas ou as eletivas do curso mudaram desde a última previsão de formatura.', button: 'Atualizar previsão', page: 'graduation_plan' }
+  if (isStale) return { text: 'Suas disciplinas cursadas ou dispensadas, ou as eletivas do curso, mudaram desde a última previsão de formatura.', button: 'Atualizar previsão', page: 'graduation_plan' }
   return null
 }
 </script>
@@ -60,6 +64,8 @@ function getNextStep({ semester, plan, isStale, mySchedule }) {
     </h1>
 
     <v-divider class="mb-6"></v-divider>
+
+    <EntrySemesterPrompt @saved="entryAnswers++" />
 
     <v-card class="pa-4 pa-md-6 mb-6" elevation="2" rounded="lg">
       <v-row>

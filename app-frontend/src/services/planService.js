@@ -72,9 +72,9 @@ export function getChosenElectives(semesters, semIndex, courseCode) {
 }
 
 // O plano não vale mais: falta uma obrigatória pendente, ou sobra uma disciplina que já foi concluída
-// ou que não é da matriz do curso (a matriz muda, e o plano fica salvo).
+// ou dispensada, ou que não é da matriz do curso (a matriz muda, e o plano fica salvo).
 export function isPlanStale(semesters, courseCode) {
-  const completed = new Set(dataService.getCompletedCourses())
+  const { completed } = dataService.getProgress(courseCode)
   const planned = new Set(semesters.flat())
   const mandatory = curriculumService.getCurriculumSubjects(courseCode).map(s => s.code)
   const known = new Set([...mandatory, ...getCatalogCodes(courseCode)])
@@ -87,7 +87,7 @@ export function isPlanStale(semesters, courseCode) {
 export function regeneratePlan(semesters, semIndex, courseCode, { creditLimit, firstSemesterCreditLimit = null, preferences = {}, frozenCourses = {}, canAdd = null }) {
   const start = getProgressAt(semesters, semIndex, courseCode)
   const result = predictionService.generateGraduationPlan({
-    subjects: curriculumService.getCurriculumSubjects(courseCode),
+    subjects: dataService.getStudentSubjects(courseCode),
     completedCodes: [...start.completed],
     creditLimit,
     firstSemesterCreditLimit,

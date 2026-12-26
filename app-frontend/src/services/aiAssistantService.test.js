@@ -81,7 +81,7 @@ describe('askAssistant', () => {
   afterEach(() => vi.unstubAllGlobals())
 
   // Se esta lista mudar, atualize os avisos de privacidade (Landing.vue, AiAssistantModal.vue e README.md).
-  it('sends the question and nothing about the student beyond the completed and desired courses', async () => {
+  it('sends the question and nothing about the student beyond the completed, waived and desired courses', async () => {
     const fetch = stubReply('{"answer":"Oi"}')
     expect(await aiAssistantService.askAssistant('Quem dá INF01202?')).toBe('Oi')
     expect(fetch.mock.calls[0][0]).toBe('https://worker.test')
@@ -90,6 +90,15 @@ describe('askAssistant', () => {
       'curso', 'disciplinas_curriculo', 'disciplinas_eletivas', 'disciplinas_elegiveis', 'turmas',
       'disciplinas_concluidas', 'disciplinas_desejadas'
     ]))
+  })
+
+  it('marks the courses waived by entry semester, without sending the semester', async () => {
+    const entry = vi.spyOn(dataService, 'getEntrySemester').mockReturnValue('2025/2')
+    const fetch = stubReply('{}')
+    await aiAssistantService.askAssistant('e agora?')
+    entry.mockRestore()
+    expect(sentContext(fetch).disciplinas_curriculo.filter(c => c.dispensada).map(c => c.codigo)).toEqual(['INF01088'])
+    expect(JSON.stringify(sentContext(fetch))).not.toContain('2025/2')
   })
 
   it('sends only the sections of the courses in the question', async () => {

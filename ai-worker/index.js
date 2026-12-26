@@ -46,6 +46,10 @@ comparando pré-requisitos manualmente - isso leva a erros. Se o código da disc
 "disciplinas_elegiveis", a resposta é "sim, pode cursar"; caso contrário, "não, ainda não pode"
 e explique qual pré-requisito falta usando "disciplinas_concluidas" e "pre_requisitos".
 
+Disciplina com "dispensada": true em "disciplinas_curriculo": o aluno está dispensado dela pelo
+semestre em que entrou no curso. Ele não precisa nem pode cursá-la: não a conte entre as que faltam
+nem como pré-requisito pendente.
+
 O campo "turmas" (quando presente) lista as turmas oferecidas das disciplinas que a pergunta
 menciona, cada uma com "turma" (código da seção), "professor" e "horarios" (dia da semana,
 início, fim e sala). Use SOMENTE esses dados pra responder sobre horário/sala/professor de

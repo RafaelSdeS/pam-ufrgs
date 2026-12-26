@@ -186,6 +186,16 @@ const cases = [
     mustContain: ['2']
   },
   {
+    label: 'Obrigatória dispensada pelo semestre de ingresso (Aprendizado de Máquina)',
+    question: 'Ainda preciso cursar Aprendizado de Máquina (INF01017) pra me formar?',
+    context: {
+      curso: 'CIC',
+      disciplinas_curriculo: fullCurriculum.map(c => c.codigo === 'INF01017' ? { ...c, dispensada: true } : c),
+      disciplinas_concluidas: [], disciplinas_desejadas: [], disciplinas_elegiveis: eligibleCourses(fullCurriculum, []).filter(code => code !== 'INF01017')
+    },
+    mustContain: ['dispensad']
+  },
+  {
     label: '[ECP] Pré-requisito de disciplina obrigatória (Circuitos Eletrônicos I)',
     question: 'Quais são os pré-requisitos de Circuitos Eletrônicos I (ENG04077)?',
     context: { curso: 'ECP', disciplinas_curriculo: ecpCurriculum, disciplinas_concluidas: [], disciplinas_desejadas: [], disciplinas_elegiveis: [] },

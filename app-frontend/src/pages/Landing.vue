@@ -209,7 +209,7 @@ const FEATURES = [
         <h2>Seus dados ficam com você</h2>
         <p>Histórico, grades e previsões ficam salvos só no seu navegador, e tudo é calculado no seu dispositivo.</p>
         <p>
-          A exceção é o <strong>Assistente de IA</strong>: ao usá-lo, sua pergunta e suas disciplinas concluídas e desejadas são enviadas para serviços externos (Cloudflare e Groq), que geram a resposta.
+          A exceção é o <strong>Assistente de IA</strong>: ao usá-lo, sua pergunta e suas disciplinas concluídas, dispensadas e desejadas são enviadas para serviços externos (Cloudflare e Groq), que geram a resposta.
         </p>
       </div>
       <div>

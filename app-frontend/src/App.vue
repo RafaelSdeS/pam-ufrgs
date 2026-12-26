@@ -14,6 +14,7 @@ import GeneratedSchedule from './pages/GeneratedSchedule.vue'
 import CurriculumCanvas from './pages/CurriculumCanvas.vue'
 import TurmasModal from './components/TurmasModal.vue'
 import ElectivesModal from './components/ElectivesModal.vue'
+import EntrySemesterSelect from './components/EntrySemesterSelect.vue'
 import AiAssistantModal from './components/AiAssistantModal.vue'
 import SavedSchedules from './pages/SavedSchedules.vue'
 import GraduationPlan from './pages/GraduationPlan.vue'
@@ -71,6 +72,8 @@ const turmasInfo = computed(() => {
 const selectedCourse = curriculumService.selectedCourseRef
 const coursesList = curriculumService.getCoursesList()
 const modalSelectedCourse = ref(selectedCourse.value || 'CIC')
+const modalEntrySemester = ref(null)
+watch([showCourseModal, modalSelectedCourse], () => { modalEntrySemester.value = dataService.getEntrySemester(modalSelectedCourse.value) })
 
 const currentCourseName = computed(() => {
   const found = coursesList.find(c => c.code === selectedCourse.value)
@@ -102,6 +105,7 @@ const openCourseModal = () => {
 
 const confirmCourseSelection = () => {
   curriculumService.setSelectedCourse(modalSelectedCourse.value)
+  if (showCourseModal.value && modalEntrySemester.value) dataService.saveEntrySemester(modalEntrySemester.value)
   localStorage.setItem('ufrgs_course_chosen', 'true')
   courseChosen.value = true
   showCourseModal.value = false
@@ -330,6 +334,7 @@ const importBrowserData = async (event) => {
               </v-card-text>
             </v-card>
           </v-radio-group>
+          <EntrySemesterSelect v-model="modalEntrySemester" :course-code="modalSelectedCourse" />
         </v-card-text>
         <v-card-actions class="px-6 pb-5 pt-0 justify-end">
           <v-btn

@@ -133,6 +133,25 @@ describe('getPlanStart', () => {
   })
 })
 
+// O TCC exige os 166 créditos da matriz inteira, que quem é dispensado nunca alcança.
+describe('regeneratePlan with courses waived by entry semester (CIC)', () => {
+  beforeEach(() => select('CIC'))
+
+  it.each(['2022/2', '2023/1', '2023/2', '2024/1', '2025/2'])('plans the rest of the course, up to the TCC, for who entered in %s', (entry) => {
+    const whole = regeneratePlan([], 0, 'CIC', { creditLimit: 24 }).semesters
+    dataService.saveEntrySemester(entry)
+    expect(isPlanStale(whole, 'CIC')).toBe(true)
+    const { semesters, unscheduled } = regeneratePlan([], 0, 'CIC', { creditLimit: 24 })
+    expect(unscheduled).toEqual([])
+    expect(semesters.at(-1)).toContain('TCC')
+    const planned = semesters.flat()
+    const waived = dataService.getWaivedCourses()
+    expect(planned.filter(code => waived.includes(code))).toEqual([])
+    expect(planned.filter(code => !placeholderCredits(code)).length).toBe(curriculumService.getCurriculumSubjects('CIC').length - waived.length)
+    expect(isPlanStale(semesters, 'CIC')).toBe(false)
+  })
+})
+
 describe('isPlanStale', () => {
   beforeEach(() => select('ECP'))
 

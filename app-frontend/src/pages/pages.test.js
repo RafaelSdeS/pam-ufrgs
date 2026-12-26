@@ -126,6 +126,25 @@ describe('GenerateSchedules', () => {
   })
 })
 
+describe('entry semester (CIC)', () => {
+  beforeEach(() => curriculumService.setSelectedCourse('CIC'))
+  const question = 'Quando você entrou no curso?'
+
+  it.each(['./Home.vue', './GraduationPlan.vue'])('%s asks for it until the student answers, and never in ECP', async (path) => {
+    expect(await render(await pages[path]())).toContain(question)
+    dataService.saveEntrySemester('2022/2')
+    expect(await render(await pages[path]())).not.toContain(question)
+    curriculumService.setSelectedCourse('ECP')
+    expect(await render(await pages[path]())).not.toContain(question)
+  })
+
+  it('takes the credits of the waived courses out of what is left to do', async () => {
+    expect(await render(await pages['./Home.vue']())).toContain('0 de 166 créditos')
+    dataService.saveEntrySemester('2022/2')
+    expect(await render(await pages['./Home.vue']())).toContain('0 de 132 créditos')
+  })
+})
+
 describe('Home', () => {
   const renderHome = async () => render(await pages['./Home.vue']())
   const saveMine = extra => dataService.saveSavedSchedules([{ id: 1, items: sampleItems(), semester: dataService.getCurrentSemester(), ...extra }])

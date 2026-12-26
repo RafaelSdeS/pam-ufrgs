@@ -9,6 +9,7 @@ import { scheduleGeneratorService } from '../services/scheduleGeneratorService'
 import { pendingRequirements } from '../utils/requirements'
 import { getCourseDifficulty, getDifficultyLabel, getDifficultyColor } from '../data/courseDifficulty'
 import { getCourseCampus } from '../data/courseCampus'
+import EntrySemesterPrompt from '../components/EntrySemesterPrompt.vue'
 import ElectivePickerDialog from '../components/ElectivePickerDialog.vue'
 import SyllabusDialog from '../components/SyllabusDialog.vue'
 import GeneratedSchedule from './GeneratedSchedule.vue'
@@ -490,8 +491,10 @@ function openSchedulePreview(sem) {
       </v-card-text>
     </v-card>
 
+    <EntrySemesterPrompt @saved="emit('change-page', 'graduation_plan')" />
+
     <v-alert v-if="staleNotice" type="info" variant="tonal" class="mb-4" closable>
-      Suas disciplinas cursadas ou as eletivas do curso mudaram desde a última previsão. Clique em "Recalcular Previsão" para atualizar.
+      Suas disciplinas cursadas ou dispensadas, ou as eletivas do curso, mudaram desde a última previsão. Clique em "Recalcular Previsão" para atualizar.
     </v-alert>
 
     <v-alert v-if="unscheduled.length" type="warning" variant="tonal" class="mb-4">
