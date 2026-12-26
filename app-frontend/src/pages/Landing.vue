@@ -18,7 +18,7 @@ const course = ref(curriculumService.getSelectedCourse())
 const STAGE = 2
 // Nomes curtos, que cabem no bloco. Se a etapa mudar, a disciplina nova aparece pelo código.
 const SHORT_NAMES = {
-  FIS01182: 'Física II', INF01075: 'Arquitetura', INF01088: 'Teste de Software', INF01203: 'Estruturas de Dados',
+  FIS01182: 'Física II', INF01075: 'Arquitetura de Computadores', INF01088: 'Teste de Software', INF01203: 'Estruturas de Dados',
   MAT01354: 'Cálculo II', MAT01355: 'Álgebra Linear', MAT01375: 'Matemática Discreta', MAT02219: 'Probabilidade'
 }
 const DAY_SHIFTS = SHIFTS.slice(0, 2) // à noite quase não há turmas
@@ -416,7 +416,7 @@ summary:focus-visible {
 .block {
   height: 100%;
   border-radius: 8px;
-  padding: 7px 8px;
+  padding: 7px 5px;
   overflow: hidden;
   font-size: 0.875rem;
   line-height: 1.15;
