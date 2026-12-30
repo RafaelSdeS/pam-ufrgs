@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>A PAM mudou de endereço</title>
+</head>
+<body>
+  <p>A PAM mudou de endereço: <a href="https://pam-ufrgs.github.io/">pam-ufrgs.github.io</a></p>
+  <script>
+    // Leva junto o que o aluno salvou neste endereço (ver app-frontend/src/utils/oldAddress.js).
+    // Só as chaves da PAM: este localStorage é de todos os sites do mesmo usuário do GitHub.
+    let dados = {}
+    try {
+      dados = Object.fromEntries(Object.entries(localStorage).filter(([k]) => k.startsWith('ufrgs_') || k === 'theme'))
+    } catch {
+      // Sem acesso ao armazenamento: só redireciona.
+    }
+    const temDados = Object.keys(dados).some(k => k.startsWith('ufrgs_'))
+    location.replace('https://pam-ufrgs.github.io/' + (temDados
+      ? '#migrar=' + encodeURIComponent(JSON.stringify({ dados, hash: location.hash }))
+      : location.hash))
+  </script>
+</body>
+</html>
