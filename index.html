@@ -17,9 +17,11 @@
       // Sem acesso ao armazenamento: só redireciona.
     }
     const temDados = Object.keys(dados).some(k => k.startsWith('ufrgs_'))
+    // Um #migrar= que já veio no link é de quem o montou: repassado, a PAM o aceitaria como daqui.
+    const hash = location.hash.startsWith('#migrar=') ? '' : location.hash
     location.replace('https://pam-ufrgs.github.io/' + (temDados
-      ? '#migrar=' + encodeURIComponent(JSON.stringify({ dados, hash: location.hash }))
-      : location.hash))
+      ? '#migrar=' + encodeURIComponent(JSON.stringify({ dados, hash }))
+      : hash))
   </script>
 </body>
 </html>
